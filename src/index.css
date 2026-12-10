@@ -773,3 +773,12 @@ p {
   border: 1px solid var(--line);
   box-shadow: none;
 }
+
+/* ---------- Boutons d'action (Recharger / Retrait / Cadeaux) ---------- */
+.stat-action {
+  gap: 8px;
+  transition: transform 0.15s ease;
+}
+.stat-action:active {
+  transform: scale(0.94);
+}

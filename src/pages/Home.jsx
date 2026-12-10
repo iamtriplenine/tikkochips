@@ -1,13 +1,18 @@
 import { useEffect, useRef, useState } from 'react'
 import Orb from '../components/Orb'
 import AdminPanel, { CodePrompt } from '../components/AdminPanel'
-import { BellIcon, TrendIcon, CoinsIcon, PercentIcon } from '../components/icons'
-import { STATS, USER } from '../data'
+import { BellIcon, RechargeIcon, WithdrawIcon, GiftIcon } from '../components/icons'
+import { USER } from '../data'
 import { fetchProducts } from '../api'
 import { CURRENCY } from '../config'
 
 const fmt = new Intl.NumberFormat('fr-FR')
-const STAT_ICONS = { trend: TrendIcon, coins: CoinsIcon, percent: PercentIcon }
+// Boutons d'action sous le solde (mêmes bulles de couleur qu'avant)
+const ACTIONS = [
+  { id: 'gains', label: 'Recharger', Icon: RechargeIcon },
+  { id: 'investi', label: 'Retrait', Icon: WithdrawIcon },
+  { id: 'rendement', label: 'Cadeaux', Icon: GiftIcon },
+]
 
 function useCountUp(target, ms = 1000) {
   const [value, setValue] = useState(0)
@@ -80,21 +85,14 @@ export default function Home({ me }) {
       </section>
 
       <section className="stats">
-        {STATS.map(({ id, label, value, icon }) => {
-          const Icon = STAT_ICONS[icon]
-          return (
-            <div className="stat" key={id}>
-              <span className={`stat-bubble stat-${id}`}>
-                <Icon width={26} height={26} />
-              </span>
-              <strong>
-                {fmt.format(value)}
-                {CURRENCY}
-              </strong>
-              <span className="muted small">{label}</span>
-            </div>
-          )
-        })}
+        {ACTIONS.map(({ id, label, Icon }) => (
+          <button type="button" className="stat stat-action" key={id}>
+            <span className={`stat-bubble stat-${id}`}>
+              <Icon width={26} height={26} />
+            </span>
+            <strong>{label}</strong>
+          </button>
+        ))}
       </section>
 
       <section className="list">

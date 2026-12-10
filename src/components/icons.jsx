@@ -133,3 +133,26 @@ export const ShareIcon = make(
     <path d="M8.2 13.2l7.6 4" />
   </>,
 )
+export const RechargeIcon = make(
+  <>
+    <path d="M12 4v11" />
+    <path d="M7.5 10.5L12 15l4.5-4.5" />
+    <path d="M5 19.5h14" />
+  </>,
+)
+export const WithdrawIcon = make(
+  <>
+    <path d="M12 15V4" />
+    <path d="M7.5 8.5L12 4l4.5 4.5" />
+    <path d="M5 19.5h14" />
+  </>,
+)
+export const GiftIcon = make(
+  <>
+    <rect x="4" y="9" width="16" height="11" rx="2" />
+    <path d="M3 9h18" />
+    <path d="M12 9v11" />
+    <path d="M12 9c-1.5-3.5-5.5-4-5.5-1.5S10 9 12 9z" />
+    <path d="M12 9c1.5-3.5 5.5-4 5.5-1.5S14 9 12 9z" />
+  </>,
+)
