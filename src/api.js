@@ -45,3 +45,25 @@ export const fetchMe = (token) => call('/me', null, token)
 
 export const updateProfile = (token, body) => call('/profile', body, token)
 export const changePassword = (token, body) => call('/password', body, token)
+
+// ---------- Produits ----------
+export const fetchProducts = () => call('/products')
+
+async function adminCall(path, code, body = {}) {
+  let res
+  try {
+    res = await fetch(`${API_URL}/api/tikko/admin${path}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Admin-Code': code },
+      body: JSON.stringify(body),
+    })
+  } catch {
+    throw new Error('Serveur injoignable. Réessaie dans un instant.')
+  }
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok) throw new Error(data.error || 'Une erreur est survenue.')
+  return data
+}
+export const adminCheck = (code) => adminCall('/check', code)
+export const adminAddProduct = (code, body) => adminCall('/products', code, body)
+export const adminDeleteProduct = (code, id) => adminCall('/products/delete', code, { id })

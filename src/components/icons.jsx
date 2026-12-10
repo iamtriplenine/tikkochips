@@ -92,3 +92,29 @@ export const ArrowRightIcon = make(
     <path d="M13 6l6 6-6 6" />
   </>,
 )
+export const PlusIcon = make(
+  <>
+    <path d="M12 5v14" />
+    <path d="M5 12h14" />
+  </>,
+)
+export const CloseIcon = make(
+  <>
+    <path d="M6 6l12 12" />
+    <path d="M18 6L6 18" />
+  </>,
+)
+export const TrashIcon = make(
+  <>
+    <path d="M4 7h16" />
+    <path d="M9 7V4.5h6V7" />
+    <path d="M6.5 7l1 12.5h9l1-12.5" />
+  </>,
+)
+export const ImageIcon = make(
+  <>
+    <rect x="3.5" y="4.5" width="17" height="15" rx="3" />
+    <circle cx="9" cy="10" r="1.6" />
+    <path d="M4 17l5-4.5 4 3.5 3-2.5 4 3.5" />
+  </>,
+)

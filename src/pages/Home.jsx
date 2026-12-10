@@ -1,7 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Orb from '../components/Orb'
-import { BellIcon, ChevronIcon, TrendIcon, CoinsIcon, PercentIcon, ChipIcon } from '../components/icons'
-import { STATS, INVESTMENTS, USER } from '../data'
+import AdminPanel, { CodePrompt } from '../components/AdminPanel'
+import { BellIcon, TrendIcon, CoinsIcon, PercentIcon } from '../components/icons'
+import { STATS, USER } from '../data'
+import { fetchProducts } from '../api'
 import { CURRENCY } from '../config'
 
 const fmt = new Intl.NumberFormat('fr-FR')
@@ -29,13 +31,37 @@ function useCountUp(target, ms = 1000) {
 
 export default function Home({ me }) {
   const balance = useCountUp(me?.balance ?? 0)
+  const [products, setProducts] = useState([])
+  const [askCode, setAskCode] = useState(false)
+  const [adminCode, setAdminCode] = useState('')
+  const pressTimer = useRef(null)
+
+  useEffect(() => {
+    fetchProducts()
+      .then((r) => setProducts(r.products || []))
+      .catch(() => {})
+  }, [])
+
+  // Appui long (700 ms) sur le nom => demande du code admin
+  const startPress = () => {
+    clearTimeout(pressTimer.current)
+    pressTimer.current = setTimeout(() => setAskCode(true), 700)
+  }
+  const endPress = () => clearTimeout(pressTimer.current)
 
   return (
     <main className="page home">
       <header className="topbar">
         <div>
           <p className="muted small">Bonjour,</p>
-          <h1 className="topbar-name">{me?.name ?? USER.name}</h1>
+          <h1
+            className="topbar-name no-select"
+            onPointerDown={startPress}
+            onPointerUp={endPress}
+            onPointerLeave={endPress}
+            onPointerCancel={endPress}
+            onContextMenu={(e) => e.preventDefault()}
+          >{me?.name ?? USER.name}</h1>
         </div>
         <button type="button" className="icon-btn" aria-label="Notifications">
           <BellIcon width={22} height={22} />
@@ -72,23 +98,39 @@ export default function Home({ me }) {
       </section>
 
       <section className="list">
-        <h2 className="section-title">Mes investissements</h2>
-        {INVESTMENTS.map((it) => (
-          <button type="button" className="row" key={it.id}>
-            <span className={`tile tile-${it.hue}`}>
-              <ChipIcon width={26} height={26} />
-            </span>
-            <span className="row-text">
-              <strong>{it.name}</strong>
-              <span className="muted small">
-                {fmt.format(it.amount)}
-                {CURRENCY} · {it.sub}
-              </span>
-            </span>
-            <ChevronIcon width={20} height={20} className="row-chevron" />
-          </button>
-        ))}
+        <h2 className="section-title">Produits</h2>
+        {products.length === 0 ? (
+          <p className="muted small">Aucun produit pour le moment.</p>
+        ) : (
+          <div className="product-grid">
+            {products.map((p) => (
+              <article className="product-card" key={p.id}>
+                <img src={p.image} alt={p.name} loading="lazy" />
+                <div className="product-info">
+                  <strong>{p.name}</strong>
+                  <span className="product-price">
+                    {fmt.format(p.price)}
+                    {CURRENCY}
+                  </span>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
       </section>
+
+      {askCode && (
+        <CodePrompt
+          onClose={() => setAskCode(false)}
+          onSuccess={(code) => {
+            setAskCode(false)
+            setAdminCode(code)
+          }}
+        />
+      )}
+      {adminCode && (
+        <AdminPanel code={adminCode} products={products} onChange={setProducts} onClose={() => setAdminCode('')} />
+      )}
     </main>
   )
 }
