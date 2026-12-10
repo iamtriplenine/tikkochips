@@ -42,3 +42,6 @@ async function call(path, body, token) {
 export const register = (body) => call('/register', body)
 export const login = (body) => call('/login', body)
 export const fetchMe = (token) => call('/me', null, token)
+
+export const updateProfile = (token, body) => call('/profile', body, token)
+export const changePassword = (token, body) => call('/password', body, token)

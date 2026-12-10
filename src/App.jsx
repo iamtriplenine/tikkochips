@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import Signup from './pages/Signup'
 import Home from './pages/Home'
 import Placeholder from './pages/Placeholder'
+import Profile from './pages/Profile'
 import BottomNav from './components/BottomNav'
 import { fetchMe, getToken, setToken } from './api'
 
@@ -47,14 +48,8 @@ export default function App() {
         <>
           {tab === 'home' && <Home key="home" me={me} />}
           {tab === 'invest' && <Placeholder title="Investir" key="invest" />}
-          {tab === 'wallet' && <Placeholder title="Portefeuille" key="wallet" />}
-          {tab === 'profile' && (
-            <Placeholder title="Profil" key="profile">
-              <button type="button" className="btn-ghost" onClick={logout}>
-                Se déconnecter
-              </button>
-            </Placeholder>
-          )}
+          {tab === 'team' && <Placeholder title="Équipe" key="team" />}
+          {tab === 'profile' && <Profile key="profile" me={me} onUpdate={setMe} onLogout={logout} />}
           <BottomNav active={tab} onChange={setTab} />
         </>
       )}

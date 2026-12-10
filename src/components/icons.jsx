@@ -39,6 +39,14 @@ export const WalletIcon = make(
     <circle cx="16.5" cy="13.5" r="1" />
   </>,
 )
+export const TeamIcon = make(
+  <>
+    <circle cx="9" cy="8.5" r="3.2" />
+    <path d="M3 19.5c.6-3.3 3-5 6-5s5.4 1.7 6 5" />
+    <path d="M15.5 5.6a3.2 3.2 0 0 1 0 5.8" />
+    <path d="M17.5 14.7c2 .5 3.2 2.2 3.5 4.8" />
+  </>,
+)
 export const UserIcon = make(
   <>
     <circle cx="12" cy="8" r="3.6" />
