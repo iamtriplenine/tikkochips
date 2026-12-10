@@ -791,3 +791,7 @@ p {
   font: inherit;
   cursor: pointer;
 }
+
+/* Blocage du zoom (double-tap + zoom auto des champs sur iPhone) */
+html { touch-action: manipulation; }
+input, textarea, select { font-size: 16px; }
