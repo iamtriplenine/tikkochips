@@ -1,0 +1,86 @@
+const base = {
+  width: 24,
+  height: 24,
+  viewBox: '0 0 24 24',
+  fill: 'none',
+  stroke: 'currentColor',
+  strokeWidth: 1.8,
+  strokeLinecap: 'round',
+  strokeLinejoin: 'round',
+  'aria-hidden': true,
+}
+
+const make = (children) =>
+  function Icon(props) {
+    return (
+      <svg {...base} {...props}>
+        {children}
+      </svg>
+    )
+  }
+
+export const HomeIcon = make(
+  <>
+    <path d="M3 11.5 12 4l9 7.5" />
+    <path d="M5.5 10v9.5h13V10" />
+    <path d="M10 19.5v-5h4v5" />
+  </>,
+)
+export const InvestIcon = make(
+  <>
+    <path d="M3 17l6-6 4 4 8-8" />
+    <path d="M15 7h6v6" />
+  </>,
+)
+export const WalletIcon = make(
+  <>
+    <path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H18a2 2 0 0 1 2 2v1" />
+    <path d="M3 7.5V17a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2H5.5" />
+    <circle cx="16.5" cy="13.5" r="1" />
+  </>,
+)
+export const UserIcon = make(
+  <>
+    <circle cx="12" cy="8" r="3.6" />
+    <path d="M4.5 20c.8-3.6 3.8-5.5 7.5-5.5s6.7 1.9 7.5 5.5" />
+  </>,
+)
+export const ChevronIcon = make(<path d="M9 6l6 6-6 6" />)
+export const BellIcon = make(
+  <>
+    <path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15z" />
+    <path d="M10 20.5a2 2 0 0 0 4 0" />
+  </>,
+)
+export const TrendIcon = make(
+  <>
+    <path d="M4 16l5-5 4 4 7-8" />
+    <path d="M15 7h5v5" />
+  </>,
+)
+export const CoinsIcon = make(
+  <>
+    <ellipse cx="9" cy="7" rx="5.5" ry="2.5" />
+    <path d="M3.5 7v5c0 1.4 2.5 2.5 5.5 2.5s5.5-1.1 5.5-2.5V7" />
+    <path d="M14.5 10.5c3 0 6 1 6 2.5v4c0 1.4-2.5 2.5-5.5 2.5-1.8 0-3.4-.4-4.4-1" />
+  </>,
+)
+export const PercentIcon = make(
+  <>
+    <path d="M19 5L5 19" />
+    <circle cx="7" cy="7" r="2.2" />
+    <circle cx="17" cy="17" r="2.2" />
+  </>,
+)
+export const ChipIcon = make(
+  <>
+    <path d="M3.5 14c1.6-6 6-9 10-9 4 0 7 2.4 7 6 0 4.6-3.6 8-8.5 8-3.4 0-6.2-1.4-8.5-5z" />
+    <path d="M8 13.5c2 1.4 3.6-.6 5.5.4s3.6-.8 5-.2" />
+  </>,
+)
+export const ArrowRightIcon = make(
+  <>
+    <path d="M5 12h14" />
+    <path d="M13 6l6 6-6 6" />
+  </>,
+)
