@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import Orb from '../components/Orb'
 import { BellIcon, ChevronIcon, TrendIcon, CoinsIcon, PercentIcon, ChipIcon } from '../components/icons'
-import { BALANCE, STATS, INVESTMENTS, USER } from '../data'
+import { STATS, INVESTMENTS, USER } from '../data'
 import { CURRENCY } from '../config'
 
 const fmt = new Intl.NumberFormat('fr-FR')
@@ -27,15 +27,15 @@ function useCountUp(target, ms = 1000) {
   return value
 }
 
-export default function Home() {
-  const balance = useCountUp(BALANCE)
+export default function Home({ me }) {
+  const balance = useCountUp(me?.balance ?? 0)
 
   return (
     <main className="page home">
       <header className="topbar">
         <div>
           <p className="muted small">Bonjour,</p>
-          <h1 className="topbar-name">{USER.name}</h1>
+          <h1 className="topbar-name">{me?.name ?? USER.name}</h1>
         </div>
         <button type="button" className="icon-btn" aria-label="Notifications">
           <BellIcon width={22} height={22} />

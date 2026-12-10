@@ -1,28 +1,52 @@
-import { useEffect, useRef } from 'react'
+import { useState } from 'react'
 import Orb from '../components/Orb'
 import SlideToEnter from '../components/SlideToEnter'
 import { ChipIcon } from '../components/icons'
 import { BRAND } from '../config'
+import { login, register } from '../api'
 
-// Page d'inscription (démo) : aucune vérification, on entre directement.
+// Compte obligatoire : nom + numéro de téléphone + mot de passe.
+// Bouton "Se connecter" pour ceux qui ont déjà un compte.
 export default function Signup({ onEnter }) {
-  const entered = useRef(false)
+  const [mode, setMode] = useState('register')
+  const [name, setName] = useState('')
+  const [phone, setPhone] = useState('')
+  const [password, setPassword] = useState('')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [slideKey, setSlideKey] = useState(0)
 
-  const enter = () => {
-    if (entered.current) return
-    entered.current = true
-    onEnter()
+  const isRegister = mode === 'register'
+
+  const fail = (message) => {
+    setError(message)
+    setSlideKey((k) => k + 1) // remet le curseur au départ
+    setBusy(false)
   }
 
-  // Appuyer sur "Entrée" n'importe où fait entrer
-  useEffect(() => {
-    const onKey = (e) => {
-      if (e.key === 'Enter') enter()
+  const submit = async () => {
+    if (busy) return
+    if ((isRegister && !name.trim()) || !phone.trim() || !password) {
+      fail('Remplis tous les champs.')
+      return
     }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+    setBusy(true)
+    setError('')
+    try {
+      const r = isRegister
+        ? await register({ name, contact: phone, password })
+        : await login({ contact: phone, password })
+      onEnter(r.token, r.user)
+    } catch (e) {
+      fail(e.message)
+    }
+  }
+
+  const switchMode = () => {
+    setMode(isRegister ? 'login' : 'register')
+    setError('')
+    setSlideKey((k) => k + 1)
+  }
 
   return (
     <main className="page signup">
@@ -36,22 +60,61 @@ export default function Signup({ onEnter }) {
         <p className="muted">Investis dans le croustillant.</p>
       </div>
 
-      <form className="glass card form" onSubmit={(e) => e.preventDefault()} autoComplete="off">
-        <h2>Créer mon compte</h2>
+      <form
+        className="glass card form"
+        onSubmit={(e) => {
+          e.preventDefault()
+          submit()
+        }}
+        autoComplete="on"
+      >
+        <h2>{isRegister ? 'Créer mon compte' : 'Connexion'}</h2>
+        {isRegister && (
+          <label>
+            <span>Nom complet</span>
+            <input
+              type="text"
+              name="name"
+              autoComplete="name"
+              placeholder="Ex : Awa Traoré"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+            />
+          </label>
+        )}
         <label>
-          <span>Nom complet</span>
-          <input type="text" placeholder="Ex : Awa Traoré" />
-        </label>
-        <label>
-          <span>Téléphone ou e-mail</span>
-          <input type="text" placeholder="Ex : awa@mail.com" />
+          <span>Numéro de téléphone</span>
+          <input
+            type="tel"
+            name="phone"
+            inputMode="tel"
+            autoComplete="tel"
+            placeholder="Ex : 07 07 07 07 07"
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+          />
         </label>
         <label>
           <span>Mot de passe</span>
-          <input type="password" placeholder="••••••••" />
+          <input
+            type="password"
+            name="password"
+            autoComplete={isRegister ? 'new-password' : 'current-password'}
+            placeholder={isRegister ? '8 caractères minimum' : '••••••••'}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
         </label>
-        <SlideToEnter onComplete={enter} />
-        <p className="hint">Mode démo : appuie sur Entrée ou glisse pour entrer.</p>
+        <SlideToEnter key={slideKey} onComplete={submit} />
+        {error && (
+          <p className="hint" role="alert">
+            {error}
+          </p>
+        )}
+        <p className="muted small">{isRegister ? 'Tu as déjà un compte ?' : 'Pas encore de compte ?'}</p>
+        <button type="button" className="btn-ghost" onClick={switchMode}>
+          {isRegister ? 'Se connecter' : 'Créer un compte'}
+        </button>
       </form>
     </main>
   )
