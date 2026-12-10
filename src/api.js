@@ -67,3 +67,5 @@ async function adminCall(path, code, body = {}) {
 export const adminCheck = (code) => adminCall('/check', code)
 export const adminAddProduct = (code, body) => adminCall('/products', code, body)
 export const adminDeleteProduct = (code, id) => adminCall('/products/delete', code, { id })
+
+export const fetchTeam = (token) => call('/team', null, token)

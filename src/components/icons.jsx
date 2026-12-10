@@ -118,3 +118,18 @@ export const ImageIcon = make(
     <path d="M4 17l5-4.5 4 3.5 3-2.5 4 3.5" />
   </>,
 )
+export const CopyIcon = make(
+  <>
+    <rect x="8.5" y="8.5" width="11" height="11" rx="2.5" />
+    <path d="M15.5 8.5V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7.5a2 2 0 0 0 2 2h2.5" />
+  </>,
+)
+export const ShareIcon = make(
+  <>
+    <circle cx="18" cy="5.5" r="2.5" />
+    <circle cx="6" cy="12" r="2.5" />
+    <circle cx="18" cy="18.5" r="2.5" />
+    <path d="M8.2 10.8l7.6-4" />
+    <path d="M8.2 13.2l7.6 4" />
+  </>,
+)

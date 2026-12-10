@@ -739,3 +739,37 @@ p {
   border-radius: 12px;
   object-fit: cover;
 }
+
+/* ---------- Équipe / parrainage ---------- */
+.ref-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 8px;
+}
+.ref-link {
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: rgba(5, 3, 15, 0.5);
+  font-weight: 600;
+  font-size: 0.9rem;
+  word-break: break-all;
+  user-select: all;
+}
+.ref-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.ref-actions .btn-primary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.btn-ghost {
+  background: var(--glass);
+  border: 1px solid var(--line);
+  box-shadow: none;
+}

@@ -3,6 +3,7 @@ import Signup from './pages/Signup'
 import Home from './pages/Home'
 import Placeholder from './pages/Placeholder'
 import Profile from './pages/Profile'
+import Team from './pages/Team'
 import BottomNav from './components/BottomNav'
 import { fetchMe, getToken, setToken } from './api'
 
@@ -48,7 +49,7 @@ export default function App() {
         <>
           {tab === 'home' && <Home key="home" me={me} />}
           {tab === 'invest' && <Placeholder title="Investir" key="invest" />}
-          {tab === 'team' && <Placeholder title="Équipe" key="team" />}
+          {tab === 'team' && <Team key="team" token={token} />}
           {tab === 'profile' && <Profile key="profile" me={me} onUpdate={setMe} onLogout={logout} />}
           <BottomNav active={tab} onChange={setTab} />
         </>

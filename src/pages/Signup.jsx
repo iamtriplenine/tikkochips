@@ -7,6 +7,17 @@ import { login, register } from '../api'
 
 // Compte obligatoire : nom + numéro de téléphone + mot de passe.
 // Bouton "Se connecter" pour ceux qui ont déjà un compte.
+// Code parrain lu dans le lien (?ref=123456) et gardé même si la page est rechargée
+function readRef() {
+  try {
+    const fromUrl = new URLSearchParams(window.location.search).get('ref')
+    if (fromUrl && /^\d{6}$/.test(fromUrl)) localStorage.setItem('tikko_ref', fromUrl)
+    return localStorage.getItem('tikko_ref') || ''
+  } catch {
+    return ''
+  }
+}
+
 export default function Signup({ onEnter }) {
   const [mode, setMode] = useState('register')
   const [name, setName] = useState('')
@@ -34,7 +45,7 @@ export default function Signup({ onEnter }) {
     setError('')
     try {
       const r = isRegister
-        ? await register({ name, contact: phone, password })
+        ? await register({ name, contact: phone, password, ref: readRef() })
         : await login({ contact: phone, password })
       onEnter(r.token, r.user)
     } catch (e) {
