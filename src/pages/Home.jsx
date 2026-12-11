@@ -177,20 +177,18 @@ export default function Home({ me, onUpdate }) {
                     {CURRENCY}
                   </span>
                   <dl className="product-details">
-                    {p.flavor && (
-                      <div>
-                        <dt>Saveur :</dt> <dd>{p.flavor}</dd>
-                      </div>
-                    )}
-                    {p.expiry && (
-                      <div>
-                        <dt>Péremption :</dt> <dd>{p.expiry}</dd>
-                      </div>
-                    )}
-                    {p.origin && (
-                      <div>
-                        <dt>Origine :</dt> <dd>{p.origin}</dd>
-                      </div>
+                    {Number(p.reward_days) > 0 && Number(p.reward_daily_points) > 0 && (
+                      <>
+                        <div className="product-reward-line">
+                          <dt>Revenu quotidien :</dt> <dd>{fmt.format(Number(p.reward_daily_points))} points / jour</dd>
+                        </div>
+                        <div className="product-reward-line">
+                          <dt>Durée :</dt> <dd>{fmt.format(Number(p.reward_days))} jours</dd>
+                        </div>
+                        <div className="product-reward-total">
+                          <dt>Gain total potentiel :</dt> <dd>{fmt.format(Number(p.reward_days) * Number(p.reward_daily_points))} points</dd>
+                        </div>
+                      </>
                     )}
                     <div>
                       <dt>Limite :</dt> <dd>{p.max_per_user ?? 1} par personne</dd>

@@ -174,9 +174,6 @@ function ProductsTab({ code, products, onChange }) {
   const [name, setName] = useState('')
   const [price, setPrice] = useState('')
   const [image, setImage] = useState('')
-  const [flavor, setFlavor] = useState('')
-  const [expiry, setExpiry] = useState('')
-  const [origin, setOrigin] = useState('')
   const [maxPerUser, setMaxPerUser] = useState('1')
   const [rewardDays, setRewardDays] = useState('0')
   const [rewardDailyPoints, setRewardDailyPoints] = useState('0')
@@ -199,14 +196,11 @@ function ProductsTab({ code, products, onChange }) {
     setBusy(true)
     setError('')
     try {
-      const { product } = await adminAddProduct(code, { name, price, image, flavor, expiry, origin, maxPerUser, rewardDays, rewardDailyPoints })
+      const { product } = await adminAddProduct(code, { name, price, image, maxPerUser, rewardDays, rewardDailyPoints })
       onChange([product, ...products])
       setName('')
       setPrice('')
       setImage('')
-      setFlavor('')
-      setExpiry('')
-      setOrigin('')
       setMaxPerUser('1')
       setRewardDays('0')
       setRewardDailyPoints('0')
@@ -242,21 +236,13 @@ function ProductsTab({ code, products, onChange }) {
           value={price}
           onChange={(e) => setPrice(e.target.value.replace(/\D/g, ''))}
         />
-        <input className="field" placeholder="Saveur" value={flavor} onChange={(e) => setFlavor(e.target.value)} />
-        <input
-          className="field"
-          placeholder="Date de péremption (ex : 12/2027)"
-          value={expiry}
-          onChange={(e) => setExpiry(e.target.value)}
-        />
-        <input className="field" placeholder="Pays d’origine" value={origin} onChange={(e) => setOrigin(e.target.value)} />
         <label className="admin-label">
-          <span className="muted small">Durée du bonus quotidien (en jours, 0 = désactivé)</span>
-          <input className="field" inputMode="numeric" value={rewardDays} onChange={(e) => setRewardDays(e.target.value.replace(/\D/g, ''))} />
+          <span className="muted small">Revenu quotidien (points bonus)</span>
+          <input className="field" inputMode="numeric" placeholder="Ex. : 1 point par jour" value={rewardDailyPoints} onChange={(e) => setRewardDailyPoints(e.target.value.replace(/\D/g, ''))} />
         </label>
         <label className="admin-label">
-          <span className="muted small">Points bonus versés toutes les 24 heures</span>
-          <input className="field" inputMode="numeric" value={rewardDailyPoints} onChange={(e) => setRewardDailyPoints(e.target.value.replace(/\D/g, ''))} />
+          <span className="muted small">Durée du bonus (nombre de jours, 0 = désactivé)</span>
+          <input className="field" inputMode="numeric" value={rewardDays} onChange={(e) => setRewardDays(e.target.value.replace(/\D/g, ''))} />
         </label>
         <label className="admin-label">
           <span className="muted small">Limite d’achat par personne</span>
@@ -268,7 +254,7 @@ function ProductsTab({ code, products, onChange }) {
           />
         </label>
         {error && <p className="admin-error">{error}</p>}
-        <button className="btn-primary" disabled={busy || !name || !price || !image || !flavor || !expiry || !origin}>
+        <button className="btn-primary" disabled={busy || !name || !price || !image || ((Number(rewardDays) === 0) !== (Number(rewardDailyPoints) === 0))}>
           <PlusIcon width={18} height={18} /> {busy ? 'Ajout…' : 'Ajouter le produit'}
         </button>
       </form>
@@ -280,7 +266,7 @@ function ProductsTab({ code, products, onChange }) {
             <img src={p.image} alt="" />
             <span className="row-text">
               <strong>{p.name}</strong>
-              <span className="muted small">{money(p.price)}{p.reward_days > 0 ? ` · ${p.reward_daily_points} pt/j × ${p.reward_days} j` : ''}</span>
+              <span className="muted small">{money(p.price)}{p.reward_days > 0 ? ` · ${p.reward_daily_points} pts/j pendant ${p.reward_days} j` : ' · Sans bonus quotidien'}</span>
             </span>
             <button type="button" className="icon-btn" aria-label="Supprimer" onClick={() => remove(p.id)}>
               <TrashIcon width={18} height={18} />

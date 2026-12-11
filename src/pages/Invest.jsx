@@ -5,15 +5,22 @@ import { CURRENCY } from '../config'
 
 const fmt = new Intl.NumberFormat('fr-FR')
 const dateFr = new Intl.DateTimeFormat('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' })
+const DAY_MS = 24 * 60 * 60 * 1000
 
 export default function Invest({ token }) {
   const [orders, setOrders] = useState(null)
   const [error, setError] = useState('')
+  const [now, setNow] = useState(Date.now())
 
   useEffect(() => {
-    fetchOrders(token)
-      .then((r) => setOrders(r.orders || []))
-      .catch((e) => setError(e.message))
+    let active = true
+    const refresh = () => fetchOrders(token)
+      .then((r) => { if (active) setOrders(r.orders || []) })
+      .catch((e) => { if (active) setError(e.message) })
+    refresh()
+    const timer = window.setInterval(refresh, 60000)
+    const clock = window.setInterval(() => setNow(Date.now()), 1000)
+    return () => { active = false; window.clearInterval(timer); window.clearInterval(clock) }
   }, [token])
 
   return (
@@ -47,28 +54,30 @@ export default function Invest({ token }) {
                 <div>
                   <dt>Acheté le :</dt> <dd>{dateFr.format(new Date(o.created_at))}</dd>
                 </div>
-                {o.flavor && (
-                  <div>
-                    <dt>Saveur :</dt> <dd>{o.flavor}</dd>
-                  </div>
-                )}
-                {o.expiry && (
-                  <div>
-                    <dt>Péremption :</dt> <dd>{o.expiry}</dd>
-                  </div>
-                )}
-                {o.origin && (
-                  <div>
-                    <dt>Origine :</dt> <dd>{o.origin}</dd>
-                  </div>
-                )}
-                {o.reward_days > 0 && (
-                  <div className="reward-progress">
-                    <div className="reward-progress-head"><strong>Bonus quotidien</strong><span>{o.paid_days}/{o.reward_days} jours</span></div>
-                    <div className="reward-track"><span style={{ width: `${Math.min(100, (o.paid_days / o.reward_days) * 100)}%` }} /></div>
-                    <div className="reward-progress-foot"><span>{fmt.format(o.paid_days * o.reward_daily_points)} points reçus</span><span>{o.paid_days >= o.reward_days ? 'Terminé' : `${o.reward_daily_points} point(s) / 24 h`}</span></div>
-                  </div>
-                )}
+                {Number(o.reward_days) > 0 && Number(o.reward_daily_points) > 0 && (() => {
+                  const totalDays = Number(o.reward_days)
+                  const dailyPoints = Number(o.reward_daily_points)
+                  const paidDays = Math.min(totalDays, Number(o.paid_days) || 0)
+                  const remainingDays = Math.max(0, totalDays - paidDays)
+                  const startedAt = new Date(o.created_at).getTime()
+                  const elapsedMs = Math.max(0, now - startedAt)
+                  const currentCycleProgress = paidDays >= totalDays ? 0 : Math.min(1, Math.max(0, (elapsedMs - paidDays * DAY_MS) / DAY_MS))
+                  const progress = paidDays >= totalDays ? 100 : Math.min(100, ((paidDays + currentCycleProgress) / totalDays) * 100)
+                  const earned = paidDays * dailyPoints
+                  const total = totalDays * dailyPoints
+                  const nextPayoutMs = Math.max(0, startedAt + (paidDays + 1) * DAY_MS - now)
+                  const hours = Math.floor(nextPayoutMs / 3600000)
+                  const minutes = Math.floor((nextPayoutMs % 3600000) / 60000)
+                  return (
+                    <div className="reward-progress">
+                      <div className="reward-progress-head"><strong>Progression du bonus</strong><span>{paidDays}/{totalDays} jours payés</span></div>
+                      <div className="reward-track" role="progressbar" aria-label="Progression du bonus quotidien" aria-valuenow={Math.round(progress)} aria-valuemin="0" aria-valuemax="100"><span style={{ width: `${progress}%` }} /></div>
+                      <div className="reward-progress-foot"><span>{fmt.format(earned)} / {fmt.format(total)} points reçus</span><span>{remainingDays === 0 ? 'Bonus terminé' : `${remainingDays} jour(s) à recevoir`}</span></div>
+                      <div className="reward-progress-rate">+{fmt.format(dailyPoints)} points toutes les 24 h</div>
+                      {remainingDays > 0 && <div className="reward-progress-rate">Prochain versement dans {hours} h {minutes.toString().padStart(2, '0')} min</div>}
+                    </div>
+                  )
+                })()}
               </dl>
             </div>
           </article>

@@ -1472,3 +1472,10 @@ input, textarea, select { font-size: 16px; }
 .reward-progress-foot { margin-top:6px; color:var(--muted); font-size:.7rem; }
 .reward-track { height:7px; margin-top:8px; overflow:hidden; border-radius:20px; background:rgba(255,255,255,.12); }
 .reward-track span { display:block; height:100%; border-radius:inherit; background:#ef3945; transition:width .25s ease; }
+
+.product-reward-line dt { color: var(--muted); }
+.product-reward-total { margin-top: 3px; padding-top: 5px; border-top: 1px solid rgba(255,255,255,.10); }
+.product-reward-total dt { color: var(--muted); }
+.product-reward-total dd { color: #ef3945; font-weight: 800; }
+.reward-progress-rate { margin-top: 7px; font-size: .7rem; color: var(--muted); }
+.product-details .reward-progress { display: block; width: 100%; box-sizing: border-box; }
