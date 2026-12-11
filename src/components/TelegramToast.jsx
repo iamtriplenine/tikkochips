@@ -11,21 +11,20 @@ export default function TelegramToast() {
 
   useEffect(() => {
     let alive = true
-    let hide
     fetchGiftInfo()
       .then((r) => {
         if (!alive || !r?.telegram) return
         setLink(r.telegram)
         setTimeout(() => alive && setShow(true), 400)
-        hide = setTimeout(() => alive && setShow(false), 9000)
       })
       .catch(() => {})
-    return () => { alive = false; clearTimeout(hide) }
+    return () => { alive = false }
   }, [])
 
   if (!link) return null
   return createPortal(
-    <div className={`tg-toast${show ? ' is-on' : ''}`} role="status">
+    <div className={`tg-overlay${show ? ' is-on' : ''}`}>
+    <div className="tg-toast" role="dialog" aria-modal="true">
       <button className="tg-toast-x" onClick={() => setShow(false)} aria-label="Fermer">
         <CloseIcon width={14} height={14} />
       </button>
@@ -34,6 +33,7 @@ export default function TelegramToast() {
       </a>
       <p className="tg-toast-txt">Rejoins notre communauté Telegram pour ne pas manquer les nouvelles opportunités.</p>
       <a className="tg-toast-btn" href={link} target="_blank" rel="noopener noreferrer">Rejoindre</a>
+    </div>
     </div>,
     document.body
   )

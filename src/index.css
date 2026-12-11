@@ -1895,22 +1895,27 @@ input, textarea, select { font-size: 16px; }
 .btn-danger { border: 0; background: var(--red-strong); color: #fff; font-weight: 600; }
 
 /* ---------- Notification Telegram accueil : TIKKO-TGTOAST-V1 ---------- */
+.tg-overlay {
+  position: fixed; inset: 0; z-index: 1500; display: grid; place-items: center; padding: 24px;
+  background: rgba(5, 3, 15, 0.45);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  opacity: 0; pointer-events: none; transition: opacity 0.35s ease;
+}
+.tg-overlay.is-on { opacity: 1; pointer-events: auto; }
 .tg-toast {
-  position: fixed; z-index: 1500; left: 50%; top: calc(env(safe-area-inset-top) + 16px);
-  width: 188px; aspect-ratio: 1 / 1; padding: 16px 14px 14px; border-radius: 26px;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center;
+  position: relative; width: 210px; aspect-ratio: 1 / 1; padding: 18px 14px 14px; border-radius: 28px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 9px; text-align: center;
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.05));
   border: 1px solid rgba(255, 255, 255, 0.2);
   -webkit-backdrop-filter: blur(22px) saturate(190%); backdrop-filter: blur(22px) saturate(190%);
   box-shadow: 0 16px 38px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.38), inset 0 -1px 0 rgba(255, 255, 255, 0.06);
-  opacity: 0; pointer-events: none; transform: translate(-50%, -30px) scale(0.9);
-  transition: opacity 0.35s ease, transform 0.45s cubic-bezier(0.2, 1.3, 0.4, 1);
+  transform: scale(0.85); transition: transform 0.45s cubic-bezier(0.2, 1.3, 0.4, 1);
 }
 .tg-toast::before {
   content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
   background: linear-gradient(125deg, rgba(255, 255, 255, 0.22) 0%, transparent 38%, transparent 70%, rgba(255, 255, 255, 0.08) 100%);
 }
-.tg-toast.is-on { opacity: 1; pointer-events: auto; transform: translate(-50%, 0) scale(1); }
+.tg-overlay.is-on .tg-toast { transform: scale(1); }
 .tg-toast-x {
   position: absolute; top: 8px; right: 8px; width: 24px; height: 24px; border-radius: 50%;
   display: grid; place-items: center; border: 0; color: #fff; background: rgba(255, 255, 255, 0.12); cursor: pointer;
