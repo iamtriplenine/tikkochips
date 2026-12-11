@@ -9,6 +9,8 @@ import {
   adminDeposits,
   adminDecideDeposit,
   adminSettings,
+  adminWithdrawals,
+  adminDecideWithdrawal,
 } from '../api'
 import {
   BoxIcon,
@@ -21,6 +23,7 @@ import {
   TeamIcon,
   TrashIcon,
   WalletIcon,
+  WithdrawIcon,
 } from './icons'
 import { CURRENCY } from '../config'
 
@@ -34,6 +37,7 @@ const TABS = [
   { id: 'products', label: 'Produits', Icon: BoxIcon },
   { id: 'users', label: 'Utilisateurs', Icon: TeamIcon },
   { id: 'deposits', label: 'Dépôts', Icon: WalletIcon },
+  { id: 'withdrawals', label: 'Retraits', Icon: WithdrawIcon },
   { id: 'settings', label: 'Paiement', Icon: SettingsIcon },
 ]
 
@@ -422,6 +426,88 @@ function DepositsTab({ code }) {
   )
 }
 
+/* ---------- Onglet Retraits : envoyer par Wave puis valider ---------- */
+function WithdrawalsTab({ code }) {
+  const [status, setStatus] = useState('pending')
+  const [list, setList] = useState(null)
+  const [error, setError] = useState('')
+  const [busyId, setBusyId] = useState(null)
+
+  useEffect(() => {
+    setList(null)
+    adminWithdrawals(code, status)
+      .then((r) => setList(r.withdrawals))
+      .catch((e) => setError(e.message))
+  }, [code, status])
+
+  const decide = async (id, action) => {
+    setBusyId(id)
+    setError('')
+    try {
+      await adminDecideWithdrawal(code, id, action)
+      setList((l) => l.filter((w) => w.id !== id))
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  return (
+    <>
+      <div className="admin-filters">
+        {DEP_FILTERS.map((f) => (
+          <button
+            type="button"
+            key={f.id}
+            className={`admin-tab${status === f.id ? ' is-active' : ''}`}
+            onClick={() => setStatus(f.id)}
+          >
+            {f.label}
+          </button>
+        ))}
+      </div>
+      {error && <p className="admin-error">{error}</p>}
+      {!list && <p className="muted small">Chargement…</p>}
+      {list && list.length === 0 && <p className="muted small">Aucun retrait ici.</p>}
+      <div className="admin-list">
+        {list?.map((w) => (
+          <div className="admin-user" key={w.id}>
+            <div className="admin-user-top">
+              <strong>{money(w.amount)}</strong>
+              <span className="muted small">{dateFr.format(new Date(w.created_at))}</span>
+            </div>
+            <span className="small">{w.name}</span>
+            <a className="admin-user-phone" href={`tel:${w.phone}`}>
+              Wave · {w.phone}
+            </a>
+            {w.status === 'pending' && (
+              <div className="admin-deposit-actions">
+                <button
+                  type="button"
+                  className="btn-primary"
+                  disabled={busyId === w.id}
+                  onClick={() => decide(w.id, 'approve')}
+                >
+                  <CheckIcon width={18} height={18} /> Valider
+                </button>
+                <button
+                  type="button"
+                  className="btn-primary btn-ghost"
+                  disabled={busyId === w.id}
+                  onClick={() => decide(w.id, 'reject')}
+                >
+                  <CloseIcon width={18} height={18} /> Refuser
+                </button>
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+    </>
+  )
+}
+
 /* ---------- Onglet Paiement : numéro Wave + adresse Bitcoin ---------- */
 function SettingsTab({ code }) {
   const [wave, setWave] = useState('')
@@ -514,6 +600,7 @@ export default function AdminPanel({ code, products, onChange, onClose }) {
         {tab === 'products' && <ProductsTab code={code} products={products} onChange={onChange} />}
         {tab === 'users' && <UsersTab code={code} />}
         {tab === 'deposits' && <DepositsTab code={code} />}
+        {tab === 'withdrawals' && <WithdrawalsTab code={code} />}
         {tab === 'settings' && <SettingsTab code={code} />}
       </div>
     </div>,

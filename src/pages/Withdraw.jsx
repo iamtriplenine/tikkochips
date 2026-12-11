@@ -1,0 +1,157 @@
+import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { createWithdrawal, fetchMyWithdrawals, getToken } from '../api'
+import { BitcoinIcon, CheckIcon, ClockIcon, CloseIcon, LockIcon, PhoneIcon } from '../components/icons'
+import { CURRENCY } from '../config'
+
+const fmt = new Intl.NumberFormat('fr-FR')
+const money = (n) => `${fmt.format(n || 0)}${CURRENCY}`
+const dateFr = new Intl.DateTimeFormat('fr-FR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
+
+const METHODS = [
+  { id: 'wave', label: 'Wave', Icon: PhoneIcon },
+  { id: 'mtn', label: 'MTN Money', Icon: PhoneIcon, disabled: true },
+  { id: 'btc', label: 'Bitcoin', Icon: BitcoinIcon, disabled: true },
+]
+const STATUS = {
+  pending: { label: 'En cours', Icon: ClockIcon, cls: 'is-pending' },
+  approved: { label: 'Validé', Icon: CheckIcon, cls: 'is-ok' },
+  rejected: { label: 'Refusé · remboursé', Icon: CloseIcon, cls: 'is-ko' },
+}
+
+export default function Withdraw({ me, onUpdate, onClose }) {
+  const token = getToken()
+  const [history, setHistory] = useState([])
+  const [amount, setAmount] = useState('')
+  const [done, setDone] = useState(null)
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  useEffect(() => {
+    fetchMyWithdrawals(token)
+      .then((r) => setHistory(r.withdrawals || []))
+      .catch(() => {})
+    const prev = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.body.style.overflow = prev
+    }
+  }, [token])
+
+  const balance = me?.balance ?? 0
+  const value = Number(amount) || 0
+
+  const send = async () => {
+    setError('')
+    if (value < 1) return setError('Entre un montant.')
+    if (value > balance) return setError('Solde insuffisant.')
+    setBusy(true)
+    try {
+      const { user, withdrawal } = await createWithdrawal(token, value)
+      onUpdate?.(user)
+      setHistory([withdrawal, ...history])
+      setDone(withdrawal)
+      setAmount('')
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return createPortal(
+    <div className="pay-screen">
+      <header className="admin-top">
+        <div className="admin-head">
+          <h2 className="section-title">Retrait</h2>
+          <button type="button" className="icon-btn" aria-label="Fermer" onClick={onClose}>
+            <CloseIcon width={20} height={20} />
+          </button>
+        </div>
+      </header>
+
+      <div className="admin-body">
+        {done ? (
+          <div className="admin-empty">
+            <span className="pay-status is-pending pay-status-lg">
+              <ClockIcon width={32} height={32} />
+            </span>
+            <strong>Retrait en cours de traitement</strong>
+            <p className="muted small">
+              {money(done.amount)} seront envoyés par Wave au {done.phone} dès que le retrait sera validé.
+            </p>
+            <button type="button" className="btn-primary" onClick={() => setDone(null)}>
+              Voir mes retraits
+            </button>
+          </div>
+        ) : (
+          <>
+            <div className="pay-summary">
+              <div className="pay-total">
+                <span>Solde disponible</span>
+                <strong>{money(balance)}</strong>
+              </div>
+            </div>
+
+            <h3 className="admin-sub">Moyen de retrait</h3>
+            <div className="pay-methods">
+              {METHODS.map(({ id, label, Icon, disabled }) => (
+                <button
+                  type="button"
+                  key={id}
+                  disabled={disabled}
+                  className={`pay-method${id === 'wave' ? ' is-active' : ''}`}
+                >
+                  <Icon width={22} height={22} />
+                  <span>{label}</span>
+                  {disabled && <em>Indisponible</em>}
+                </button>
+              ))}
+            </div>
+
+            <div className="pay-target">
+              <span className="muted small">Numéro de réception Wave</span>
+              <strong className="pay-locked">
+                <LockIcon width={18} height={18} /> {me?.contact}
+              </strong>
+              <span className="muted small">C’est le numéro de ton compte, il ne peut pas être modifié.</span>
+            </div>
+
+            <h3 className="admin-sub">Montant à retirer</h3>
+            <input
+              className="field"
+              inputMode="numeric"
+              placeholder={`Maximum ${money(balance)}`}
+              value={amount}
+              onChange={(e) => setAmount(e.target.value.replace(/\D/g, ''))}
+            />
+            {error && <p className="admin-error">{error}</p>}
+            <button type="button" className="btn-primary" onClick={send} disabled={busy || !value}>
+              {busy ? 'Envoi…' : 'Lancer le retrait'}
+            </button>
+
+            {history.length > 0 && <h3 className="admin-sub">Mes retraits</h3>}
+            <div className="admin-list">
+              {history.map((w) => {
+                const st = STATUS[w.status] || STATUS.pending
+                return (
+                  <div className="pay-history" key={w.id}>
+                    <span className={`pay-status ${st.cls}`}>
+                      <st.Icon width={18} height={18} />
+                    </span>
+                    <span className="row-text">
+                      <strong>{money(w.amount)}</strong>
+                      <span className="muted small">Wave · {dateFr.format(new Date(w.created_at))}</span>
+                    </span>
+                    <span className={`pay-badge ${st.cls}`}>{st.label}</span>
+                  </div>
+                )
+              })}
+            </div>
+          </>
+        )}
+      </div>
+    </div>,
+    document.body,
+  )
+}

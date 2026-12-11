@@ -116,3 +116,9 @@ export const adminSettings = (code, values) => adminCall('/settings', code, valu
 // ---------- Achats ----------
 export const buyProduct = (token, productId) => call('/buy', { productId }, token)
 export const fetchOrders = (token) => call('/orders', null, token)
+
+// ---------- Retraits ----------
+export const fetchMyWithdrawals = (token) => call('/withdrawals', null, token)
+export const createWithdrawal = (token, amount) => call('/withdrawals', { amount }, token)
+export const adminWithdrawals = (code, status) => adminCall('/withdrawals', code, { status })
+export const adminDecideWithdrawal = (code, id, action) => adminCall('/withdrawals/decide', code, { id, action })

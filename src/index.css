@@ -1260,3 +1260,13 @@ input, textarea, select { font-size: 16px; }
   color: #a3111c;
   opacity: 1;
 }
+
+/* ---------- Retrait ---------- */
+.pay-locked {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.admin-user .admin-deposit-actions {
+  margin-top: 6px;
+}
