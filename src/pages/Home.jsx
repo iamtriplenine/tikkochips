@@ -5,6 +5,7 @@ import AdminPanel, { CodePrompt } from '../components/AdminPanel'
 import Recharge from './Recharge'
 import Withdraw from './Withdraw'
 import Gift from './Gift' // TIKKO-GIFTS-V1
+import TelegramToast from '../components/TelegramToast' // TIKKO-TGTOAST-V1
 import { RechargeIcon, WithdrawIcon, GiftIcon } from '../components/icons'
 import { USER } from '../data'
 import { fetchProducts, fetchOrders, buyProduct, getToken } from '../api'
@@ -117,6 +118,7 @@ export default function Home({ me, onUpdate }) {
 
   return (
     <main className="page home">
+      <TelegramToast />
       <header className="topbar">
         <div>
           <p className="muted small">Bonjour,</p>
