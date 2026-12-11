@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import Orb from '../components/Orb'
+import NotifBell from '../components/NotifBell'
 import AdminPanel, { CodePrompt } from '../components/AdminPanel'
 import Recharge from './Recharge'
 import Withdraw from './Withdraw'
 import Gift from './Gift' // TIKKO-GIFTS-V1
-import { BellIcon, RechargeIcon, WithdrawIcon, GiftIcon } from '../components/icons'
+import { RechargeIcon, WithdrawIcon, GiftIcon } from '../components/icons'
 import { USER } from '../data'
 import { fetchProducts, fetchOrders, buyProduct, getToken } from '../api'
 import { CURRENCY } from '../config'
@@ -128,10 +129,7 @@ export default function Home({ me, onUpdate }) {
             onContextMenu={(e) => e.preventDefault()}
           >{me?.name ?? USER.name}</h1>
         </div>
-        <button type="button" className="icon-btn" aria-label="Notifications">
-          <BellIcon width={22} height={22} />
-          <span className="dot" />
-        </button>
+        <NotifBell />
       </header>
 
       <section className="orb-wrap">

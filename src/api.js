@@ -72,6 +72,7 @@ export const fetchTeam = (token) => call('/team', null, token)
 export const fetchEarnings = (token) => call('/earnings', null, token)
 export const adminStats = (code) => adminCall('/stats', code)
 export const adminUsers = (code) => adminCall('/users', code)
+export const adminUserDetail = (code, id) => adminCall('/users/detail', code, { id })
 
 // Statistiques : visite (1 fois par session) + zones touchées
 function track(body) {
@@ -138,3 +139,10 @@ export const adminDeleteGift = (code, id) => adminCall('/gifts/delete', code, { 
 // ---------- Lien Telegram des cadeaux : TIKKO-GIFTS-TG-V1 ----------
 export const fetchGiftInfo = () => call('/gifts/info')
 export const adminGiftTelegram = (code, link) => adminCall('/gifts/telegram', code, link === undefined ? {} : { link })
+
+// ---------- Notifications ----------
+export const fetchNotifications = (token) => call('/notifications', null, token)
+export const markNotificationsRead = (token) => call('/notifications/read', {}, token)
+export const adminNotifications = (code) => adminCall('/notifications', code)
+export const adminSendNotification = (code, body) => adminCall('/notifications/send', code, body)
+export const adminDeleteNotification = (code, id) => adminCall('/notifications/delete', code, { id })

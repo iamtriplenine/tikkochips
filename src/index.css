@@ -1814,3 +1814,27 @@ input, textarea, select { font-size: 16px; }
 }
 .fee-warning strong { color: var(--orange); }
 .fee-warning .fee-ico { font-size: 18px; line-height: 1.2; }
+/* Detail utilisateur (admin) */
+.admin-user-click { cursor: pointer; }
+.ud-close { background: none; border: 0; color: inherit; font-size: 20px; cursor: pointer; }
+.ud-tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; }
+.ud-tab { flex: none; padding: 8px 12px; border: 1px solid var(--line); border-radius: 999px; background: none; color: inherit; font: inherit; font-size: 13px; cursor: pointer; }
+.ud-tab.on { background: var(--glass); border-color: var(--red-soft); font-weight: 700; }
+.ud-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ud-card { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 14px; }
+.ud-row { display: flex; justify-content: space-between; gap: 10px; padding: 10px 2px; border-bottom: 1px solid var(--line); }
+
+.ud-backdrop { z-index: 400; }
+.ud-sheet { max-width: 520px; max-height: 90vh; }
+
+/* Notifications */
+.notif-backdrop { z-index: 400; }
+.notif-sheet { max-width: 520px; max-height: 85vh; }
+.notif-item { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 16px; }
+.notif-dot { animation: notif-pulse 1.4s ease-out infinite; }
+@keyframes notif-pulse {
+  0% { box-shadow: 0 0 0 2px var(--bg-1), 0 0 0 2px rgba(255, 60, 80, 0.7); }
+  70% { box-shadow: 0 0 0 2px var(--bg-1), 0 0 0 10px rgba(255, 60, 80, 0); }
+  100% { box-shadow: 0 0 0 2px var(--bg-1), 0 0 0 2px rgba(255, 60, 80, 0); }
+}
+@media (prefers-reduced-motion: reduce) { .notif-dot { animation: none; } }

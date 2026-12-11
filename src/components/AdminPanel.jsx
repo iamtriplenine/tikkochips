@@ -6,6 +6,7 @@ import {
   adminDeleteProduct,
   adminStats,
   adminUsers,
+  adminUserDetail,
   adminDeposits,
   adminDecideDeposit,
   adminSettings,
@@ -16,8 +17,12 @@ import {
   adminToggleGift,
   adminDeleteGift,
   adminGiftTelegram,
+  adminNotifications,
+  adminSendNotification,
+  adminDeleteNotification,
 } from '../api'
 import {
+  BellIcon,
   BoxIcon,
   GiftIcon,
   ChartIcon,
@@ -46,6 +51,7 @@ const TABS = [
   { id: 'deposits', label: 'Dépôts', Icon: WalletIcon },
   { id: 'withdrawals', label: 'Retraits', Icon: WithdrawIcon },
   { id: 'gifts', label: 'Cadeaux', Icon: GiftIcon },
+  { id: 'notifs', label: 'Notifications', Icon: BellIcon },
   { id: 'settings', label: 'Paiement', Icon: SettingsIcon },
 ]
 
@@ -291,6 +297,7 @@ function UsersTab({ code }) {
   const [users, setUsers] = useState(null)
   const [error, setError] = useState('')
   const [q, setQ] = useState('')
+  const [openId, setOpenId] = useState(null)
 
   useEffect(() => {
     adminUsers(code)
@@ -312,12 +319,12 @@ function UsersTab({ code }) {
       <h3 className="admin-sub">Inscrits ({shown.length})</h3>
       <div className="admin-list">
         {shown.map((u) => (
-          <div className="admin-user" key={u.id}>
+          <div className="admin-user admin-user-click" key={u.id} onClick={() => setOpenId(u.id)}>
             <div className="admin-user-top">
               <strong>{u.name}</strong>
               <span className="muted small">{dateFr.format(new Date(u.created_at))}</span>
             </div>
-            <a className="admin-user-phone" href={`tel:${u.contact}`}>
+            <a className="admin-user-phone" href={`tel:${u.contact}`} onClick={(e) => e.stopPropagation()}>
               {u.contact}
             </a>
             <div className="admin-user-meta muted small">
@@ -325,6 +332,199 @@ function UsersTab({ code }) {
               <span>Filleuls : {u.referrals}</span>
               {u.parent_name && <span>Parrain : {u.parent_name}</span>}
             </div>
+          </div>
+        ))}
+      </div>
+      {openId && <UserDetail code={code} id={openId} onClose={() => setOpenId(null)} />}
+    </>
+  )
+}
+
+/* ---------- Détail complet d'un utilisateur ---------- */
+const ST = { pending: 'En attente', approved: 'Validé', rejected: 'Refusé' }
+const DTABS = [
+  ['resume', 'Résumé'],
+  ['deposits', 'Dépôts'],
+  ['withdrawals', 'Retraits'],
+  ['orders', 'Produits'],
+  ['earnings', 'Revenus'],
+  ['team', 'Équipe'],
+]
+
+function UserDetail({ code, id, onClose }) {
+  const [d, setD] = useState(null)
+  const [error, setError] = useState('')
+  const [tab, setTab] = useState('resume')
+
+  useEffect(() => {
+    adminUserDetail(code, id)
+      .then(setD)
+      .catch((e) => setError(e.message))
+  }, [code, id])
+
+  const row = (key, left, right, sub) => (
+    <div className="ud-row" key={key}>
+      <div>
+        <strong>{left}</strong>
+        {sub && <div className="muted small">{sub}</div>}
+      </div>
+      <span className="small">{right}</span>
+    </div>
+  )
+  const empty = <p className="muted small">Aucun élément.</p>
+
+  let body = <p className="muted small">Chargement…</p>
+  if (error) body = <p className="admin-error">{error}</p>
+  else if (d) {
+    const t = d.totals
+    if (tab === 'resume')
+      body = (
+        <>
+          <div className="ud-grid">
+            {[
+              ['Solde retirable', money(d.user.balance)],
+              ['Solde bonus', money(d.user.bonus_balance)],
+              ['Total déposé (validé)', money(t.dep_ok)],
+              ['Dépôts en attente', money(t.dep_pending)],
+              ['Total retiré (validé)', money(t.wd_ok)],
+              ['Retraits en attente', money(t.wd_pending)],
+              ['Produits achetés', `${t.orders_n} (${money(t.spent)})`],
+              ['Revenus gagnés', money(t.earned)],
+              ['Commissions parrainage', money(t.commissions)],
+              ['Filleuls', t.referrals_n],
+            ].map(([k, v]) => (
+              <div className="ud-card" key={k}>
+                <span className="muted small">{k}</span>
+                <strong>{v}</strong>
+              </div>
+            ))}
+          </div>
+          <p className="small">
+            Retrait autorisé : dépôt validé {d.canWithdraw.hasDeposit ? '✅' : '❌'} · produit acheté {d.canWithdraw.hasProduct ? '✅' : '❌'}
+          </p>
+          <p className="muted small">
+            Inscrit le {dateFr.format(new Date(d.user.created_at))}
+            {d.user.parent_name ? ` · Parrain : ${d.user.parent_name}` : ''}
+            {d.user.ref_code ? ` · Code : ${d.user.ref_code}` : ''}
+          </p>
+        </>
+      )
+    if (tab === 'deposits')
+      body = d.deposits.length ? d.deposits.map((x) => row(x.id, money(x.amount), ST[x.status] || x.status, `${x.method} · frais ${money(x.fee)} · ${dateFr.format(new Date(x.created_at))}`)) : empty
+    if (tab === 'withdrawals')
+      body = d.withdrawals.length ? d.withdrawals.map((x) => row(x.id, money(x.amount), ST[x.status] || x.status, `${x.phone} · ${dateFr.format(new Date(x.created_at))}`)) : empty
+    if (tab === 'orders')
+      body = d.orders.length ? d.orders.map((x) => row(x.id, x.name, money(x.price), `Payé ${x.paid_days}/${x.reward_days} j · ${money(x.reward_daily_points)}/jour · ${dateFr.format(new Date(x.created_at))}`)) : empty
+    if (tab === 'earnings')
+      body = d.earnings.length ? d.earnings.map((x) => row(x.id, `+${money(x.amount)}`, x.balance_type, `${x.description} · ${dateFr.format(new Date(x.created_at))}`)) : empty
+    if (tab === 'team')
+      body = d.referrals.length ? d.referrals.map((x) => row(x.id, x.name, x.contact, dateFr.format(new Date(x.created_at)))) : empty
+  }
+
+  return createPortal(
+    <div className="sheet-backdrop ud-backdrop" onClick={onClose}>
+      <div className="sheet glass ud-sheet" onClick={(e) => e.stopPropagation()}>
+        <div className="admin-user-top">
+          <h2 className="section-title">{d ? d.user.name : 'Utilisateur'}</h2>
+          <button type="button" className="ud-close" onClick={onClose} aria-label="Fermer">✕</button>
+        </div>
+        {d && <a className="admin-user-phone" href={`tel:${d.user.contact}`}>{d.user.contact}</a>}
+        <div className="ud-tabs">
+          {DTABS.map(([k, label]) => (
+            <button type="button" key={k} className={`ud-tab${tab === k ? ' on' : ''}`} onClick={() => setTab(k)}>
+              {label}
+            </button>
+          ))}
+        </div>
+        {body}
+      </div>
+    </div>,
+    document.body
+  )
+}
+
+/* ---------- Onglet Notifications ---------- */
+function NotifsTab({ code }) {
+  const [list, setList] = useState(null)
+  const [target, setTarget] = useState('all')
+  const [phone, setPhone] = useState('')
+  const [title, setTitle] = useState('')
+  const [text, setText] = useState('')
+  const [error, setError] = useState('')
+  const [ok, setOk] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  const reload = () =>
+    adminNotifications(code)
+      .then((r) => setList(r.notifications || []))
+      .catch((e) => setError(e.message))
+
+  useEffect(() => {
+    reload()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [code])
+
+  const send = async (e) => {
+    e.preventDefault()
+    setError('')
+    setOk('')
+    setBusy(true)
+    try {
+      await adminSendNotification(code, { title, body: text, phone: target === 'one' ? phone : '' })
+      setTitle('')
+      setText('')
+      setOk(target === 'one' ? 'Notification envoyée à cette personne.' : 'Notification envoyée à tout le monde.')
+      await reload()
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const remove = async (id) => {
+    try {
+      await adminDeleteNotification(code, id)
+      await reload()
+    } catch (err) {
+      setError(err.message)
+    }
+  }
+
+  return (
+    <>
+      <form className="admin-form" onSubmit={send}>
+        <div className="ud-tabs">
+          <button type="button" className={`ud-tab${target === 'all' ? ' on' : ''}`} onClick={() => setTarget('all')}>Tout le monde</button>
+          <button type="button" className={`ud-tab${target === 'one' ? ' on' : ''}`} onClick={() => setTarget('one')}>Une personne</button>
+        </div>
+        {target === 'one' && (
+          <input className="field" inputMode="tel" placeholder="Numéro de téléphone du client" value={phone} onChange={(e) => setPhone(e.target.value)} />
+        )}
+        <input className="field" maxLength={80} placeholder="Titre" value={title} onChange={(e) => setTitle(e.target.value)} />
+        <textarea className="field" rows={4} maxLength={500} placeholder="Message" value={text} onChange={(e) => setText(e.target.value)} />
+        {error && <p className="admin-error">{error}</p>}
+        {ok && <p className="small">{ok}</p>}
+        <button className="btn-primary" disabled={busy || !title.trim() || !text.trim() || (target === 'one' && !phone.trim())}>
+          {busy ? 'Envoi…' : 'Envoyer la notification'}
+        </button>
+      </form>
+
+      <h3 className="admin-sub">Envoyées ({list ? list.length : '…'})</h3>
+      <div className="admin-list">
+        {list && list.length === 0 && <p className="muted small">Aucune notification envoyée.</p>}
+        {(list || []).map((n) => (
+          <div className="admin-item" key={n.id}>
+            <span className="row-text">
+              <strong>{n.title}</strong>
+              <span className="muted small">{n.body}</span>
+              <span className="muted small">
+                {n.user_id ? `À : ${n.user_name} (${n.user_contact})` : 'À : tout le monde'} · {dateFr.format(new Date(n.created_at))}
+              </span>
+            </span>
+            <button type="button" className="icon-btn" aria-label="Supprimer" onClick={() => remove(n.id)}>
+              <TrashIcon width={18} height={18} />
+            </button>
           </div>
         ))}
       </div>
@@ -787,6 +987,7 @@ export default function AdminPanel({ code, products, onChange, onClose }) {
         {tab === 'deposits' && <DepositsTab code={code} />}
         {tab === 'withdrawals' && <WithdrawalsTab code={code} />}
         {tab === 'gifts' && (<><GiftsTab code={code} /><GiftTelegram code={code} /></>)}
+        {tab === 'notifs' && <NotifsTab code={code} />}
         {tab === 'settings' && <SettingsTab code={code} />}
       </div>
     </div>,
