@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import Orb from '../components/Orb'
 import AdminPanel, { CodePrompt } from '../components/AdminPanel'
+import Recharge from './Recharge'
 import { BellIcon, RechargeIcon, WithdrawIcon, GiftIcon } from '../components/icons'
 import { USER } from '../data'
 import { fetchProducts } from '../api'
@@ -38,6 +39,7 @@ export default function Home({ me }) {
   const balance = useCountUp(me?.balance ?? 0)
   const [products, setProducts] = useState([])
   const [askCode, setAskCode] = useState(false)
+  const [showRecharge, setShowRecharge] = useState(false)
   const [adminCode, setAdminCode] = useState('')
   const pressTimer = useRef(null)
 
@@ -86,7 +88,12 @@ export default function Home({ me }) {
 
       <section className="stats">
         {ACTIONS.map(({ id, label, Icon }) => (
-          <button type="button" className="stat stat-action" key={id}>
+          <button
+            type="button"
+            className="stat stat-action"
+            key={id}
+            onClick={id === 'gains' ? () => setShowRecharge(true) : undefined}
+          >
             <span className={`stat-bubble stat-${id}`}>
               <Icon width={26} height={26} />
             </span>
@@ -137,6 +144,7 @@ export default function Home({ me }) {
         )}
       </section>
 
+      {showRecharge && <Recharge onClose={() => setShowRecharge(false)} />}
       {askCode && (
         <CodePrompt
           onClose={() => setAskCode(false)}

@@ -1,12 +1,32 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { adminCheck, adminAddProduct, adminDeleteProduct, adminStats, adminUsers } from '../api'
-import { BoxIcon, ChartIcon, CloseIcon, ImageIcon, PlusIcon, TeamIcon, TrashIcon, WalletIcon } from './icons'
+import {
+  adminCheck,
+  adminAddProduct,
+  adminDeleteProduct,
+  adminStats,
+  adminUsers,
+  adminDeposits,
+  adminDecideDeposit,
+  adminSettings,
+} from '../api'
+import {
+  BoxIcon,
+  ChartIcon,
+  CheckIcon,
+  CloseIcon,
+  ImageIcon,
+  PlusIcon,
+  SettingsIcon,
+  TeamIcon,
+  TrashIcon,
+  WalletIcon,
+} from './icons'
 import { CURRENCY } from '../config'
 
 const fmt = new Intl.NumberFormat('fr-FR')
 const money = (n) => `${fmt.format(n || 0)}${CURRENCY}`
-const dateFr = new Intl.DateTimeFormat('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' })
+const dateFr = new Intl.DateTimeFormat('fr-FR', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
 
 // Onglets du panel : ajouter une entrée ici pour une nouvelle fonction
 const TABS = [
@@ -14,10 +34,11 @@ const TABS = [
   { id: 'products', label: 'Produits', Icon: BoxIcon },
   { id: 'users', label: 'Utilisateurs', Icon: TeamIcon },
   { id: 'deposits', label: 'Dépôts', Icon: WalletIcon },
+  { id: 'settings', label: 'Paiement', Icon: SettingsIcon },
 ]
 
 // Réduit l'image (700 px max, JPEG) pour qu'elle reste légère en base
-function compressImage(file, max = 700) {
+export function compressImage(file, max = 700) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader()
     reader.onerror = () => reject(new Error('Lecture de l’image impossible.'))
@@ -299,13 +320,154 @@ function UsersTab({ code }) {
   )
 }
 
-/* ---------- Onglet Dépôts (prêt à recevoir la validation) ---------- */
-function DepositsTab() {
+/* ---------- Onglet Dépôts : validation manuelle ---------- */
+const DEP_FILTERS = [
+  { id: 'pending', label: 'En attente' },
+  { id: 'approved', label: 'Validés' },
+  { id: 'rejected', label: 'Refusés' },
+]
+
+function DepositsTab({ code }) {
+  const [status, setStatus] = useState('pending')
+  const [list, setList] = useState(null)
+  const [error, setError] = useState('')
+  const [zoom, setZoom] = useState('')
+  const [busyId, setBusyId] = useState(null)
+
+  useEffect(() => {
+    setList(null)
+    adminDeposits(code, status)
+      .then((r) => setList(r.deposits))
+      .catch((e) => setError(e.message))
+  }, [code, status])
+
+  const decide = async (id, action) => {
+    setBusyId(id)
+    setError('')
+    try {
+      await adminDecideDeposit(code, id, action)
+      setList((l) => l.filter((d) => d.id !== id))
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setBusyId(null)
+    }
+  }
+
   return (
-    <div className="admin-empty">
-      <WalletIcon width={34} height={34} />
-      <p className="muted small">Les dépôts en attente de validation apparaîtront ici dès que la recharge sera branchée.</p>
-    </div>
+    <>
+      <div className="admin-filters">
+        {DEP_FILTERS.map((f) => (
+          <button
+            type="button"
+            key={f.id}
+            className={`admin-tab${status === f.id ? ' is-active' : ''}`}
+            onClick={() => setStatus(f.id)}
+          >
+            {f.label}
+          </button>
+        ))}
+      </div>
+      {error && <p className="admin-error">{error}</p>}
+      {!list && <p className="muted small">Chargement…</p>}
+      {list && list.length === 0 && <p className="muted small">Aucun dépôt ici.</p>}
+      <div className="admin-list">
+        {list?.map((d) => (
+          <div className="admin-deposit" key={d.id}>
+            <button type="button" className="admin-proof" onClick={() => setZoom(d.proof)} aria-label="Voir la capture">
+              <img src={d.proof} alt="" />
+            </button>
+            <div className="admin-deposit-info">
+              <strong>{money(d.amount)}</strong>
+              <span className="muted small">
+                {d.method === 'btc' ? 'Bitcoin' : 'Wave'} · envoyé {money(d.total)}
+              </span>
+              <span className="small">{d.name}</span>
+              <a className="admin-user-phone small" href={`tel:${d.contact}`}>
+                {d.contact}
+              </a>
+              <span className="muted small">{dateFr.format(new Date(d.created_at))}</span>
+            </div>
+            {d.status === 'pending' && (
+              <div className="admin-deposit-actions">
+                <button
+                  type="button"
+                  className="btn-primary"
+                  disabled={busyId === d.id}
+                  onClick={() => decide(d.id, 'approve')}
+                >
+                  <CheckIcon width={18} height={18} /> Valider
+                </button>
+                <button
+                  type="button"
+                  className="btn-primary btn-ghost"
+                  disabled={busyId === d.id}
+                  onClick={() => decide(d.id, 'reject')}
+                >
+                  <CloseIcon width={18} height={18} /> Refuser
+                </button>
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+      {zoom && (
+        <div className="admin-zoom" onClick={() => setZoom('')}>
+          <img src={zoom} alt="Capture du dépôt" />
+        </div>
+      )}
+    </>
+  )
+}
+
+/* ---------- Onglet Paiement : numéro Wave + adresse Bitcoin ---------- */
+function SettingsTab({ code }) {
+  const [wave, setWave] = useState('')
+  const [btc, setBtc] = useState('')
+  const [msg, setMsg] = useState('')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  useEffect(() => {
+    adminSettings(code)
+      .then(({ settings }) => {
+        setWave(settings.wave_number)
+        setBtc(settings.btc_address)
+      })
+      .catch((e) => setError(e.message))
+  }, [code])
+
+  const save = async (e) => {
+    e.preventDefault()
+    setBusy(true)
+    setMsg('')
+    setError('')
+    try {
+      await adminSettings(code, { wave_number: wave, btc_address: btc })
+      setMsg('Moyens de paiement enregistrés.')
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <form className="admin-form" onSubmit={save}>
+      <label className="admin-label">
+        <span className="muted small">Numéro Wave de dépôt</span>
+        <input className="field" inputMode="tel" value={wave} onChange={(e) => setWave(e.target.value)} />
+      </label>
+      <label className="admin-label">
+        <span className="muted small">Adresse Bitcoin</span>
+        <input className="field" value={btc} onChange={(e) => setBtc(e.target.value)} />
+      </label>
+      {error && <p className="admin-error">{error}</p>}
+      {msg && <p className="muted small">{msg}</p>}
+      <button className="btn-primary" disabled={busy}>
+        {busy ? 'Enregistrement…' : 'Enregistrer'}
+      </button>
+    </form>
   )
 }
 
@@ -349,7 +511,8 @@ export default function AdminPanel({ code, products, onChange, onClose }) {
         {tab === 'stats' && <StatsTab code={code} />}
         {tab === 'products' && <ProductsTab code={code} products={products} onChange={onChange} />}
         {tab === 'users' && <UsersTab code={code} />}
-        {tab === 'deposits' && <DepositsTab />}
+        {tab === 'deposits' && <DepositsTab code={code} />}
+        {tab === 'settings' && <SettingsTab code={code} />}
       </div>
     </div>,
     document.body,

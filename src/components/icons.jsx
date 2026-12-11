@@ -171,3 +171,37 @@ export const BoxIcon = make(
     <path d="M12 12v8" />
   </>,
 )
+export const PhoneIcon = make(
+  <>
+    <rect x="6.5" y="3" width="11" height="18" rx="2.5" />
+    <path d="M10.5 17.5h3" />
+  </>,
+)
+export const BitcoinIcon = make(
+  <>
+    <path d="M8 6h5.5a3 3 0 0 1 0 6H8z" />
+    <path d="M8 12h6.5a3 3 0 0 1 0 6H8z" />
+    <path d="M8 4v16" />
+    <path d="M10.5 4v2M13 4v2M10.5 18v2M13 18v2" />
+  </>,
+)
+export const UploadIcon = make(
+  <>
+    <path d="M12 15V5" />
+    <path d="M8 9l4-4 4 4" />
+    <path d="M5 15v3.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V15" />
+  </>,
+)
+export const CheckIcon = make(<path d="M5 12.5l4.5 4.5L19 7.5" />)
+export const ClockIcon = make(
+  <>
+    <circle cx="12" cy="12" r="8.5" />
+    <path d="M12 7.5V12l3 2" />
+  </>,
+)
+export const SettingsIcon = make(
+  <>
+    <circle cx="12" cy="12" r="3" />
+    <path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" />
+  </>,
+)
