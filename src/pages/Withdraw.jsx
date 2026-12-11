@@ -136,6 +136,12 @@ export default function Withdraw({ me, onUpdate, onClose }) {
 
             <h3 className="admin-sub">Montant à retirer</h3>
             <p className="muted small">Le retrait minimum est de {money(minWithdrawal)}. Tu peux retirer ce montant ou davantage.</p>
+            <div className="fee-warning" role="note">
+              <span className="fee-ico">&#9888;</span>
+              <span>
+                <strong>Frais de retrait : 18&nbsp;%.</strong> Des frais de retrait de 18&nbsp;% seront appliqu&eacute;s &agrave; chaque retrait.
+              </span>
+            </div>
             <input
               className="field"
               inputMode="numeric"
