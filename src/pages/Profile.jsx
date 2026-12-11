@@ -1,5 +1,17 @@
 import { useState } from 'react'
-import { changePassword, getToken, updateProfile } from '../api'
+import { changePassword, getToken, uploadAvatar } from '../api'
+import { compressImage } from '../components/AdminPanel'
+import {
+  CalendarIcon,
+  CameraIcon,
+  ChevronIcon,
+  KeyIcon,
+  LockIcon,
+  LogoutIcon,
+  PhoneIcon,
+  UserIcon,
+  WalletIcon,
+} from '../components/icons'
 import { CURRENCY } from '../config'
 
 const fmt = new Intl.NumberFormat('fr-FR')
@@ -19,53 +31,40 @@ function since(date) {
 }
 
 export default function Profile({ me, onUpdate, onLogout }) {
-  const [draft, setDraft] = useState(null)
-  const [nameMsg, setNameMsg] = useState(null)
-  const [nameBusy, setNameBusy] = useState(false)
+  const [photoBusy, setPhotoBusy] = useState(false)
+  const [photoMsg, setPhotoMsg] = useState(null)
 
+  const [openPass, setOpenPass] = useState(false)
   const [current, setCurrent] = useState('')
   const [next, setNext] = useState('')
   const [confirm, setConfirm] = useState('')
   const [passMsg, setPassMsg] = useState(null)
   const [passBusy, setPassBusy] = useState(false)
 
-  const nameValue = draft ?? me?.name ?? ''
   const member = since(me?.createdAt)
 
-  const saveName = async () => {
-    if (nameBusy) return
-    const value = nameValue.trim()
-    if (value.length < 2) {
-      setNameMsg({ ok: false, text: 'Le nom doit avoir au moins 2 caractères.' })
-      return
-    }
-    setNameBusy(true)
-    setNameMsg(null)
+  const pickPhoto = async (e) => {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+    setPhotoBusy(true)
+    setPhotoMsg(null)
     try {
-      const r = await updateProfile(getToken(), { name: value })
+      const image = await compressImage(file, 320)
+      const r = await uploadAvatar(getToken(), image)
       onUpdate(r.user)
-      setDraft(null)
-      setNameMsg({ ok: true, text: 'Nom mis à jour.' })
-    } catch (e) {
-      setNameMsg({ ok: false, text: e.message })
+    } catch (err) {
+      setPhotoMsg(err.message)
     }
-    setNameBusy(false)
+    setPhotoBusy(false)
   }
 
-  const savePassword = async () => {
+  const savePassword = async (e) => {
+    e.preventDefault()
     if (passBusy) return
-    if (!current || !next) {
-      setPassMsg({ ok: false, text: 'Remplis tous les champs.' })
-      return
-    }
-    if (next.length < 8) {
-      setPassMsg({ ok: false, text: 'Le nouveau mot de passe doit avoir 8 caractères minimum.' })
-      return
-    }
-    if (next !== confirm) {
-      setPassMsg({ ok: false, text: 'La confirmation ne correspond pas.' })
-      return
-    }
+    if (!current || !next) return setPassMsg({ ok: false, text: 'Remplis tous les champs.' })
+    if (next.length < 8) return setPassMsg({ ok: false, text: 'Le nouveau mot de passe doit avoir 8 caractères minimum.' })
+    if (next !== confirm) return setPassMsg({ ok: false, text: 'La confirmation ne correspond pas.' })
     setPassBusy(true)
     setPassMsg(null)
     try {
@@ -74,124 +73,111 @@ export default function Profile({ me, onUpdate, onLogout }) {
       setNext('')
       setConfirm('')
       setPassMsg({ ok: true, text: 'Mot de passe modifié.' })
-    } catch (e) {
-      setPassMsg({ ok: false, text: e.message })
+    } catch (err) {
+      setPassMsg({ ok: false, text: err.message })
     }
     setPassBusy(false)
   }
 
+  const infos = [
+    { Icon: UserIcon, label: 'Nom', value: me?.name ?? '…', locked: true },
+    { Icon: PhoneIcon, label: 'Téléphone', value: me?.contact ?? '—', locked: true },
+    member && { Icon: CalendarIcon, label: 'Membre depuis', value: member },
+  ].filter(Boolean)
+
   return (
-    <main className="page profile">
-      <h1 className="page-title">Profil</h1>
+    <main className="page profile pf">
+      {/* En-tête : photo + nom + solde */}
+      <section className="pf-hero">
+        <label className={`pf-avatar${photoBusy ? ' is-busy' : ''}`} aria-label="Changer la photo de profil">
+          <span className="pf-ring" />
+          <span className="pf-photo">
+            {me?.avatar ? <img src={me.avatar} alt="" /> : <span className="pf-initials">{initials(me?.name)}</span>}
+          </span>
+          <span className="pf-cam">
+            <CameraIcon width={16} height={16} />
+          </span>
+          <input type="file" accept="image/*" hidden onChange={pickPhoto} disabled={photoBusy} />
+        </label>
+        {photoMsg && <p className="form-msg">{photoMsg}</p>}
+        <strong className="pf-name">{me?.name ?? '…'}</strong>
+        <span className="muted small">{me?.contact ?? ''}</span>
 
-      <section className="glass card profile-head">
-        <span className="avatar">{initials(me?.name)}</span>
-        <div>
-          <strong className="profile-name">{me?.name ?? '…'}</strong>
-          <span className="muted small">{me?.contact ?? ''}</span>
-        </div>
-      </section>
-
-      <section className="glass card profile-info">
-        <div className="info-row">
-          <span className="muted">Solde</span>
+        <div className="pf-balance">
+          <WalletIcon width={18} height={18} />
+          <span className="muted small">Solde</span>
           <strong>
             {fmt.format(me?.balance ?? 0)}
             {CURRENCY}
           </strong>
         </div>
-        <div className="info-row">
-          <span className="muted">Téléphone</span>
-          <strong>{me?.contact ?? '—'}</strong>
-        </div>
-        {member && (
-          <div className="info-row">
-            <span className="muted">Membre depuis</span>
-            <strong>{member}</strong>
-          </div>
-        )}
       </section>
 
-      <form
-        className="glass card form"
-        onSubmit={(e) => {
-          e.preventDefault()
-          saveName()
-        }}
-      >
-        <h2>Modifier mon nom</h2>
-        <label>
-          <span>Nom complet</span>
-          <input
-            type="text"
-            name="name"
-            autoComplete="name"
-            value={nameValue}
-            onChange={(e) => setDraft(e.target.value)}
-          />
-        </label>
-        <button type="submit" className="btn-primary" disabled={nameBusy}>
-          {nameBusy ? 'Enregistrement…' : 'Enregistrer'}
-        </button>
-        {nameMsg && (
-          <p className={`form-msg${nameMsg.ok ? ' is-ok' : ''}`} role="alert">
-            {nameMsg.text}
-          </p>
-        )}
-      </form>
+      {/* Informations : une seule liste continue */}
+      <h2 className="pf-label">Informations</h2>
+      <ul className="pf-list">
+        {infos.map(({ Icon, label, value, locked }, i) => (
+          <li className="pf-row" key={label} style={{ '--i': i }}>
+            <Icon width={20} height={20} />
+            <span className="pf-row-label">{label}</span>
+            <strong className="pf-row-value">{value}</strong>
+            {locked && <LockIcon className="pf-lock" width={14} height={14} />}
+          </li>
+        ))}
+      </ul>
 
-      <form
-        className="glass card form"
-        onSubmit={(e) => {
-          e.preventDefault()
-          savePassword()
-        }}
-      >
-        <h2>Changer mon mot de passe</h2>
-        <label>
-          <span>Mot de passe actuel</span>
-          <input
-            type="password"
-            name="current"
-            autoComplete="current-password"
-            value={current}
-            onChange={(e) => setCurrent(e.target.value)}
-          />
-        </label>
-        <label>
-          <span>Nouveau mot de passe</span>
-          <input
-            type="password"
-            name="next"
-            autoComplete="new-password"
-            placeholder="8 caractères minimum"
-            value={next}
-            onChange={(e) => setNext(e.target.value)}
-          />
-        </label>
-        <label>
-          <span>Confirmer le nouveau mot de passe</span>
-          <input
-            type="password"
-            name="confirm"
-            autoComplete="new-password"
-            value={confirm}
-            onChange={(e) => setConfirm(e.target.value)}
-          />
-        </label>
-        <button type="submit" className="btn-primary" disabled={passBusy}>
-          {passBusy ? 'Modification…' : 'Changer le mot de passe'}
-        </button>
-        {passMsg && (
-          <p className={`form-msg${passMsg.ok ? ' is-ok' : ''}`} role="alert">
-            {passMsg.text}
-          </p>
-        )}
-      </form>
-
-      <button type="button" className="btn-ghost btn-logout" onClick={onLogout}>
-        Se déconnecter
-      </button>
+      <h2 className="pf-label">Sécurité</h2>
+      <ul className="pf-list">
+        <li className="pf-row-wrap" style={{ '--i': 3 }}>
+          <button type="button" className="pf-row pf-row-btn" onClick={() => setOpenPass((v) => !v)}>
+            <KeyIcon width={20} height={20} />
+            <span className="pf-row-label">Changer le mot de passe</span>
+            <ChevronIcon className={`pf-chevron${openPass ? ' is-open' : ''}`} width={18} height={18} />
+          </button>
+          <div className={`pf-collapse${openPass ? ' is-open' : ''}`}>
+            <form className="pf-pass" onSubmit={savePassword}>
+              <input
+                className="field"
+                type="password"
+                autoComplete="current-password"
+                placeholder="Mot de passe actuel"
+                value={current}
+                onChange={(e) => setCurrent(e.target.value)}
+              />
+              <input
+                className="field"
+                type="password"
+                autoComplete="new-password"
+                placeholder="Nouveau mot de passe (8 caractères min.)"
+                value={next}
+                onChange={(e) => setNext(e.target.value)}
+              />
+              <input
+                className="field"
+                type="password"
+                autoComplete="new-password"
+                placeholder="Confirmer le nouveau mot de passe"
+                value={confirm}
+                onChange={(e) => setConfirm(e.target.value)}
+              />
+              <button type="submit" className="btn-primary" disabled={passBusy}>
+                {passBusy ? 'Modification…' : 'Valider'}
+              </button>
+              {passMsg && (
+                <p className={`form-msg${passMsg.ok ? ' is-ok' : ''}`} role="alert">
+                  {passMsg.text}
+                </p>
+              )}
+            </form>
+          </div>
+        </li>
+        <li style={{ '--i': 4 }} className="pf-row-wrap">
+          <button type="button" className="pf-row pf-row-btn pf-logout" onClick={onLogout}>
+            <LogoutIcon width={20} height={20} />
+            <span className="pf-row-label">Se déconnecter</span>
+          </button>
+        </li>
+      </ul>
     </main>
   )
 }

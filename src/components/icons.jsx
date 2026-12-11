@@ -211,3 +211,30 @@ export const LockIcon = make(
     <path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" />
   </>,
 )
+export const CameraIcon = make(
+  <>
+    <path d="M4 8.5A2 2 0 0 1 6 6.5h2l1.5-2h5l1.5 2h2a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z" />
+    <circle cx="12" cy="13" r="3.5" />
+  </>,
+)
+export const KeyIcon = make(
+  <>
+    <circle cx="8" cy="15" r="4" />
+    <path d="M11 12l8-8" />
+    <path d="M16 7l2.5 2.5" />
+  </>,
+)
+export const LogoutIcon = make(
+  <>
+    <path d="M14 4.5H6.5a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2H14" />
+    <path d="M10 12h10" />
+    <path d="M16.5 8.5L20 12l-3.5 3.5" />
+  </>,
+)
+export const CalendarIcon = make(
+  <>
+    <rect x="4" y="5.5" width="16" height="14.5" rx="2.5" />
+    <path d="M4 10h16" />
+    <path d="M8.5 3.5v4M15.5 3.5v4" />
+  </>,
+)

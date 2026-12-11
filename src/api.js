@@ -122,3 +122,6 @@ export const fetchMyWithdrawals = (token) => call('/withdrawals', null, token)
 export const createWithdrawal = (token, amount) => call('/withdrawals', { amount }, token)
 export const adminWithdrawals = (code, status) => adminCall('/withdrawals', code, { status })
 export const adminDecideWithdrawal = (code, id, action) => adminCall('/withdrawals/decide', code, { id, action })
+
+// ---------- Photo de profil ----------
+export const uploadAvatar = (token, image) => call('/avatar', { image }, token)
