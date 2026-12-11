@@ -156,3 +156,18 @@ export const GiftIcon = make(
     <path d="M12 9c1.5-3.5 5.5-4 5.5-1.5S14 9 12 9z" />
   </>,
 )
+export const ChartIcon = make(
+  <>
+    <path d="M4 20h16" />
+    <path d="M7 16v-4" />
+    <path d="M12 16V7" />
+    <path d="M17 16v-6" />
+  </>,
+)
+export const BoxIcon = make(
+  <>
+    <path d="M4 8l8-4 8 4v8l-8 4-8-4z" />
+    <path d="M4 8l8 4 8-4" />
+    <path d="M12 12v8" />
+  </>,
+)

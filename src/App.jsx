@@ -5,9 +5,10 @@ import Placeholder from './pages/Placeholder'
 import Profile from './pages/Profile'
 import Team from './pages/Team'
 import BottomNav from './components/BottomNav'
-import { fetchMe, getToken, setToken } from './api'
+import { fetchMe, getToken, setToken, startTracking } from './api'
 
 export default function App() {
+  useEffect(() => startTracking(), [])
   const [token, setTokenState] = useState(getToken)
   const [me, setMe] = useState(null)
   const [tab, setTab] = useState('home')

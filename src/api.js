@@ -69,3 +69,38 @@ export const adminAddProduct = (code, body) => adminCall('/products', code, body
 export const adminDeleteProduct = (code, id) => adminCall('/products/delete', code, { id })
 
 export const fetchTeam = (token) => call('/team', null, token)
+export const adminStats = (code) => adminCall('/stats', code)
+export const adminUsers = (code) => adminCall('/users', code)
+
+// Statistiques : visite (1 fois par session) + zones touchées
+function track(body) {
+  fetch(`${API_URL}/api/tikko/track`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+    keepalive: true,
+  }).catch(() => {})
+}
+export function startTracking() {
+  try {
+    if (!sessionStorage.getItem('tikko_visit')) {
+      sessionStorage.setItem('tikko_visit', '1')
+      track({ type: 'visit' })
+    }
+  } catch {
+    /* stockage indisponible */
+  }
+  const onTap = (e) => {
+    const el = e.target.closest?.('[data-track], button, a, .product-card')
+    if (!el || el.closest('.admin-screen, .sheet-backdrop')) return
+    const label =
+      el.dataset.track ||
+      el.getAttribute('aria-label') ||
+      el.querySelector?.('strong')?.textContent ||
+      el.textContent
+    const target = String(label || '').replace(/\s+/g, ' ').trim().slice(0, 60)
+    if (target) track({ type: 'tap', target })
+  }
+  document.addEventListener('click', onTap, true)
+  return () => document.removeEventListener('click', onTap, true)
+}
