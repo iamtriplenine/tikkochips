@@ -511,6 +511,7 @@ function SettingsTab({ code }) {
   const [wave, setWave] = useState('')
   const [btc, setBtc] = useState('')
   const [referralRate, setReferralRate] = useState('30')
+  const [withdrawalMin, setWithdrawalMin] = useState('1500')
   const [msg, setMsg] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -521,6 +522,7 @@ function SettingsTab({ code }) {
         setWave(settings.wave_number)
         setBtc(settings.btc_address)
         setReferralRate(String(settings.referral_rate ?? '30'))
+        setWithdrawalMin(String(settings.withdrawal_min ?? '1500'))
       })
       .catch((e) => setError(e.message))
   }, [code])
@@ -531,7 +533,7 @@ function SettingsTab({ code }) {
     setMsg('')
     setError('')
     try {
-      await adminSettings(code, { wave_number: wave, btc_address: btc, referral_rate: referralRate })
+      await adminSettings(code, { wave_number: wave, btc_address: btc, referral_rate: referralRate, withdrawal_min: withdrawalMin })
       setMsg('Paramètres enregistrés.')
     } catch (err) {
       setError(err.message)
@@ -554,6 +556,11 @@ function SettingsTab({ code }) {
         <span className="muted small">Commission sur le premier dépôt du filleul (%)</span>
         <input className="field" type="number" min="0" max="100" step="0.01" inputMode="decimal" value={referralRate} onChange={(e) => setReferralRate(e.target.value)} />
         <span className="muted small">Taux modifiable de 0 à 100 %. Il s'applique aux prochains premiers dépôts validés.</span>
+      </label>
+      <label className="admin-label">
+        <span className="muted small">Montant minimum d'un retrait (FCFA)</span>
+        <input className="field" type="number" min="1" max="10000000" step="1" inputMode="numeric" value={withdrawalMin} onChange={(e) => setWithdrawalMin(e.target.value)} />
+        <span className="muted small">Un utilisateur pourra retirer ce montant ou davantage. Valeur initiale : 1 500 FCFA.</span>
       </label>
       {error && <p className="admin-error">{error}</p>}
       {msg && <p className="muted small">{msg}</p>}

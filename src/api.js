@@ -119,6 +119,7 @@ export const buyProduct = (token, productId) => call('/buy', { productId }, toke
 export const fetchOrders = (token) => call('/orders', null, token)
 
 // ---------- Retraits ----------
+export const fetchWithdrawalInfo = () => call('/withdrawal-info')
 export const fetchMyWithdrawals = (token) => call('/withdrawals', null, token)
 export const createWithdrawal = (token, amount) => call('/withdrawals', { amount }, token)
 export const adminWithdrawals = (code, status) => adminCall('/withdrawals', code, { status })

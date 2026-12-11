@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { createWithdrawal, fetchMyWithdrawals, getToken } from '../api'
+import { createWithdrawal, fetchMyWithdrawals, fetchWithdrawalInfo, getToken } from '../api'
 import { BitcoinIcon, CheckIcon, ClockIcon, CloseIcon, LockIcon, PhoneIcon } from '../components/icons'
 import { CURRENCY } from '../config'
 
@@ -22,12 +22,14 @@ const STATUS = {
 export default function Withdraw({ me, onUpdate, onClose }) {
   const token = getToken()
   const [history, setHistory] = useState([])
+  const [minWithdrawal, setMinWithdrawal] = useState(1500)
   const [amount, setAmount] = useState('')
   const [done, setDone] = useState(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
   useEffect(() => {
+    fetchWithdrawalInfo().then((r) => setMinWithdrawal(Number(r.min) || 1500)).catch(() => {})
     fetchMyWithdrawals(token)
       .then((r) => setHistory(r.withdrawals || []))
       .catch(() => {})
@@ -43,7 +45,7 @@ export default function Withdraw({ me, onUpdate, onClose }) {
 
   const send = async () => {
     setError('')
-    if (value < 1) return setError('Entre un montant.')
+    if (value < minWithdrawal) return setError(`Le retrait minimum est de ${money(minWithdrawal)}.`)
     if (value > balance) return setError('Solde insuffisant.')
     setBusy(true)
     try {
@@ -118,10 +120,11 @@ export default function Withdraw({ me, onUpdate, onClose }) {
             </div>
 
             <h3 className="admin-sub">Montant à retirer</h3>
+            <p className="muted small">Le retrait minimum est de {money(minWithdrawal)}. Tu peux retirer ce montant ou davantage.</p>
             <input
               className="field"
               inputMode="numeric"
-              placeholder={`Maximum ${money(balance)}`}
+              placeholder={`Minimum ${money(minWithdrawal)} · Maximum ${money(balance)}`}
               value={amount}
               onChange={(e) => setAmount(e.target.value.replace(/\D/g, ''))}
             />
