@@ -1,0 +1,132 @@
+import { useState } from 'react'
+import Orb from '../components/Orb'
+import SlideToEnter from '../components/SlideToEnter'
+import { ChipIcon } from '../components/icons'
+import { BRAND } from '../config'
+import { login, register } from '../api'
+
+// Compte obligatoire : nom + numéro de téléphone + mot de passe.
+// Bouton "Se connecter" pour ceux qui ont déjà un compte.
+// Code parrain lu dans le lien (?ref=123456) et gardé même si la page est rechargée
+function readRef() {
+  try {
+    const fromUrl = new URLSearchParams(window.location.search).get('ref')
+    if (fromUrl && /^\d{6}$/.test(fromUrl)) localStorage.setItem('tikko_ref', fromUrl)
+    return localStorage.getItem('tikko_ref') || ''
+  } catch {
+    return ''
+  }
+}
+
+export default function Signup({ onEnter }) {
+  const [mode, setMode] = useState('register')
+  const [name, setName] = useState('')
+  const [phone, setPhone] = useState('')
+  const [password, setPassword] = useState('')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [slideKey, setSlideKey] = useState(0)
+
+  const isRegister = mode === 'register'
+
+  const fail = (message) => {
+    setError(message)
+    setSlideKey((k) => k + 1) // remet le curseur au départ
+    setBusy(false)
+  }
+
+  const submit = async () => {
+    if (busy) return
+    if ((isRegister && !name.trim()) || !phone.trim() || !password) {
+      fail('Remplis tous les champs.')
+      return
+    }
+    setBusy(true)
+    setError('')
+    try {
+      const r = isRegister
+        ? await register({ name, contact: phone, password, ref: readRef() })
+        : await login({ contact: phone, password })
+      onEnter(r.token, r.user)
+    } catch (e) {
+      fail(e.message)
+    }
+  }
+
+  const switchMode = () => {
+    setMode(isRegister ? 'login' : 'register')
+    setError('')
+    setSlideKey((k) => k + 1)
+  }
+
+  return (
+    <main className="page signup">
+      <div className="signup-hero">
+        <Orb size={190} inner={66}>
+          <span className="logo-mark">
+            <ChipIcon width={34} height={34} />
+          </span>
+        </Orb>
+        <h1>{BRAND}</h1>
+        <p className="muted">Investis dans le croustillant.</p>
+      </div>
+
+      <form
+        className="glass card form"
+        onSubmit={(e) => {
+          e.preventDefault()
+          submit()
+        }}
+        autoComplete="on"
+      >
+        <h2>{isRegister ? 'Créer mon compte' : 'Connexion'}</h2>
+        {isRegister && (
+          <label>
+            <span>Nom complet</span>
+            <input
+              type="text"
+              name="name"
+              autoComplete="name"
+              placeholder="Ex : Awa Traoré"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+            />
+          </label>
+        )}
+        <label>
+          <span>Numéro de téléphone</span>
+          <input
+            type="tel"
+            name="phone"
+            inputMode="tel"
+            autoComplete="tel"
+            placeholder="Ex : 07 07 07 07 07"
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+          />
+        </label>
+        <label>
+          <span>Mot de passe</span>
+          <input
+            type="password"
+            name="password"
+            autoComplete={isRegister ? 'new-password' : 'current-password'}
+            placeholder={isRegister ? '8 caractères minimum' : '••••••••'}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+        </label>
+        <SlideToEnter key={slideKey} onComplete={submit} />
+        {error && (
+          <p className="hint" role="alert">
+            {error}
+          </p>
+        )}
+        <p className="muted small">{isRegister ? 'Tu as déjà un compte ?' : 'Pas encore de compte ?'}</p>
+        <button type="button" className="btn-ghost" onClick={switchMode}>
+          {isRegister ? 'Se connecter' : 'Créer un compte'}
+        </button>
+      </form>
+    </main>
+  )
+}

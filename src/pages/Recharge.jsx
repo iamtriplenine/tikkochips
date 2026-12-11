@@ -46,7 +46,7 @@ export default function Recharge({ onClose }) {
 
   const min = info?.min ?? 2000
   const value = Number(amount) || 0
-  const fee = Math.ceil((value * (info?.fees?.[method] ?? 0)) / 100)
+  const fee = 0 // frais de depot supprimes
   const total = value + fee
   const adminWave = String(info?.waveNumber || '').trim()
   const waveBase = /^https:\/\/([a-z0-9-]+\.)*wave\.com\//i.test(adminWave) ? adminWave : WAVE_PAY_LINK

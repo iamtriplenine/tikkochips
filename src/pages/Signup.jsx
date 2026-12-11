@@ -22,7 +22,7 @@ function readRef() {
 export default function Signup({ onEnter }) {
   const [mode, setMode] = useState('register')
   const [name, setName] = useState('')
-  const [country, setCountry] = useState('CI')
+  const [country, setCountry] = useState('')
   const [phone, setPhone] = useState('')
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
@@ -42,6 +42,10 @@ export default function Signup({ onEnter }) {
     if (busy) return
     if ((isRegister && !name.trim()) || !phone.trim() || !password || (isRegister && !confirm)) {
       fail('Remplis tous les champs.')
+      return
+    }
+    if (!country) {
+      fail('Choisis ton pays.')
       return
     }
     if (isRegister && password !== confirm) {

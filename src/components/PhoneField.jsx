@@ -62,7 +62,7 @@ export function buildPhone(code, typed) {
 export default function PhoneField({ country, onCountry, phone, onPhone }) {
   const [open, setOpen] = useState(false)
   const box = useRef(null)
-  const c = countryOf(country)
+  const c = COUNTRIES.find((o) => o.code === country) || null // aucun pays tant que l'utilisateur n'a pas choisi
   useEffect(() => {
     if (!open) return undefined
     const away = (e) => {
@@ -80,8 +80,8 @@ export default function PhoneField({ country, onCountry, phone, onPhone }) {
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
       >
-        <Flag code={c.code} />
-        <span className="phone-dial">+{c.dial}</span>
+        {c ? <Flag code={c.code} /> : null}
+        <span className="phone-dial">{c ? `+${c.dial}` : 'Pays'}</span>
         <span className="phone-caret" aria-hidden="true">▾</span>
       </button>
       <input
@@ -89,7 +89,7 @@ export default function PhoneField({ country, onCountry, phone, onPhone }) {
         name="phone"
         inputMode="tel"
         autoComplete="tel-national"
-        placeholder={c.placeholder}
+        placeholder={c ? c.placeholder : 'Numéro de téléphone'}
         value={phone}
         onChange={(e) => onPhone(e.target.value)}
       />
@@ -100,8 +100,8 @@ export default function PhoneField({ country, onCountry, phone, onPhone }) {
               <button
                 type="button"
                 role="option"
-                aria-selected={o.code === c.code}
-                className={o.code === c.code ? 'is-active' : ''}
+                aria-selected={c ? o.code === c.code : false}
+                className={c && o.code === c.code ? 'is-active' : ''}
                 onClick={() => {
                   onCountry(o.code)
                   setOpen(false)

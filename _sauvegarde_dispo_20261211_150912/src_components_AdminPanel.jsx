@@ -1,0 +1,996 @@
+import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
+import {
+  adminCheck,
+  adminAddProduct,
+  adminDeleteProduct,
+  adminStats,
+  adminUsers,
+  adminUserDetail,
+  adminDeposits,
+  adminDecideDeposit,
+  adminSettings,
+  adminWithdrawals,
+  adminDecideWithdrawal,
+  adminGifts,
+  adminSaveGift,
+  adminToggleGift,
+  adminDeleteGift,
+  adminGiftTelegram,
+  adminNotifications,
+  adminSendNotification,
+  adminDeleteNotification,
+} from '../api'
+import {
+  BellIcon,
+  BoxIcon,
+  GiftIcon,
+  ChartIcon,
+  CheckIcon,
+  CloseIcon,
+  ImageIcon,
+  PlusIcon,
+  SettingsIcon,
+  TeamIcon,
+  TrashIcon,
+  WalletIcon,
+  WithdrawIcon,
+} from './icons'
+import { CURRENCY } from '../config'
+import TelegramIcon from './TelegramIcon'
+
+const fmt = new Intl.NumberFormat('fr-FR')
+const money = (n) => `${fmt.format(n || 0)}${CURRENCY}`
+const dateFr = new Intl.DateTimeFormat('fr-FR', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+
+// Onglets du panel : ajouter une entrée ici pour une nouvelle fonction
+const TABS = [
+  { id: 'stats', label: 'Stats', Icon: ChartIcon },
+  { id: 'products', label: 'Produits', Icon: BoxIcon },
+  { id: 'users', label: 'Utilisateurs', Icon: TeamIcon },
+  { id: 'deposits', label: 'Dépôts', Icon: WalletIcon },
+  { id: 'withdrawals', label: 'Retraits', Icon: WithdrawIcon },
+  { id: 'gifts', label: 'Cadeaux', Icon: GiftIcon },
+  { id: 'notifs', label: 'Notifications', Icon: BellIcon },
+  { id: 'settings', label: 'Paiement', Icon: SettingsIcon },
+]
+
+// Réduit l'image (700 px max, JPEG) pour qu'elle reste légère en base
+export function compressImage(file, max = 700) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onerror = () => reject(new Error('Lecture de l’image impossible.'))
+    reader.onload = () => {
+      const img = new Image()
+      img.onerror = () => reject(new Error('Image illisible.'))
+      img.onload = () => {
+        const scale = Math.min(1, max / Math.max(img.width, img.height))
+        const canvas = document.createElement('canvas')
+        canvas.width = Math.round(img.width * scale)
+        canvas.height = Math.round(img.height * scale)
+        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height)
+        resolve(canvas.toDataURL('image/jpeg', 0.82))
+      }
+      img.src = reader.result
+    }
+    reader.readAsDataURL(file)
+  })
+}
+
+export function CodePrompt({ onClose, onSuccess }) {
+  const [code, setCode] = useState('')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  const submit = async (e) => {
+    e.preventDefault()
+    setBusy(true)
+    setError('')
+    try {
+      await adminCheck(code)
+      onSuccess(code)
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  // Rendu directement dans <body> : rien du site ne peut le décaler ou passer devant
+  return createPortal(
+    <div className="sheet-backdrop" onClick={onClose}>
+      <form className="sheet glass code-sheet" onClick={(e) => e.stopPropagation()} onSubmit={submit}>
+        <h2 className="section-title">Code administrateur</h2>
+        <input
+          className="field"
+          type="password"
+          inputMode="numeric"
+          autoFocus
+          value={code}
+          onChange={(e) => setCode(e.target.value)}
+          placeholder="••••"
+        />
+        {error && <p className="admin-error">{error}</p>}
+        <button className="btn-primary" disabled={busy || !code}>
+          {busy ? 'Vérification…' : 'Valider'}
+        </button>
+      </form>
+    </div>,
+    document.body,
+  )
+}
+
+/* ---------- Onglet Statistiques ---------- */
+function StatsTab({ code }) {
+  const [data, setData] = useState(null)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    adminStats(code).then(setData).catch((e) => setError(e.message))
+  }, [code])
+
+  if (error) return <p className="admin-error">{error}</p>
+  if (!data) return <p className="muted small">Chargement…</p>
+
+  const t = data.totals
+  const cards = [
+    ['Visites aujourd’hui', t.visits_today],
+    ['Visites 7 jours', t.visits_week],
+    ['Inscrits', t.users_total],
+    ['Inscrits aujourd’hui', t.users_today],
+    ['Inscrits par parrainage', t.users_referred],
+    ['Produits', t.products_total],
+  ]
+  const maxDay = Math.max(1, ...data.days.map((d) => d.visits))
+  const maxTap = Math.max(1, ...data.taps.map((d) => d.count))
+
+  return (
+    <>
+      <div className="admin-kpis">
+        {cards.map(([label, value]) => (
+          <div className="admin-kpi" key={label}>
+            <strong>{fmt.format(value)}</strong>
+            <span className="muted small">{label}</span>
+          </div>
+        ))}
+      </div>
+
+      <h3 className="admin-sub">Visites des 7 derniers jours</h3>
+      <div className="admin-bars">
+        {data.days.map((d) => (
+          <div className="admin-bar" key={d.day}>
+            <span className="muted small">{d.visits}</span>
+            <i style={{ height: `${(d.visits / maxDay) * 100}%` }} />
+            <span className="muted small">{d.day.slice(8)}</span>
+          </div>
+        ))}
+      </div>
+
+      <h3 className="admin-sub">Zones les plus touchées (7 jours)</h3>
+      {data.taps.length === 0 && <p className="muted small">Pas encore de données.</p>}
+      <div className="admin-taps">
+        {data.taps.map((tap) => (
+          <div className="admin-tap" key={tap.target}>
+            <span className="admin-tap-label">{tap.target}</span>
+            <span className="admin-tap-track">
+              <i style={{ width: `${(tap.count / maxTap) * 100}%` }} />
+            </span>
+            <strong>{tap.count}</strong>
+          </div>
+        ))}
+      </div>
+    </>
+  )
+}
+
+/* ---------- Onglet Produits ---------- */
+function ProductsTab({ code, products, onChange }) {
+  const [name, setName] = useState('')
+  const [price, setPrice] = useState('')
+  const [image, setImage] = useState('')
+  const [maxPerUser, setMaxPerUser] = useState('1')
+  const [rewardDays, setRewardDays] = useState('0')
+  const [rewardDailyPoints, setRewardDailyPoints] = useState('0')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  const pick = async (e) => {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+    try {
+      setImage(await compressImage(file))
+    } catch (err) {
+      setError(err.message)
+    }
+  }
+
+  const add = async (e) => {
+    e.preventDefault()
+    setBusy(true)
+    setError('')
+    try {
+      const { product } = await adminAddProduct(code, { name, price, image, maxPerUser, rewardDays, rewardDailyPoints })
+      onChange([product, ...products])
+      setName('')
+      setPrice('')
+      setImage('')
+      setMaxPerUser('1')
+      setRewardDays('0')
+      setRewardDailyPoints('0')
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const remove = async (id) => {
+    try {
+      await adminDeleteProduct(code, id)
+      onChange(products.filter((p) => p.id !== id))
+    } catch (err) {
+      setError(err.message)
+    }
+  }
+
+  return (
+    <>
+      <form className="admin-form" onSubmit={add}>
+        <label className="admin-photo">
+          {image ? <img src={image} alt="" /> : <ImageIcon width={34} height={34} />}
+          <span className="muted small">{image ? 'Changer la photo' : 'Ajouter une photo'}</span>
+          <input type="file" accept="image/*" hidden onChange={pick} />
+        </label>
+        <input className="field" placeholder="Nom du produit" value={name} onChange={(e) => setName(e.target.value)} />
+        <input
+          className="field"
+          placeholder={`Prix (${CURRENCY.trim()})`}
+          inputMode="numeric"
+          value={price}
+          onChange={(e) => setPrice(e.target.value.replace(/\D/g, ''))}
+        />
+        <label className="admin-label">
+          <span className="muted small">Revenu quotidien (FCFA)</span>
+          <input className="field" inputMode="numeric" placeholder="Ex. : 500 FCFA par jour" value={rewardDailyPoints} onChange={(e) => setRewardDailyPoints(e.target.value.replace(/\D/g, ''))} />
+        </label>
+        <label className="admin-label">
+          <span className="muted small">Durée du bonus (nombre de jours, 0 = désactivé)</span>
+          <input className="field" inputMode="numeric" value={rewardDays} onChange={(e) => setRewardDays(e.target.value.replace(/\D/g, ''))} />
+        </label>
+        <label className="admin-label">
+          <span className="muted small">Limite d’achat par personne</span>
+          <input
+            className="field"
+            inputMode="numeric"
+            value={maxPerUser}
+            onChange={(e) => setMaxPerUser(e.target.value.replace(/\D/g, ''))}
+          />
+        </label>
+        {error && <p className="admin-error">{error}</p>}
+        <button className="btn-primary" disabled={busy || !name || !price || !image || ((Number(rewardDays) === 0) !== (Number(rewardDailyPoints) === 0))}>
+          <PlusIcon width={18} height={18} /> {busy ? 'Ajout…' : 'Ajouter le produit'}
+        </button>
+      </form>
+
+      <h3 className="admin-sub">Produits en ligne ({products.length})</h3>
+      <div className="admin-list">
+        {products.map((p) => (
+          <div className="admin-item" key={p.id}>
+            <img src={p.image} alt="" />
+            <span className="row-text">
+              <strong>{p.name}</strong>
+              <span className="muted small">{money(p.price)}{p.reward_days > 0 ? ` · ${p.reward_daily_points} FCFA/j pendant ${p.reward_days} j` : ' · Sans bonus quotidien'}</span>
+            </span>
+            <button type="button" className="icon-btn" aria-label="Supprimer" onClick={() => remove(p.id)}>
+              <TrashIcon width={18} height={18} />
+            </button>
+          </div>
+        ))}
+      </div>
+    </>
+  )
+}
+
+/* ---------- Onglet Utilisateurs ---------- */
+function UsersTab({ code }) {
+  const [users, setUsers] = useState(null)
+  const [error, setError] = useState('')
+  const [q, setQ] = useState('')
+  const [openId, setOpenId] = useState(null)
+
+  useEffect(() => {
+    adminUsers(code)
+      .then((r) => setUsers(r.users))
+      .catch((e) => setError(e.message))
+  }, [code])
+
+  if (error) return <p className="admin-error">{error}</p>
+  if (!users) return <p className="muted small">Chargement…</p>
+
+  const needle = q.trim().toLowerCase()
+  const shown = needle
+    ? users.filter((u) => `${u.name} ${u.contact}`.toLowerCase().includes(needle))
+    : users
+
+  return (
+    <>
+      <input className="field" placeholder="Rechercher un nom ou un numéro" value={q} onChange={(e) => setQ(e.target.value)} />
+      <h3 className="admin-sub">Inscrits ({shown.length})</h3>
+      <div className="admin-list">
+        {shown.map((u) => (
+          <div className="admin-user admin-user-click" key={u.id} onClick={() => setOpenId(u.id)}>
+            <div className="admin-user-top">
+              <strong>{u.name}</strong>
+              <span className="muted small">{dateFr.format(new Date(u.created_at))}</span>
+            </div>
+            <a className="admin-user-phone" href={`tel:${u.contact}`} onClick={(e) => e.stopPropagation()}>
+              {u.contact}
+            </a>
+            <div className="admin-user-meta muted small">
+              <span>Solde : {money(u.balance)}</span>
+              <span>Filleuls : {u.referrals}</span>
+              {u.parent_name && <span>Parrain : {u.parent_name}</span>}
+            </div>
+          </div>
+        ))}
+      </div>
+      {openId && <UserDetail code={code} id={openId} onClose={() => setOpenId(null)} />}
+    </>
+  )
+}
+
+/* ---------- Détail complet d'un utilisateur ---------- */
+const ST = { pending: 'En attente', approved: 'Validé', rejected: 'Refusé' }
+const DTABS = [
+  ['resume', 'Résumé'],
+  ['deposits', 'Dépôts'],
+  ['withdrawals', 'Retraits'],
+  ['orders', 'Produits'],
+  ['earnings', 'Revenus'],
+  ['team', 'Équipe'],
+]
+
+function UserDetail({ code, id, onClose }) {
+  const [d, setD] = useState(null)
+  const [error, setError] = useState('')
+  const [tab, setTab] = useState('resume')
+
+  useEffect(() => {
+    adminUserDetail(code, id)
+      .then(setD)
+      .catch((e) => setError(e.message))
+  }, [code, id])
+
+  const row = (key, left, right, sub) => (
+    <div className="ud-row" key={key}>
+      <div>
+        <strong>{left}</strong>
+        {sub && <div className="muted small">{sub}</div>}
+      </div>
+      <span className="small">{right}</span>
+    </div>
+  )
+  const empty = <p className="muted small">Aucun élément.</p>
+
+  let body = <p className="muted small">Chargement…</p>
+  if (error) body = <p className="admin-error">{error}</p>
+  else if (d) {
+    const t = d.totals
+    if (tab === 'resume')
+      body = (
+        <>
+          <div className="ud-grid">
+            {[
+              ['Solde retirable', money(d.user.balance)],
+              ['Solde bonus', money(d.user.bonus_balance)],
+              ['Total déposé (validé)', money(t.dep_ok)],
+              ['Dépôts en attente', money(t.dep_pending)],
+              ['Total retiré (validé)', money(t.wd_ok)],
+              ['Retraits en attente', money(t.wd_pending)],
+              ['Produits achetés', `${t.orders_n} (${money(t.spent)})`],
+              ['Revenus gagnés', money(t.earned)],
+              ['Commissions parrainage', money(t.commissions)],
+              ['Filleuls', t.referrals_n],
+            ].map(([k, v]) => (
+              <div className="ud-card" key={k}>
+                <span className="muted small">{k}</span>
+                <strong>{v}</strong>
+              </div>
+            ))}
+          </div>
+          <p className="small">
+            Retrait autorisé : dépôt validé {d.canWithdraw.hasDeposit ? '✅' : '❌'} · produit acheté {d.canWithdraw.hasProduct ? '✅' : '❌'}
+          </p>
+          <p className="muted small">
+            Inscrit le {dateFr.format(new Date(d.user.created_at))}
+            {d.user.parent_name ? ` · Parrain : ${d.user.parent_name}` : ''}
+            {d.user.ref_code ? ` · Code : ${d.user.ref_code}` : ''}
+          </p>
+        </>
+      )
+    if (tab === 'deposits')
+      body = d.deposits.length ? d.deposits.map((x) => row(x.id, money(x.amount), ST[x.status] || x.status, `${x.method} · frais ${money(x.fee)} · ${dateFr.format(new Date(x.created_at))}`)) : empty
+    if (tab === 'withdrawals')
+      body = d.withdrawals.length ? d.withdrawals.map((x) => row(x.id, money(x.amount), ST[x.status] || x.status, `${x.phone} · ${dateFr.format(new Date(x.created_at))}`)) : empty
+    if (tab === 'orders')
+      body = d.orders.length ? d.orders.map((x) => row(x.id, x.name, money(x.price), `Payé ${x.paid_days}/${x.reward_days} j · ${money(x.reward_daily_points)}/jour · ${dateFr.format(new Date(x.created_at))}`)) : empty
+    if (tab === 'earnings')
+      body = d.earnings.length ? d.earnings.map((x) => row(x.id, `+${money(x.amount)}`, x.balance_type, `${x.description} · ${dateFr.format(new Date(x.created_at))}`)) : empty
+    if (tab === 'team')
+      body = d.referrals.length ? d.referrals.map((x) => row(x.id, x.name, x.contact, dateFr.format(new Date(x.created_at)))) : empty
+  }
+
+  return createPortal(
+    <div className="sheet-backdrop ud-backdrop" onClick={onClose}>
+      <div className="sheet glass ud-sheet" onClick={(e) => e.stopPropagation()}>
+        <div className="admin-user-top">
+          <h2 className="section-title">{d ? d.user.name : 'Utilisateur'}</h2>
+          <button type="button" className="ud-close" onClick={onClose} aria-label="Fermer">✕</button>
+        </div>
+        {d && <a className="admin-user-phone" href={`tel:${d.user.contact}`}>{d.user.contact}</a>}
+        <div className="ud-tabs">
+          {DTABS.map(([k, label]) => (
+            <button type="button" key={k} className={`ud-tab${tab === k ? ' on' : ''}`} onClick={() => setTab(k)}>
+              {label}
+            </button>
+          ))}
+        </div>
+        {body}
+      </div>
+    </div>,
+    document.body
+  )
+}
+
+/* ---------- Onglet Notifications ---------- */
+function NotifsTab({ code }) {
+  const [list, setList] = useState(null)
+  const [target, setTarget] = useState('all')
+  const [phone, setPhone] = useState('')
+  const [title, setTitle] = useState('')
+  const [text, setText] = useState('')
+  const [error, setError] = useState('')
+  const [ok, setOk] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  const reload = () =>
+    adminNotifications(code)
+      .then((r) => setList(r.notifications || []))
+      .catch((e) => setError(e.message))
+
+  useEffect(() => {
+    reload()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [code])
+
+  const send = async (e) => {
+    e.preventDefault()
+    setError('')
+    setOk('')
+    setBusy(true)
+    try {
+      await adminSendNotification(code, { title, body: text, phone: target === 'one' ? phone : '' })
+      setTitle('')
+      setText('')
+      setOk(target === 'one' ? 'Notification envoyée à cette personne.' : 'Notification envoyée à tout le monde.')
+      await reload()
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const remove = async (id) => {
+    try {
+      await adminDeleteNotification(code, id)
+      await reload()
+    } catch (err) {
+      setError(err.message)
+    }
+  }
+
+  return (
+    <>
+      <form className="admin-form" onSubmit={send}>
+        <div className="ud-tabs">
+          <button type="button" className={`ud-tab${target === 'all' ? ' on' : ''}`} onClick={() => setTarget('all')}>Tout le monde</button>
+          <button type="button" className={`ud-tab${target === 'one' ? ' on' : ''}`} onClick={() => setTarget('one')}>Une personne</button>
+        </div>
+        {target === 'one' && (
+          <input className="field" inputMode="tel" placeholder="Numéro de téléphone du client" value={phone} onChange={(e) => setPhone(e.target.value)} />
+        )}
+        <input className="field" maxLength={80} placeholder="Titre" value={title} onChange={(e) => setTitle(e.target.value)} />
+        <textarea className="field" rows={4} maxLength={500} placeholder="Message" value={text} onChange={(e) => setText(e.target.value)} />
+        {error && <p className="admin-error">{error}</p>}
+        {ok && <p className="small">{ok}</p>}
+        <button className="btn-primary" disabled={busy || !title.trim() || !text.trim() || (target === 'one' && !phone.trim())}>
+          {busy ? 'Envoi…' : 'Envoyer la notification'}
+        </button>
+      </form>
+
+      <h3 className="admin-sub">Envoyées ({list ? list.length : '…'})</h3>
+      <div className="admin-list">
+        {list && list.length === 0 && <p className="muted small">Aucune notification envoyée.</p>}
+        {(list || []).map((n) => (
+          <div className="admin-item" key={n.id}>
+            <span className="row-text">
+              <strong>{n.title}</strong>
+              <span className="muted small">{n.body}</span>
+              <span className="muted small">
+                {n.user_id ? `À : ${n.user_name} (${n.user_contact})` : 'À : tout le monde'} · {dateFr.format(new Date(n.created_at))}
+              </span>
+            </span>
+            <button type="button" className="icon-btn" aria-label="Supprimer" onClick={() => remove(n.id)}>
+              <TrashIcon width={18} height={18} />
+            </button>
+          </div>
+        ))}
+      </div>
+    </>
+  )
+}
+
+/* ---------- Onglet Dépôts : validation manuelle ---------- */
+const DEP_FILTERS = [
+  { id: 'pending', label: 'En attente' },
+  { id: 'approved', label: 'Validés' },
+  { id: 'rejected', label: 'Refusés' },
+]
+
+function DepositsTab({ code }) {
+  const [status, setStatus] = useState('pending')
+  const [list, setList] = useState(null)
+  const [error, setError] = useState('')
+  const [zoom, setZoom] = useState('')
+  const [busyId, setBusyId] = useState(null)
+
+  useEffect(() => {
+    setList(null)
+    adminDeposits(code, status)
+      .then((r) => setList(r.deposits))
+      .catch((e) => setError(e.message))
+  }, [code, status])
+
+  const decide = async (id, action) => {
+    setBusyId(id)
+    setError('')
+    try {
+      await adminDecideDeposit(code, id, action)
+      setList((l) => l.filter((d) => d.id !== id))
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  return (
+    <>
+      <div className="admin-filters">
+        {DEP_FILTERS.map((f) => (
+          <button
+            type="button"
+            key={f.id}
+            className={`admin-tab${status === f.id ? ' is-active' : ''}`}
+            onClick={() => setStatus(f.id)}
+          >
+            {f.label}
+          </button>
+        ))}
+      </div>
+      {error && <p className="admin-error">{error}</p>}
+      {!list && <p className="muted small">Chargement…</p>}
+      {list && list.length === 0 && <p className="muted small">Aucun dépôt ici.</p>}
+      <div className="admin-list">
+        {list?.map((d) => (
+          <div className="admin-deposit" key={d.id}>
+            <button type="button" className="admin-proof" onClick={() => setZoom(d.proof)} aria-label="Voir la capture">
+              <img src={d.proof} alt="" />
+            </button>
+            <div className="admin-deposit-info">
+              <strong>{money(d.amount)}</strong>
+              <span className="muted small">
+                {d.method === 'btc' ? 'Bitcoin' : 'Wave'} · envoyé {money(d.total)}
+              </span>
+              <span className="small">{d.name}</span>
+              <a className="admin-user-phone small" href={`tel:${d.contact}`}>
+                {d.contact}
+              </a>
+              <span className="muted small">{dateFr.format(new Date(d.created_at))}</span>
+            </div>
+            {d.status === 'pending' && (
+              <div className="admin-deposit-actions">
+                <button
+                  type="button"
+                  className="btn-primary"
+                  disabled={busyId === d.id}
+                  onClick={() => decide(d.id, 'approve')}
+                >
+                  <CheckIcon width={18} height={18} /> Valider
+                </button>
+                <button
+                  type="button"
+                  className="btn-primary btn-ghost"
+                  disabled={busyId === d.id}
+                  onClick={() => decide(d.id, 'reject')}
+                >
+                  <CloseIcon width={18} height={18} /> Refuser
+                </button>
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+      {zoom && (
+        <div className="admin-zoom" onClick={() => setZoom('')}>
+          <img src={zoom} alt="Capture du dépôt" />
+        </div>
+      )}
+    </>
+  )
+}
+
+/* ---------- Onglet Retraits : envoyer par Wave puis valider ---------- */
+function WithdrawalsTab({ code }) {
+  const [status, setStatus] = useState('pending')
+  const [list, setList] = useState(null)
+  const [error, setError] = useState('')
+  const [busyId, setBusyId] = useState(null)
+
+  useEffect(() => {
+    setList(null)
+    adminWithdrawals(code, status)
+      .then((r) => setList(r.withdrawals))
+      .catch((e) => setError(e.message))
+  }, [code, status])
+
+  const decide = async (id, action) => {
+    setBusyId(id)
+    setError('')
+    try {
+      await adminDecideWithdrawal(code, id, action)
+      setList((l) => l.filter((w) => w.id !== id))
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  return (
+    <>
+      <div className="admin-filters">
+        {DEP_FILTERS.map((f) => (
+          <button
+            type="button"
+            key={f.id}
+            className={`admin-tab${status === f.id ? ' is-active' : ''}`}
+            onClick={() => setStatus(f.id)}
+          >
+            {f.label}
+          </button>
+        ))}
+      </div>
+      {error && <p className="admin-error">{error}</p>}
+      {!list && <p className="muted small">Chargement…</p>}
+      {list && list.length === 0 && <p className="muted small">Aucun retrait ici.</p>}
+      <div className="admin-list">
+        {list?.map((w) => (
+          <div className="admin-user" key={w.id}>
+            <div className="admin-user-top">
+              <strong>{money(w.amount)}</strong>
+              <span className="muted small">{dateFr.format(new Date(w.created_at))}</span>
+            </div>
+            <span className="small">{w.name}</span>
+            <a className="admin-user-phone" href={`tel:${w.phone}`}>
+              Wave · {w.phone}
+            </a>
+            {w.status === 'pending' && (
+              <div className="admin-deposit-actions">
+                <button
+                  type="button"
+                  className="btn-primary"
+                  disabled={busyId === w.id}
+                  onClick={() => decide(w.id, 'approve')}
+                >
+                  <CheckIcon width={18} height={18} /> Valider
+                </button>
+                <button
+                  type="button"
+                  className="btn-primary btn-ghost"
+                  disabled={busyId === w.id}
+                  onClick={() => decide(w.id, 'reject')}
+                >
+                  <CloseIcon width={18} height={18} /> Refuser
+                </button>
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+    </>
+  )
+}
+
+/* ---------- Onglet Paiement : numéro Wave + adresse Bitcoin ---------- */
+function SettingsTab({ code }) {
+  const [wave, setWave] = useState('')
+  const [btc, setBtc] = useState('')
+  const [referralRate, setReferralRate] = useState('30')
+  const [referralRate2, setReferralRate2] = useState('0')
+  const [referralRate3, setReferralRate3] = useState('0')
+  const [withdrawalMin, setWithdrawalMin] = useState('1500')
+  const [msg, setMsg] = useState('')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  useEffect(() => {
+    adminSettings(code)
+      .then(({ settings }) => {
+        setWave(settings.wave_number)
+        setBtc(settings.btc_address)
+        setReferralRate(String(settings.referral_rate ?? '30'))
+        setReferralRate2(String(settings.referral_rate_2 ?? '0'))
+        setReferralRate3(String(settings.referral_rate_3 ?? '0'))
+        setWithdrawalMin(String(settings.withdrawal_min ?? '1500'))
+      })
+      .catch((e) => setError(e.message))
+  }, [code])
+
+  const save = async (e) => {
+    e.preventDefault()
+    setBusy(true)
+    setMsg('')
+    setError('')
+    try {
+      await adminSettings(code, { wave_number: wave, btc_address: btc, referral_rate: referralRate, referral_rate_2: referralRate2, referral_rate_3: referralRate3, withdrawal_min: withdrawalMin })
+      setMsg('Paramètres enregistrés.')
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <form className="admin-form" onSubmit={save}>
+      <label className="admin-label">
+        <span className="muted small">Lien de paiement Wave (vide = lien par defaut)</span>
+        <input className="field" inputMode="url" placeholder="https://pay.wave.com/m/..." value={wave} onChange={(e) => setWave(e.target.value)} />
+      </label>
+      <label className="admin-label">
+        <span className="muted small">Adresse Bitcoin</span>
+        <input className="field" value={btc} onChange={(e) => setBtc(e.target.value)} />
+      </label>
+      <label className="admin-label">
+        <span className="muted small">Commission sur le premier dépôt du filleul (%)</span>
+        <input className="field" type="number" min="0" max="100" step="0.01" inputMode="decimal" value={referralRate} onChange={(e) => setReferralRate(e.target.value)} />
+      </label>
+      <label className="admin-label">
+        <span className="muted small">Niveau 2 : filleuls de tes filleuls (%)</span>
+        <input className="field" type="number" min="0" max="100" step="0.01" inputMode="decimal" value={referralRate2} onChange={(e) => setReferralRate2(e.target.value)} />
+      </label>
+      <label className="admin-label">
+        <span className="muted small">Niveau 3 : filleuls du niveau 2 (%)</span>
+        <input className="field" type="number" min="0" max="100" step="0.01" inputMode="decimal" value={referralRate3} onChange={(e) => setReferralRate3(e.target.value)} />
+        <span className="muted small">Taux modifiable de 0 à 100 %. Il s'applique aux prochains premiers dépôts validés.</span>
+      </label>
+      <label className="admin-label">
+        <span className="muted small">Montant minimum d'un retrait (FCFA)</span>
+        <input className="field" type="number" min="1" max="10000000" step="1" inputMode="numeric" value={withdrawalMin} onChange={(e) => setWithdrawalMin(e.target.value)} />
+        <span className="muted small">Un utilisateur pourra retirer ce montant ou davantage. Valeur initiale : 1 500 FCFA.</span>
+      </label>
+      {error && <p className="admin-error">{error}</p>}
+      {msg && <p className="muted small">{msg}</p>}
+      <button className="btn-primary" disabled={busy}>
+        {busy ? 'Enregistrement…' : 'Enregistrer'}
+      </button>
+    </form>
+  )
+}
+
+// ---------- Cadeaux (codes) : TIKKO-GIFTS-V1 ----------
+function randomCode() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+  return Array.from({ length: 8 }, () => chars[Math.floor(Math.random() * chars.length)]).join('')
+}
+
+function GiftsTab({ code }) {
+  const [gifts, setGifts] = useState(null)
+  const [giftCode, setGiftCode] = useState('')
+  const [amount, setAmount] = useState('')
+  const [maxUses, setMaxUses] = useState('')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  useEffect(() => {
+    adminGifts(code)
+      .then((r) => setGifts(r.gifts || []))
+      .catch((e) => setError(e.message))
+  }, [code])
+
+  const run = async (fn) => {
+    setError('')
+    try {
+      const r = await fn()
+      setGifts(r.gifts || [])
+      return true
+    } catch (e) {
+      setError(e.message)
+      return false
+    }
+  }
+
+  const add = async (e) => {
+    e.preventDefault()
+    if (busy) return
+    setBusy(true)
+    const ok = await run(() => adminSaveGift(code, { code: giftCode, amount: Number(amount), maxUses: Number(maxUses) }))
+    if (ok) {
+      setGiftCode('')
+      setAmount('')
+      setMaxUses('')
+    }
+    setBusy(false)
+  }
+
+  return (
+    <>
+      <form className="admin-form" onSubmit={add}>
+        <label className="admin-label">
+          <span className="muted small">Code du cadeau (lettres, chiffres — vide = généré automatiquement)</span>
+          <div className="gift-code-row">
+            <input
+              className="field"
+              placeholder="Ex. : TIKKO2026"
+              autoCapitalize="characters"
+              value={giftCode}
+              onChange={(e) => setGiftCode(e.target.value.replace(/[^A-Za-z0-9_-]/g, '').toUpperCase())}
+            />
+            <button type="button" className="icon-btn" aria-label="Générer un code" onClick={() => setGiftCode(randomCode())}>
+              <GiftIcon width={18} height={18} />
+            </button>
+          </div>
+        </label>
+        <label className="admin-label">
+          <span className="muted small">Montant du cadeau (ajouté au solde réel)</span>
+          <input className="field" inputMode="numeric" placeholder="Ex. : 500" value={amount} onChange={(e) => setAmount(e.target.value.replace(/\D/g, ''))} />
+        </label>
+        <label className="admin-label">
+          <span className="muted small">Nombre de personnes (les premières seulement)</span>
+          <input className="field" inputMode="numeric" placeholder="Ex. : 50" value={maxUses} onChange={(e) => setMaxUses(e.target.value.replace(/\D/g, ''))} />
+        </label>
+        {error && <p className="admin-error">{error}</p>}
+        <button className="btn-primary" disabled={busy || !Number(amount) || !Number(maxUses)}>
+          <PlusIcon width={18} height={18} /> {busy ? 'Création…' : 'Créer le cadeau'}
+        </button>
+      </form>
+
+      <h3 className="admin-sub">Cadeaux ({gifts ? gifts.length : '…'})</h3>
+      <div className="admin-list">
+        {gifts && gifts.length === 0 && <p className="muted small">Aucun cadeau pour le moment.</p>}
+        {(gifts || []).map((g) => {
+          const full = g.used_count >= g.max_uses
+          const state = !g.active ? { t: 'Désactivé', c: 'is-ko' } : full ? { t: 'Épuisé', c: 'is-pending' } : { t: 'Actif', c: 'is-ok' }
+          return (
+            <div className="admin-item" key={g.id}>
+              <span className="row-text">
+                <strong className="gift-code">{g.code}</strong>
+                <span className="muted small">
+                  {money(g.amount)} · {g.used_count}/{g.max_uses} personnes
+                </span>
+              </span>
+              <span className={`pay-badge ${state.c}`}>{state.t}</span>
+              <button type="button" className="icon-btn" aria-label="Activer ou désactiver" onClick={() => run(() => adminToggleGift(code, g.id))}>
+                <CheckIcon width={18} height={18} />
+              </button>
+              <button type="button" className="icon-btn" aria-label="Supprimer" onClick={() => run(() => adminDeleteGift(code, g.id))}>
+                <TrashIcon width={18} height={18} />
+              </button>
+            </div>
+          )
+        })}
+      </div>
+    </>
+  )
+}
+
+// ---------- Lien Telegram des cadeaux : TIKKO-GIFTS-TG-V1 ----------
+function GiftTelegram({ code }) {
+  const [link, setLink] = useState('')
+  const [msg, setMsg] = useState('')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  useEffect(() => {
+    adminGiftTelegram(code)
+      .then((r) => setLink(r.telegram || ''))
+      .catch((e) => setError(e.message))
+  }, [code])
+
+  const save = async (e) => {
+    e.preventDefault()
+    if (busy) return
+    setBusy(true)
+    setMsg('')
+    setError('')
+    try {
+      const r = await adminGiftTelegram(code, link)
+      setLink(r.telegram || '')
+      setMsg('Lien enregistré.')
+    } catch (err) {
+      setError(err.message)
+    }
+    setBusy(false)
+  }
+
+  return (
+    <>
+      <h3 className="admin-sub">Groupe Telegram des cadeaux</h3>
+      <form className="admin-form" onSubmit={save}>
+        <label className="admin-label">
+          <span className="muted small">Lien du groupe (affiché sur le bouton Telegram de la section Cadeaux)</span>
+          <input className="field" placeholder="https://t.me/nom_du_groupe" autoCapitalize="none" value={link} onChange={(e) => setLink(e.target.value)} />
+        </label>
+        {error && <p className="admin-error">{error}</p>}
+        {msg && <p className="form-msg is-ok">{msg}</p>}
+        <button className="btn-primary" disabled={busy}>
+          <TelegramIcon width={18} height={18} /> {busy ? 'Enregistrement…' : 'Enregistrer le lien'}
+        </button>
+      </form>
+    </>
+  )
+}
+
+export default function AdminPanel({ code, products, onChange, onClose }) {
+  const [tab, setTab] = useState('stats')
+
+  // Bloque le défilement de la page derrière le panel
+  useEffect(() => {
+    const prev = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.body.style.overflow = prev
+    }
+  }, [])
+
+  return createPortal(
+    <div className="admin-screen">
+      <header className="admin-top">
+        <div className="admin-head">
+          <h2 className="section-title">Panel administrateur</h2>
+          <button type="button" className="icon-btn" aria-label="Fermer" onClick={onClose}>
+            <CloseIcon width={20} height={20} />
+          </button>
+        </div>
+        <nav className="admin-tabs">
+          {TABS.map(({ id, label, Icon }) => (
+            <button
+              type="button"
+              key={id}
+              className={`admin-tab${tab === id ? ' is-active' : ''}`}
+              onClick={() => setTab(id)}
+            >
+              <Icon width={18} height={18} />
+              <span>{label}</span>
+            </button>
+          ))}
+        </nav>
+      </header>
+
+      <div className="admin-body">
+        {tab === 'stats' && <StatsTab code={code} />}
+        {tab === 'products' && <ProductsTab code={code} products={products} onChange={onChange} />}
+        {tab === 'users' && <UsersTab code={code} />}
+        {tab === 'deposits' && <DepositsTab code={code} />}
+        {tab === 'withdrawals' && <WithdrawalsTab code={code} />}
+        {tab === 'gifts' && (<><GiftsTab code={code} /><GiftTelegram code={code} /></>)}
+        {tab === 'notifs' && <NotifsTab code={code} />}
+        {tab === 'settings' && <SettingsTab code={code} />}
+      </div>
+    </div>,
+    document.body,
+  )
+}

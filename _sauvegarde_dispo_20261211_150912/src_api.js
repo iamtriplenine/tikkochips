@@ -1,0 +1,148 @@
+import { API_URL, TOKEN_KEY } from './config'
+
+export const getToken = () => {
+  try {
+    return localStorage.getItem(TOKEN_KEY)
+  } catch {
+    return null
+  }
+}
+export const setToken = (token) => {
+  try {
+    if (token) localStorage.setItem(TOKEN_KEY, token)
+    else localStorage.removeItem(TOKEN_KEY)
+  } catch {
+    /* stockage indisponible : on ignore */
+  }
+}
+
+async function call(path, body, token) {
+  let res
+  try {
+    res = await fetch(`${API_URL}/api/tikko${path}`, {
+      method: body ? 'POST' : 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: body ? JSON.stringify(body) : undefined,
+    })
+  } catch {
+    throw new Error('Serveur injoignable. Réessaie dans un instant.')
+  }
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok) {
+    const error = new Error(data.error || 'Une erreur est survenue.')
+    error.status = res.status
+    throw error
+  }
+  return data
+}
+
+export const register = (body) => call('/register', body)
+export const login = (body) => call('/login', body)
+export const fetchMe = (token) => call('/me', null, token)
+
+export const updateProfile = (token, body) => call('/profile', body, token)
+export const changePassword = (token, body) => call('/password', body, token)
+
+// ---------- Produits ----------
+export const fetchProducts = () => call('/products')
+
+async function adminCall(path, code, body = {}) {
+  let res
+  try {
+    res = await fetch(`${API_URL}/api/tikko/admin${path}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Admin-Code': code },
+      body: JSON.stringify(body),
+    })
+  } catch {
+    throw new Error('Serveur injoignable. Réessaie dans un instant.')
+  }
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok) throw new Error(data.error || 'Une erreur est survenue.')
+  return data
+}
+export const adminCheck = (code) => adminCall('/check', code)
+export const adminAddProduct = (code, body) => adminCall('/products', code, body)
+export const adminDeleteProduct = (code, id) => adminCall('/products/delete', code, { id })
+
+export const fetchTeam = (token) => call('/team', null, token)
+export const fetchEarnings = (token) => call('/earnings', null, token)
+export const adminStats = (code) => adminCall('/stats', code)
+export const adminUsers = (code) => adminCall('/users', code)
+export const adminUserDetail = (code, id) => adminCall('/users/detail', code, { id })
+
+// Statistiques : visite (1 fois par session) + zones touchées
+function track(body) {
+  fetch(`${API_URL}/api/tikko/track`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+    keepalive: true,
+  }).catch(() => {})
+}
+export function startTracking() {
+  try {
+    if (!sessionStorage.getItem('tikko_visit')) {
+      sessionStorage.setItem('tikko_visit', '1')
+      track({ type: 'visit' })
+    }
+  } catch {
+    /* stockage indisponible */
+  }
+  const onTap = (e) => {
+    const el = e.target.closest?.('[data-track], button, a, .product-card')
+    if (!el || el.closest('.admin-screen, .sheet-backdrop')) return
+    const label =
+      el.dataset.track ||
+      el.getAttribute('aria-label') ||
+      el.querySelector?.('strong')?.textContent ||
+      el.textContent
+    const target = String(label || '').replace(/\s+/g, ' ').trim().slice(0, 60)
+    if (target) track({ type: 'tap', target })
+  }
+  document.addEventListener('click', onTap, true)
+  return () => document.removeEventListener('click', onTap, true)
+}
+
+// ---------- Recharges ----------
+export const fetchDepositInfo = () => call('/deposit-info')
+export const fetchMyDeposits = (token) => call('/deposits', null, token)
+export const createDeposit = (token, body) => call('/deposits', body, token)
+export const adminDeposits = (code, status) => adminCall('/deposits', code, { status })
+export const adminDecideDeposit = (code, id, action) => adminCall('/deposits/decide', code, { id, action })
+export const adminSettings = (code, values) => adminCall('/settings', code, values ? { save: true, ...values } : {})
+
+// ---------- Achats ----------
+export const buyProduct = (token, productId) => call('/buy', { productId }, token)
+export const fetchOrders = (token) => call('/orders', null, token)
+
+// ---------- Retraits ----------
+export const fetchWithdrawalInfo = (token) => call('/withdrawal-info', null, token)
+export const fetchMyWithdrawals = (token) => call('/withdrawals', null, token)
+export const createWithdrawal = (token, amount) => call('/withdrawals', { amount }, token)
+export const adminWithdrawals = (code, status) => adminCall('/withdrawals', code, { status })
+export const adminDecideWithdrawal = (code, id, action) => adminCall('/withdrawals/decide', code, { id, action })
+
+// ---------- Photo de profil ----------
+export const uploadAvatar = (token, image) => call('/avatar', { image }, token)
+
+// ---------- Cadeaux : TIKKO-GIFTS-V1 ----------
+export const claimGift = (token, code) => call('/gifts/claim', { code }, token)
+export const adminGifts = (code) => adminCall('/gifts', code)
+export const adminSaveGift = (code, body) => adminCall('/gifts/save', code, body)
+export const adminToggleGift = (code, id) => adminCall('/gifts/toggle', code, { id })
+export const adminDeleteGift = (code, id) => adminCall('/gifts/delete', code, { id })
+
+// ---------- Lien Telegram des cadeaux : TIKKO-GIFTS-TG-V1 ----------
+export const fetchGiftInfo = () => call('/gifts/info')
+export const adminGiftTelegram = (code, link) => adminCall('/gifts/telegram', code, link === undefined ? {} : { link })
+
+// ---------- Notifications ----------
+export const fetchNotifications = (token) => call('/notifications', null, token)
+export const markNotificationsRead = (token) => call('/notifications/read', {}, token)
+export const adminNotifications = (code) => adminCall('/notifications', code)
+export const adminSendNotification = (code, body) => adminCall('/notifications/send', code, body)
+export const adminDeleteNotification = (code, id) => adminCall('/notifications/delete', code, { id })
