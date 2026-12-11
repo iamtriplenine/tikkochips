@@ -139,6 +139,7 @@ export default function Home({ me, onUpdate }) {
             {fmt.format(balance)}
             <small>{CURRENCY}</small>
           </span>
+          <span className="bonus-balance">Bonus : {fmt.format(me?.bonusBalance ?? 0)} pts</span>
         </Orb>
       </section>
 

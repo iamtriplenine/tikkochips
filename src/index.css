@@ -1462,3 +1462,13 @@ input, textarea, select { font-size: 16px; }
     animation: none;
   }
 }
+
+
+/* Solde bonus discret sous le solde principal */
+.bonus-balance { display:block; margin-top:5px; color:rgba(255,255,255,.48); font-size:.72rem; font-weight:500; letter-spacing:.01em; text-align:center; }
+.reward-progress { margin-top:12px; padding:11px 12px; border-radius:12px; background:rgba(255,255,255,.055); }
+.reward-progress-head,.reward-progress-foot { display:flex; justify-content:space-between; gap:8px; font-size:.76rem; }
+.reward-progress-head strong { font-size:.8rem; }
+.reward-progress-foot { margin-top:6px; color:var(--muted); font-size:.7rem; }
+.reward-track { height:7px; margin-top:8px; overflow:hidden; border-radius:20px; background:rgba(255,255,255,.12); }
+.reward-track span { display:block; height:100%; border-radius:inherit; background:#ef3945; transition:width .25s ease; }

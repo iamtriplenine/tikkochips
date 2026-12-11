@@ -178,6 +178,8 @@ function ProductsTab({ code, products, onChange }) {
   const [expiry, setExpiry] = useState('')
   const [origin, setOrigin] = useState('')
   const [maxPerUser, setMaxPerUser] = useState('1')
+  const [rewardDays, setRewardDays] = useState('0')
+  const [rewardDailyPoints, setRewardDailyPoints] = useState('0')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
@@ -197,7 +199,7 @@ function ProductsTab({ code, products, onChange }) {
     setBusy(true)
     setError('')
     try {
-      const { product } = await adminAddProduct(code, { name, price, image, flavor, expiry, origin, maxPerUser })
+      const { product } = await adminAddProduct(code, { name, price, image, flavor, expiry, origin, maxPerUser, rewardDays, rewardDailyPoints })
       onChange([product, ...products])
       setName('')
       setPrice('')
@@ -206,6 +208,8 @@ function ProductsTab({ code, products, onChange }) {
       setExpiry('')
       setOrigin('')
       setMaxPerUser('1')
+      setRewardDays('0')
+      setRewardDailyPoints('0')
     } catch (err) {
       setError(err.message)
     } finally {
@@ -247,6 +251,14 @@ function ProductsTab({ code, products, onChange }) {
         />
         <input className="field" placeholder="Pays d’origine" value={origin} onChange={(e) => setOrigin(e.target.value)} />
         <label className="admin-label">
+          <span className="muted small">Durée du bonus quotidien (en jours, 0 = désactivé)</span>
+          <input className="field" inputMode="numeric" value={rewardDays} onChange={(e) => setRewardDays(e.target.value.replace(/\D/g, ''))} />
+        </label>
+        <label className="admin-label">
+          <span className="muted small">Points bonus versés toutes les 24 heures</span>
+          <input className="field" inputMode="numeric" value={rewardDailyPoints} onChange={(e) => setRewardDailyPoints(e.target.value.replace(/\D/g, ''))} />
+        </label>
+        <label className="admin-label">
           <span className="muted small">Limite d’achat par personne</span>
           <input
             className="field"
@@ -268,7 +280,7 @@ function ProductsTab({ code, products, onChange }) {
             <img src={p.image} alt="" />
             <span className="row-text">
               <strong>{p.name}</strong>
-              <span className="muted small">{money(p.price)}</span>
+              <span className="muted small">{money(p.price)}{p.reward_days > 0 ? ` · ${p.reward_daily_points} pt/j × ${p.reward_days} j` : ''}</span>
             </span>
             <button type="button" className="icon-btn" aria-label="Supprimer" onClick={() => remove(p.id)}>
               <TrashIcon width={18} height={18} />
