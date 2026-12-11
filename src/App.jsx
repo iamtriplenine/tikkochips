@@ -42,6 +42,29 @@ export default function App() {
     }
   }, [token])
 
+  // Solde toujours à jour : rafraîchi toutes les 15 s, au retour sur l'appli et à chaque changement d'onglet
+  useEffect(() => {
+    if (!token) return undefined
+    const refresh = () => {
+      if (document.visibilityState !== 'visible') return
+      fetchMe(token)
+        .then((r) => setMe(r.user))
+        .catch(() => {})
+    }
+    const timer = setInterval(refresh, 15000)
+    document.addEventListener('visibilitychange', refresh)
+    window.addEventListener('focus', refresh)
+    return () => {
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange', refresh)
+      window.removeEventListener('focus', refresh)
+    }
+  }, [token])
+
+  useEffect(() => {
+    if (token) fetchMe(token).then((r) => setMe(r.user)).catch(() => {})
+  }, [tab, token])
+
   return (
     <div className="app">
       {!token ? (
