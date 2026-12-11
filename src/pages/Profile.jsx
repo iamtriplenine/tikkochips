@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { changePassword, fetchEarnings, getToken, uploadAvatar } from '../api'
 import { compressImage } from '../components/AdminPanel'
+import SupportChat from '../components/SupportChat' // TIKKO-SUPPORT-V1
+import { ChatIcon } from '../components/icons'
 import {
   CalendarIcon,
   CameraIcon,
@@ -41,6 +43,7 @@ export default function Profile({ me, onUpdate, onLogout }) {
   const [passMsg, setPassMsg] = useState(null)
   const [passBusy, setPassBusy] = useState(false)
   const [showEarnings, setShowEarnings] = useState(false)
+  const [showSupport, setShowSupport] = useState(false)
   const [earnings, setEarnings] = useState([])
   const [earningsBusy, setEarningsBusy] = useState(false)
   const [earningsError, setEarningsError] = useState('')
@@ -106,6 +109,7 @@ export default function Profile({ me, onUpdate, onLogout }) {
 
   return (
     <main className="page profile pf">
+      {showSupport && <SupportChat onClose={() => setShowSupport(false)} />}
       {/* En-tête : photo + nom + solde */}
       <section className="pf-hero">
         <label className={`pf-avatar${photoBusy ? ' is-busy' : ''}`} aria-label="Changer la photo de profil">
@@ -131,6 +135,10 @@ export default function Profile({ me, onUpdate, onLogout }) {
           <button type="button" className="pf-balance pf-history-button" onClick={openEarnings} aria-expanded={showEarnings}>
             <CalendarIcon width={18} height={18} />
             <strong>Historique des gains</strong>
+          </button>
+          <button type="button" className="pf-balance pf-history-button" onClick={() => setShowSupport(true)}>
+            <ChatIcon width={18} height={18} />
+            <strong>Assistance</strong>
           </button>
         </div>
         {showEarnings && (

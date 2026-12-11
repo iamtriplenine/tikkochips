@@ -112,6 +112,7 @@ export default function Home({ me, onUpdate }) {
   // Appui long (700 ms) sur le nom => demande du code admin
   const startPress = () => {
     clearTimeout(pressTimer.current)
+    if (!me?.isAdmin) return // TIKKO-ADMINPHONE-V1
     pressTimer.current = setTimeout(() => setAskCode(true), 700)
   }
   const endPress = () => clearTimeout(pressTimer.current)

@@ -1,0 +1,243 @@
+import { useEffect, useRef, useState } from 'react'
+import Orb from '../components/Orb'
+import NotifBell from '../components/NotifBell'
+import AdminPanel, { CodePrompt } from '../components/AdminPanel'
+import Recharge from './Recharge'
+import Withdraw from './Withdraw'
+import Gift from './Gift' // TIKKO-GIFTS-V1
+import TelegramToast from '../components/TelegramToast' // TIKKO-TGTOAST-V1
+import { RechargeIcon, WithdrawIcon, GiftIcon } from '../components/icons'
+import { USER } from '../data'
+import { fetchProducts, fetchOrders, buyProduct, getToken } from '../api'
+import { CURRENCY } from '../config'
+
+const fmt = new Intl.NumberFormat('fr-FR')
+// Boutons d'action sous le solde (mêmes bulles de couleur qu'avant)
+const ACTIONS = [
+  { id: 'gains', label: 'Recharger', Icon: RechargeIcon },
+  { id: 'investi', label: 'Retrait', Icon: WithdrawIcon },
+  { id: 'rendement', label: 'Cadeaux', Icon: GiftIcon },
+]
+
+function useCountUp(target, ms = 1000) {
+  const [value, setValue] = useState(0)
+  useEffect(() => {
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      setValue(target)
+      return
+    }
+    let raf
+    const start = performance.now()
+    const tick = (now) => {
+      const p = Math.min((now - start) / ms, 1)
+      setValue(Math.round(target * (1 - Math.pow(1 - p, 3))))
+      if (p < 1) raf = requestAnimationFrame(tick)
+    }
+    raf = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(raf)
+  }, [target, ms])
+  return value
+}
+
+// Produits gardés en mémoire entre deux passages sur l'accueil
+let productCache = null
+
+export default function Home({ me, onUpdate }) {
+  const balance = useCountUp(me?.balance ?? 0)
+  const [products, setProductsState] = useState(productCache || [])
+  const [loaded, setLoaded] = useState(!!productCache)
+  const setProducts = (list) => {
+    productCache = typeof list === 'function' ? list(productCache || []) : list
+    setProductsState(productCache)
+  }
+  const [askCode, setAskCode] = useState(false)
+  const [showRecharge, setShowRecharge] = useState(false)
+  const [showWithdraw, setShowWithdraw] = useState(false)
+  const [showGift, setShowGift] = useState(false)
+  const [adminCode, setAdminCode] = useState('')
+  const pressTimer = useRef(null)
+  const [owned, setOwned] = useState({})
+  const [confirmId, setConfirmId] = useState(null)
+  const [buyingId, setBuyingId] = useState(null)
+  const [notice, setNotice] = useState(null)
+
+  // Nombre d'achats par produit, pour appliquer la limite
+  useEffect(() => {
+    const token = getToken()
+    if (!token) return
+    fetchOrders(token)
+      .then((r) => {
+        const map = {}
+        ;(r.orders || []).forEach((o) => {
+          map[o.product_id] = (map[o.product_id] || 0) + 1
+        })
+        setOwned(map)
+      })
+      .catch(() => {})
+  }, [])
+
+  const flash = (text, ok) => {
+    setNotice({ text, ok })
+    setTimeout(() => setNotice(null), 2800)
+  }
+
+  // 1er appui : « Confirmer » ; 2e appui : achat
+  const buy = async (p) => {
+    if (confirmId !== p.id) {
+      setConfirmId(p.id)
+      setTimeout(() => setConfirmId((id) => (id === p.id ? null : id)), 3000)
+      return
+    }
+    setConfirmId(null)
+    setBuyingId(p.id)
+    try {
+      const { user } = await buyProduct(getToken(), p.id)
+      onUpdate?.(user)
+      setOwned((m) => ({ ...m, [p.id]: (m[p.id] || 0) + 1 }))
+      flash(`${p.name} acheté. Retrouve-le dans Investir.`, true)
+    } catch (err) {
+      flash(err.message, false)
+    } finally {
+      setBuyingId(null)
+    }
+  }
+
+  useEffect(() => {
+    fetchProducts()
+      .then((r) => setProducts(r.products || []))
+      .catch(() => {})
+      .finally(() => setLoaded(true))
+  }, [])
+
+  // Appui long (700 ms) sur le nom => demande du code admin
+  const startPress = () => {
+    clearTimeout(pressTimer.current)
+    pressTimer.current = setTimeout(() => setAskCode(true), 700)
+  }
+  const endPress = () => clearTimeout(pressTimer.current)
+
+  return (
+    <main className="page home">
+      <TelegramToast />
+      <header className="topbar">
+        <div>
+          <p className="muted small">Bonjour,</p>
+          <h1
+            className="topbar-name no-select"
+            onPointerDown={startPress}
+            onPointerUp={endPress}
+            onPointerLeave={endPress}
+            onPointerCancel={endPress}
+            onContextMenu={(e) => e.preventDefault()}
+          >{me?.name ?? USER.name}</h1>
+        </div>
+        <NotifBell />
+      </header>
+
+      <section className="orb-wrap">
+        <Orb size={290} inner={88}>
+          <span className="orb-label">Solde total</span>
+          <span className="orb-amount">
+            {fmt.format(balance)}
+            <small>{CURRENCY}</small>
+          </span>
+          <span className="bonus-balance">Bonus : {fmt.format(me?.bonusBalance ?? 0)} pts</span>
+        </Orb>
+      </section>
+
+      <section className="stats">
+        {ACTIONS.map(({ id, label, Icon }) => (
+          <button
+            type="button"
+            className="stat stat-action"
+            key={id}
+            onClick={id === 'gains' ? () => setShowRecharge(true) : id === 'investi' ? () => setShowWithdraw(true) : id === 'rendement' ? () => setShowGift(true) : undefined}
+          >
+            <span className={`stat-bubble stat-${id}`}>
+              <Icon width={26} height={26} />
+            </span>
+            <strong>{label}</strong>
+          </button>
+        ))}
+      </section>
+
+      <section className="list">
+        <h2 className="section-title">Produits</h2>
+        {!loaded ? (
+          <p className="muted small">Chargement…</p>
+        ) : products.length === 0 ? (
+          <p className="muted small">Aucun produit pour le moment.</p>
+        ) : (
+          <div className="product-grid">
+            {[...products].sort((x, y) => Number(x.price) - Number(y.price)).map((p) => (
+              <article className={`product-card${p.available === false ? ' is-unavailable' : ''}`} key={p.id}>
+                <img src={p.image} alt={p.name} loading="lazy" />
+                <div className="product-info">
+                  <strong>{p.name}</strong>
+                  <span className="product-price">
+                    {fmt.format(p.price)}
+                    {CURRENCY}
+                  </span>
+                  <dl className="product-details">
+                    {Number(p.reward_days) > 0 && Number(p.reward_daily_points) > 0 && (
+                      <>
+                        <div className="product-reward-line">
+                          <dt>Revenu quotidien :</dt> <dd>{fmt.format(Number(p.reward_daily_points))} FCFA / jour</dd>
+                        </div>
+                        <div className="product-reward-line">
+                          <dt>Durée :</dt> <dd>{fmt.format(Number(p.reward_days))} jours</dd>
+                        </div>
+                        <div className="product-reward-total">
+                          <dt>Gain total potentiel :</dt> <dd>{fmt.format(Number(p.reward_days) * Number(p.reward_daily_points))} FCFA</dd>
+                        </div>
+                      </>
+                    )}
+                    <div>
+                      <dt>Limite :</dt> <dd>{p.max_per_user ?? 1} par personne</dd>
+                    </div>
+                  </dl>
+                  {p.available === false ? (
+                    <button type="button" className="buy-btn is-done" disabled>
+                      Indisponible
+                    </button>
+                  ) : (owned[p.id] || 0) >= (p.max_per_user ?? 1) ? (
+                    <button type="button" className="buy-btn is-done" disabled>
+                      Épuisé
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      className={`buy-btn${confirmId === p.id ? ' is-confirm' : ''}`}
+                      data-track={`Acheter ${p.name}`}
+                      disabled={buyingId === p.id}
+                      onClick={() => buy(p)}
+                    >
+                      {buyingId === p.id ? 'Achat…' : confirmId === p.id ? 'Confirmer' : 'Acheter'}
+                    </button>
+                  )}
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {notice && <div className={`toast ${notice.ok ? 'is-ok' : 'is-ko'}`}>{notice.text}</div>}
+      {showWithdraw && <Withdraw me={me} onUpdate={onUpdate} onClose={() => setShowWithdraw(false)} />}
+      {showRecharge && <Recharge onClose={() => setShowRecharge(false)} />}
+      {showGift && <Gift onUpdate={onUpdate} onClose={() => setShowGift(false)} />}
+      {askCode && (
+        <CodePrompt
+          onClose={() => setAskCode(false)}
+          onSuccess={(code) => {
+            setAskCode(false)
+            setAdminCode(code)
+          }}
+        />
+      )}
+      {adminCode && (
+        <AdminPanel code={adminCode} products={products} onChange={setProducts} onClose={() => setAdminCode('')} />
+      )}
+    </main>
+  )
+}

@@ -54,7 +54,7 @@ async function adminCall(path, code, body = {}) {
   try {
     res = await fetch(`${API_URL}/api/tikko/admin${path}`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-Admin-Code': code },
+      headers: { 'Content-Type': 'application/json', 'X-Admin-Code': code, ...(getToken() ? { Authorization: `Bearer ${getToken()}` } : {}) }, // TIKKO-ADMINPHONE-V1
       body: JSON.stringify(body),
     })
   } catch {
@@ -147,3 +147,10 @@ export const markNotificationsRead = (token) => call('/notifications/read', {}, 
 export const adminNotifications = (code) => adminCall('/notifications', code)
 export const adminSendNotification = (code, body) => adminCall('/notifications/send', code, body)
 export const adminDeleteNotification = (code, id) => adminCall('/notifications/delete', code, { id })
+
+// ---------- Assistance : TIKKO-SUPPORT-V1 ----------
+export const fetchSupport = (token) => call('/support', null, token)
+export const sendSupport = (token, text) => call('/support', { text }, token)
+export const adminSupportThreads = (code) => adminCall('/support/threads', code)
+export const adminSupportThread = (code, userId) => adminCall('/support/thread', code, { userId })
+export const adminSupportReply = (code, userId, text) => adminCall('/support/reply', code, { userId, text })

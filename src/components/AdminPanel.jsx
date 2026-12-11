@@ -39,6 +39,8 @@ import {
 } from './icons'
 import { CURRENCY } from '../config'
 import TelegramIcon from './TelegramIcon'
+import { ChatIcon } from './icons'
+import AdminSupport from './AdminSupport' // TIKKO-SUPPORT-V1
 
 const fmt = new Intl.NumberFormat('fr-FR')
 const money = (n) => `${fmt.format(n || 0)}${CURRENCY}`
@@ -53,6 +55,7 @@ const TABS = [
   { id: 'withdrawals', label: 'Retraits', Icon: WithdrawIcon },
   { id: 'gifts', label: 'Cadeaux', Icon: GiftIcon },
   { id: 'notifs', label: 'Notifications', Icon: BellIcon },
+  { id: 'support', label: 'Assistance', Icon: ChatIcon },
   { id: 'settings', label: 'Paiement', Icon: SettingsIcon },
 ]
 
@@ -1040,6 +1043,7 @@ export default function AdminPanel({ code, products, onChange, onClose }) {
         {tab === 'withdrawals' && <WithdrawalsTab code={code} />}
         {tab === 'gifts' && (<><GiftsTab code={code} /><GiftTelegram code={code} /></>)}
         {tab === 'notifs' && <NotifsTab code={code} />}
+        {tab === 'support' && <AdminSupport code={code} />}
         {tab === 'settings' && <SettingsTab code={code} />}
       </div>
     </div>,

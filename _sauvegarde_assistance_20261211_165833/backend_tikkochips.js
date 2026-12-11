@@ -1,0 +1,1519 @@
+// Site Tikko Chips : module isole. Tables tikko_*, routes /api/tikko/*.
+// N'utilise ni maf_users ni les sessions MAF.
+import crypto from "node:crypto";
+import { promisify } from "node:util";
+import { Router } from "express";
+import { pool } from "./db.js";
+
+const scrypt = promisify(crypto.scrypt);
+const SECRET =
+  process.env.TOKEN_SECRET ||
+  crypto.createHash("sha256").update("tikko|" + (process.env.DATABASE_URL || "dev")).digest("hex");
+const SESSION_DAYS = 90;
+
+let tableReady = null;
+function ensureTable() {
+  if (!pool) return Promise.reject(new Error("Base de donnees non configuree."));
+  if (!tableReady) {
+    tableReady = pool
+      .query(
+        `create table if not exists tikko_users (
+           id serial primary key,
+           name text not null,
+           contact text not null,
+           contact_key text not null unique,
+           pass_salt text not null,
+           pass_hash text not null,
+           balance integer not null default 0,
+           bonus_balance integer not null default 0,
+           created_at timestamptz not null default now()
+         )`
+      )
+      .then(() =>
+        pool.query(
+          `alter table tikko_users add column if not exists ref_code text unique;
+           alter table tikko_users add column if not exists referred_by integer;
+           alter table tikko_users add column if not exists avatar text;
+           alter table tikko_users add column if not exists bonus_balance integer not null default 0`
+        )
+      )
+      .catch((error) => {
+        tableReady = null;
+        throw error;
+      });
+  }
+  return tableReady;
+}
+
+// Session signee, propre a Tikko (cle derivee + champ site) : un jeton MAF n'est pas valable ici.
+const b64 = (value) => Buffer.from(value).toString("base64url");
+const sign = (data) => crypto.createHmac("sha256", SECRET + "|tikko").update(data).digest("base64url");
+function makeToken(userId) {
+  const payload = b64(JSON.stringify({ site: "tikko", uid: userId, exp: Date.now() + SESSION_DAYS * 864e5 }));
+  return `${payload}.${sign(payload)}`;
+}
+function readToken(token) {
+  const [payload, sig] = String(token || "").split(".");
+  if (!payload || !sig) return null;
+  const good = Buffer.from(sign(payload));
+  const got = Buffer.from(sig);
+  if (good.length !== got.length || !crypto.timingSafeEqual(good, got)) return null;
+  try {
+    const data = JSON.parse(Buffer.from(payload, "base64url").toString());
+    if (data.site !== "tikko" || !Number.isInteger(data.uid) || data.exp < Date.now()) return null;
+    return data.uid;
+  } catch {
+    return null;
+  }
+}
+
+// Limite simple : 20 essais / 15 min / adresse.
+const hits = new Map();
+setInterval(() => {
+  const now = Date.now();
+  for (const [key, hit] of hits) if (hit.reset < now) hits.delete(key);
+}, 600000).unref();
+function limited(req) {
+  const now = Date.now();
+  const hit = hits.get(req.ip);
+  if (!hit || hit.reset < now) {
+    hits.set(req.ip, { n: 1, reset: now + 15 * 60000 });
+    return false;
+  }
+  hit.n += 1;
+  return hit.n > 20;
+}
+
+// Numero de telephone uniquement : chiffres, "+" initial accepte, espaces/points/tirets ignores.
+function contactKey(raw) {
+  let phone = String(raw || "").trim().replace(/[\s.\-()]/g, "");
+  if (phone.startsWith("00")) phone = "+" + phone.slice(2);
+  return /^\+?\d{8,15}$/.test(phone) ? phone : null;
+}
+async function hashCode(password, salt) {
+  return (await scrypt(String(password), salt, 64)).toString("hex");
+}
+const publicUser = (row) => ({ id: row.id, name: row.name, contact: row.contact, balance: row.balance, bonusBalance: row.bonus_balance || 0, refCode: row.ref_code, avatar: row.avatar || null, createdAt: row.created_at });
+const REF_BONUS = 600;
+
+// Code de parrainage a 6 chiffres, unique ; attribue aussi aux anciens comptes
+async function ensureRefCode(user) {
+  if (!user || user.ref_code) return user;
+  for (let i = 0; i < 10; i += 1) {
+    const code = String(crypto.randomInt(100000, 1000000));
+    const { rows } = await pool.query(
+      "update tikko_users set ref_code = $1 where id = $2 and ref_code is null and not exists (select 1 from tikko_users where ref_code = $1) returning *",
+      [code, user.id]
+    );
+    if (rows[0]) return rows[0];
+  }
+  return user;
+}
+const DUMMY_SALT = "0".repeat(32);
+
+export const tikkoRouter = Router();
+
+tikkoRouter.post("/register", async (req, res) => {
+  try {
+    if (limited(req)) return res.status(429).json({ error: "Trop d'essais. Reessaie plus tard." });
+    await ensureTable();
+    const name = String(req.body?.name || "").trim();
+    const contact = String(req.body?.contact || "").trim();
+    const password = String(req.body?.password || "");
+    const key = contactKey(contact);
+    if (name.length < 2 || name.length > 60) return res.status(400).json({ error: "Nom invalide (2 a 60 caracteres)." });
+    if (!key) return res.status(400).json({ error: "Numero de telephone invalide." });
+    if (password.length < 8 || password.length > 72) return res.status(400).json({ error: "Mot de passe : 8 a 72 caracteres." });
+    // Ancien format (numero local sans indicatif) : on evite les doublons avec les anciens comptes
+    const legacyKey = contactKey(req.body?.local);
+    if (legacyKey && legacyKey !== key) {
+      const old = await pool.query("select 1 from tikko_users where contact_key = $1", [legacyKey]);
+      if (old.rows[0]) return res.status(409).json({ error: "Ce numero a deja un compte. Connecte-toi." });
+    }
+    const salt = crypto.randomBytes(16).toString("hex");
+    const hash = await hashCode(password, salt);
+    const ref = String(req.body?.ref || "").trim();
+    let parentId = null;
+    if (/^\d{6}$/.test(ref)) {
+      const parent = await pool.query("select id from tikko_users where ref_code = $1", [ref]);
+      parentId = parent.rows[0]?.id ?? null;
+    }
+    const { rows } = await pool.query(
+      `insert into tikko_users (name, contact, contact_key, pass_salt, pass_hash, referred_by, balance)
+       values ($1,$2,$3,$4,$5,$6,$7) on conflict (contact_key) do nothing returning *`,
+      [name, contact, key, salt, hash, parentId, parentId ? REF_BONUS : 0]
+    );
+    if (!rows[0]) return res.status(409).json({ error: "Ce numero a deja un compte. Connecte-toi." });
+    const user = await ensureRefCode(rows[0]);
+    res.json({ token: makeToken(user.id), user: publicUser(user) });
+  } catch (error) {
+    console.error("tikko register:", error.message);
+    res.status(500).json({ error: "Erreur serveur." });
+  }
+});
+
+tikkoRouter.post("/login", async (req, res) => {
+  try {
+    if (limited(req)) return res.status(429).json({ error: "Trop d'essais. Reessaie plus tard." });
+    await ensureTable();
+    // Numero international (+225...) ; on accepte aussi l'ancien format local des comptes existants
+    const keys = [contactKey(req.body?.contact), contactKey(req.body?.local)].filter(Boolean);
+    const password = String(req.body?.password || "");
+    const { rows } = keys.length ? await pool.query("select * from tikko_users where contact_key = any($1)", [keys]) : { rows: [] };
+    let user = null;
+    for (const row of rows) {
+      const hash = await hashCode(password, row.pass_salt);
+      if (hash.length === row.pass_hash.length && crypto.timingSafeEqual(Buffer.from(hash), Buffer.from(row.pass_hash))) { user = row; break; }
+    }
+    if (!rows.length) await hashCode(password, DUMMY_SALT);
+    if (!user) return res.status(401).json({ error: "Identifiants incorrects." });
+    res.json({ token: makeToken(user.id), user: publicUser(await ensureRefCode(user)) });
+  } catch (error) {
+    console.error("tikko login:", error.message);
+    res.status(500).json({ error: "Erreur serveur." });
+  }
+});
+
+tikkoRouter.get("/me", async (req, res) => {
+  try {
+    await ensureTable();
+    const uid = readToken((req.headers.authorization || "").replace(/^Bearer\s+/i, ""));
+    if (!uid) return res.status(401).json({ error: "Session expiree." });
+    await ensureOrders();
+    await payDueRewards(uid);
+    const { rows } = await pool.query("select * from tikko_users where id = $1", [uid]);
+    if (!rows[0]) return res.status(401).json({ error: "Session expiree." });
+    res.json({ user: publicUser(await ensureRefCode(rows[0])) });
+  } catch (error) {
+    console.error("tikko me:", error.message);
+    res.status(500).json({ error: "Erreur serveur." });
+  }
+});
+
+// Profil : utilisateur connecte, changement de nom et de mot de passe.
+async function currentUser(req) {
+  const uid = readToken((req.headers.authorization || "").replace(/^Bearer\s+/i, ""));
+  if (!uid) return null;
+  const { rows } = await pool.query("select * from tikko_users where id = $1", [uid]);
+  return rows[0] || null;
+}
+
+tikkoRouter.post("/profile", async (req, res) => {
+  try {
+    await ensureTable();
+    const user = await currentUser(req);
+    if (!user) return res.status(401).json({ error: "Session expiree." });
+    res.status(403).json({ error: "Le nom ne peut pas etre modifie." });
+  } catch (error) {
+    console.error("tikko profile:", error.message);
+    res.status(500).json({ error: "Erreur serveur." });
+  }
+});
+
+tikkoRouter.post("/password", async (req, res) => {
+  try {
+    await ensureTable();
+    const user = await currentUser(req);
+    if (!user) return res.status(401).json({ error: "Session expiree." });
+    if (limited(req)) return res.status(429).json({ error: "Trop d'essais. Reessaie plus tard." });
+    const current = String(req.body?.current || "");
+    const next = String(req.body?.next || "");
+    if (next.length < 8 || next.length > 72) return res.status(400).json({ error: "Nouveau mot de passe : 8 a 72 caracteres." });
+    const hash = await hashCode(current, user.pass_salt);
+    const ok = hash.length === user.pass_hash.length && crypto.timingSafeEqual(Buffer.from(hash), Buffer.from(user.pass_hash));
+    if (!ok) return res.status(401).json({ error: "Mot de passe actuel incorrect." });
+    const salt = crypto.randomBytes(16).toString("hex");
+    const newHash = await hashCode(next, salt);
+    await pool.query("update tikko_users set pass_salt = $1, pass_hash = $2 where id = $3", [salt, newHash, user.id]);
+    res.json({ ok: true });
+  } catch (error) {
+    console.error("tikko password:", error.message);
+    res.status(500).json({ error: "Erreur serveur." });
+  }
+});
+// ---------- Produits (cartes d'investissement) + admin ----------
+let productsReady = null;
+function ensureProducts() {
+  if (!pool) return Promise.reject(new Error("Base de donnees non configuree."));
+  if (!productsReady) {
+    productsReady = pool
+      .query(
+        `create table if not exists tikko_products (
+           id serial primary key,
+           name text not null,
+           price integer not null,
+           image text not null,
+           created_at timestamptz not null default now()
+         )`
+      )
+      .then(() =>
+        pool.query(
+          `alter table tikko_products add column if not exists flavor text;
+           alter table tikko_products add column if not exists expiry date;
+           alter table tikko_products add column if not exists origin text;
+           alter table tikko_products add column if not exists max_per_user integer not null default 1;
+           alter table tikko_products add column if not exists expiry_label text;
+           alter table tikko_products add column if not exists reward_days integer not null default 0;
+           alter table tikko_products add column if not exists reward_daily_points integer not null default 0;
+           alter table tikko_products add column if not exists available boolean not null default true`
+        )
+      )
+      .catch((error) => {
+        productsReady = null;
+        throw error;
+      });
+  }
+  return productsReady;
+}
+
+const sha = (value) => crypto.createHash("sha256").update(String(value)).digest();
+function isAdmin(req) {
+  const good = sha(process.env.TIKKO_ADMIN_CODE || "1234");
+  return crypto.timingSafeEqual(good, sha(req.headers["x-admin-code"] || ""));
+}
+function adminGuard(req, res) {
+  if (isAdmin(req)) return true;
+  if (limited(req)) res.status(429).json({ error: "Trop d'essais. Reessaie plus tard." });
+  else res.status(403).json({ error: "Code incorrect." });
+  return false;
+}
+
+tikkoRouter.get("/products", async (_req, res) => {
+  try {
+    await ensureProducts();
+    const { rows } = await pool.query("select id, name, price, image, flavor, coalesce(expiry_label, to_char(expiry, 'DD/MM/YYYY')) as expiry, origin, max_per_user, reward_days, reward_daily_points, available from tikko_products order by price asc, id desc");
+    res.json({ products: rows });
+  } catch (error) {
+    console.error("tikko products:", error.message);
+    res.status(500).json({ error: "Erreur serveur." });
+  }
+});
+
+tikkoRouter.post("/admin/check", (req, res) => {
+  if (adminGuard(req, res)) res.json({ ok: true });
+});
+
+tikkoRouter.post("/admin/products", async (req, res) => {
+  try {
+    if (!adminGuard(req, res)) return;
+    await ensureProducts();
+    const name = String(req.body?.name || "").trim();
+    const price = Number.parseInt(req.body?.price, 10);
+    const image = String(req.body?.image || "");
+    if (name.length < 2 || name.length > 60) return res.status(400).json({ error: "Nom invalide (2 a 60 caracteres)." });
+    if (!Number.isInteger(price) || price < 1 || price > 100000000) return res.status(400).json({ error: "Prix invalide." });
+    if (!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(image) || image.length > 2500000)
+      return res.status(400).json({ error: "Image invalide ou trop lourde." });
+    const maxPerUser = Number.parseInt(req.body?.maxPerUser, 10) || 1;
+    const rewardDays = Number.parseInt(req.body?.rewardDays, 10) || 0;
+    const rewardDailyPoints = Number.parseInt(req.body?.rewardDailyPoints, 10) || 0;
+    if (maxPerUser < 1 || maxPerUser > 1000) return res.status(400).json({ error: "Limite d'achat invalide." });
+    if (rewardDays < 0 || rewardDays > 3650 || rewardDailyPoints < 0 || rewardDailyPoints > 1000000 || ((rewardDays === 0) !== (rewardDailyPoints === 0))) return res.status(400).json({ error: "Paramètres de bonus invalides." });
+    const available = req.body?.available !== false;
+    const { rows } = await pool.query(
+      `insert into tikko_products (name, price, image, max_per_user, reward_days, reward_daily_points, available)
+       values ($1,$2,$3,$4,$5,$6,$7) returning id, name, price, image, max_per_user, reward_days, reward_daily_points, available`,
+      [name, price, image, maxPerUser, rewardDays, rewardDailyPoints, available]
+    );
+    res.json({ product: rows[0] });
+  } catch (error) {
+    console.error("tikko add product:", error.message);
+    res.status(500).json({ error: "Erreur serveur." });
+  }
+});
+
+tikkoRouter.post("/admin/products/toggle", async (req, res) => {
+  try {
+    if (!adminGuard(req, res)) return;
+    await ensureProducts();
+    const id = Number.parseInt(req.body?.id, 10);
+    if (!Number.isInteger(id)) return res.status(400).json({ error: "Produit invalide." });
+    const { rows } = await pool.query("update tikko_products set available = $2 where id = $1 returning id, available", [id, req.body?.available !== false]);
+    if (!rows[0]) return res.status(404).json({ error: "Ce produit n'existe plus." });
+    res.json({ ok: true, id: rows[0].id, available: rows[0].available });
+  } catch (error) {
+    console.error("tikko toggle product:", error.message);
+    res.status(500).json({ error: "Erreur serveur." });
+  }
+});
+
+tikkoRouter.post("/admin/products/delete", async (req, res) => {
+  try {
+    if (!adminGuard(req, res)) return;
+    await ensureProducts();
+    const id = Number.parseInt(req.body?.id, 10);
+    if (!Number.isInteger(id)) return res.status(400).json({ error: "Produit invalide." });
+    await pool.query("delete from tikko_orders where product_id = $1", [id]); // TIKKO-DELPROD-V1
+    await pool.query("delete from tikko_products where id = $1", [id]);
+    res.json({ ok: true });
+  } catch (error) {
+    console.error("tikko delete product:", error.message);
+    res.status(500).json({ error: "Erreur serveur." });
+  }
+});
+
+// ---------- Historique des gains uniquement (sans dépôts/retraits) ----------
+tikkoRouter.get("/earnings", async (req, res) => {
+  try {
+    await ensureOrders();
+    await ensureDeposits();
+    const user = await currentUser(req);
+    if (!user) return res.status(401).json({ error: "Session expiree." });
+    await payDueRewards(user.id);
+    const { rows } = await pool.query(
+      `select id, kind, amount, balance_type, description, created_at
+         from tikko_earnings
+        where user_id = $1
+        order by created_at desc, id desc
+        limit 100`,
+      [user.id]
+    );
+    res.json({ earnings: rows });
+  } catch (error) {
+    console.error("tikko earnings:", error.message);
+    res.status(500).json({ error: "Erreur serveur." });
+  }
+});
+
+// ---------- Equipe : filleuls inscrits avec mon lien ----------
+// Numero masque : 3 premiers + 2 derniers caracteres (TIKKO-WD-V1)
+function maskPhone(value) {
+  const s = String(value || "").trim();
+  if (s.length <= 5) return "\u2022\u2022\u2022\u2022\u2022";
+  return s.slice(0, 3) + "\u2022".repeat(Math.max(3, s.length - 5)) + s.slice(-2);
+}
+tikkoRouter.get("/team", async (req, res) => {
+  try {
+    await ensureTable();
+    await ensureDeposits();
+    const user = await currentUser(req);
+    if (!user) return res.status(401).json({ error: "Session expiree." });
+    const { rows } = await pool.query(
+      `select u.id, u.name, u.contact, u.created_at,
+              coalesce(sum(rc.amount), 0)::int as referral_reward
+         from tikko_users u
+         left join tikko_referral_commissions rc on rc.referred_user_id = u.id
+        where u.referred_by = $1
+        group by u.id
+        order by u.id desc`,
+      [user.id]
+    );
+    res.json({
+      levels: await referralLevels(user.id),
+      refCode: (await ensureRefCode(user)).ref_code,
+      bonus: REF_BONUS,
+      commissionRate: Number((await readSettings()).referral_rate || 30),
+      members: rows.map((r) => ({
+        id: r.id, name: r.name, contact: maskPhone(r.contact), createdAt: r.created_at,
+        referralReward: Number(r.referral_reward || 0),
+      })),
+    });
+  } catch (error) {
+    console.error("tikko team:", error.message);
+    res.status(500).json({ error: "Erreur serveur." });
+  }
+});
+
+// ---------- Statistiques : visites + zones touchees ----------
+let eventsReady = null;
+function ensureEvents() {
+  if (!pool) return Promise.reject(new Error("Base de donnees non configuree."));
+  if (!eventsReady) {
+    eventsReady = pool
+      .query(
+        `create table if not exists tikko_events (
+           id bigserial primary key,
+           type text not null,
+           target text,
+           created_at timestamptz not null default now()
+         );
+         create index if not exists tikko_events_created on tikko_events (created_at)`
+      )
+      .catch((error) => {
+        eventsReady = null;
+        throw error;
+      });
+  }
+  return eventsReady;
+}
+
+tikkoRouter.post("/track", async (req, res) => {
+  try {
+    const type = req.body?.type === "visit" ? "visit" : req.body?.type === "tap" ? "tap" : null;
+    if (!type) return res.status(400).json({ error: "Type invalide." });
+    await ensureEvents();
+    const target = type === "tap" ? String(req.body?.target || "").trim().slice(0, 60) || null : null;
+    await pool.query("insert into tikko_events (type, target) values ($1,$2)", [type, target]);
+    res.json({ ok: true });
+  } catch (error) {
+    console.error("tikko track:", error.message);
+    res.status(500).json({ error: "Erreur serveur." });
+  }
+});
+
+tikkoRouter.post("/admin/stats", async (req, res) => {
+  try {
+    if (!adminGuard(req, res)) return;
+    await Promise.all([ensureTable(), ensureProducts(), ensureEvents()]);
+    const [totals, days, taps] = await Promise.all([
+      pool.query(
+        `select
+           (select count(*) from tikko_events where type = 'visit' and created_at >= current_date)::int as visits_today,
+           (select count(*) from tikko_events where type = 'visit' and created_at >= current_date - 6)::int as visits_week,
+           (select count(*) from tikko_users)::int as users_total,
+           (select count(*) from tikko_users where created_at >= current_date)::int as users_today,
+           (select count(*) from tikko_users where referred_by is not null)::int as users_referred,
+           (select count(*) from tikko_products)::int as products_total`
+      ),
+      pool.query(
+        `select to_char(d, 'YYYY-MM-DD') as day,
+                (select count(*) from tikko_events e
+                  where e.type = 'visit' and e.created_at >= d and e.created_at < d + interval '1 day')::int as visits
+           from generate_series((current_date - 6)::timestamp, current_date::timestamp, interval '1 day') as g(d)
+          order by d`
+      ),
+      pool.query(
+        `select target, count(*)::int as count from tikko_events
+          where type = 'tap' and target is not null and created_at >= current_date - 6
+          group by target order by count desc limit 10`
+      ),
+    ]);
+    res.json({ totals: totals.rows[0], days: days.rows, taps: taps.rows });
+  } catch (error) {
+    console.error("tikko stats:", error.message);
+    res.status(500).json({ error: "Erreur serveur." });
+  }
+});
+
+// ---------- Utilisateurs inscrits ----------
+tikkoRouter.post("/admin/users", async (req, res) => {
+  try {
+    if (!adminGuard(req, res)) return;
+    await ensureTable();
+    const { rows } = await pool.query(
+      `select u.id, u.name, u.contact, u.balance, u.ref_code, u.created_at, p.name as parent_name,
+              (select count(*) from tikko_users f where f.referred_by = u.id)::int as referrals
+         from tikko_users u left join tikko_users p on p.id = u.referred_by
+        order by u.id desc limit 500`
+    );
+    res.json({ users: rows });
+  } catch (error) {
+    console.error("tikko users:", error.message);
+    res.status(500).json({ error: "Erreur serveur." });
+  }
+});
+
+// ---------- Recharges (depots manuels avec capture) ----------
+const DEPOSIT_MIN = 3000;
+const WD_DEPOSIT_MIN = 2000; // seuil depot pour debloquer le retrait (anciens depots a 2000 restent valides)
+const FEES = { wave: 0, btc: 0 }; // frais en %
+const SETTING_DEFAULTS = { wave_number: "", btc_address: "", referral_rate: "30", referral_rate_2: "0", referral_rate_3: "0", withdrawal_min: "1500" };
+const IMAGE_RE = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
+
+let depositsReady = null;
+function ensureDeposits() {
+  if (!pool) return Promise.reject(new Error("Base de donnees non configuree."));
+  if (!depositsReady) {
+    depositsReady = ensureTable()
+      .then(() =>
+        pool.query(
+          `create table if not exists tikko_settings (key text primary key, value text not null default '');
+           create table if not exists tikko_deposits (
+             id serial primary key,
+             user_id integer not null,
+             method text not null,
+             amount integer not null,
+             fee integer not null,
+             total integer not null,
+             proof text not null,
+             status text not null default 'pending',
+             created_at timestamptz not null default now(),
+             processed_at timestamptz
+           );
+           create index if not exists tikko_deposits_user on tikko_deposits (user_id);
+           create table if not exists tikko_referral_commissions (
+             id bigserial primary key,
+             deposit_id integer not null unique,
+             referrer_id integer not null,
+             referred_user_id integer not null,
+             amount integer not null,
+             created_at timestamptz not null default now()
+           );
+           create index if not exists tikko_referral_commissions_referrer
+             on tikko_referral_commissions (referrer_id)`
+        )
+      )
+      .catch((error) => {
+        depositsReady = null;
+        throw error;
+      });
+  }
+  return depositsReady;
+}
+
+async function readSettings() {
+  const { rows } = await pool.query("select key, value from tikko_settings");
+  const out = { ...SETTING_DEFAULTS };
+  rows.forEach((r) => {
+    if (r.key in out) out[r.key] = r.value;
+  });
+  return out;
+}
+const feeOf = (method, amount) => Math.ceil((amount * (FEES[method] || 0)) / 100);
+
+tikkoRouter.get("/deposit-info", async (_req, res) => {
+  try {
+    await ensureDeposits();
+    const s = await readSettings();
+    res.json({ waveNumber: s.wave_number, btcAddress: s.btc_address, min: DEPOSIT_MIN, fees: FEES });
+  } catch (error) {
+    console.error("tikko deposit-info:", error.message);
+    res.status(500).json({ error: "Erreur serveur." });
+  }
+});
+
+tikkoRouter.get("/deposits", async (req, res) => {
+  try {
+    await ensureDeposits();
+    const user = await currentUser(req);
+    if (!user) return res.status(401).json({ error: "Session expiree." });
+    const { rows } = await pool.query(
+      "select id, method, amount, fee, total, status, created_at from tikko_deposits where user_id = $1 order by id desc limit 30",
+      [user.id]
+    );
+    res.json({ deposits: rows });
+  } catch (error) {
+    console.error("tikko my deposits:", error.message);
+    res.status(500).json({ error: "Erreur serveur." });
+  }
+});
+
+tikkoRouter.post("/deposits", async (req, res) => {
+  try {
+    await ensureDeposits();
+    const user = await currentUser(req);
+    if (!user) return res.status(401).json({ error: "Session expiree." });
+    const method = req.body?.method;
+    const amount = Number.parseInt(req.body?.amount, 10);
+    const proof = String(req.body?.proof || "");
+    if (!(method in FEES)) return res.status(400).json({ error: "Moyen de paiement indisponible." });
+    if (!Number.isInteger(amount) || amount < DEPOSIT_MIN || amount > 10000000)
+      return res.status(400).json({ error: `Montant minimum : ${DEPOSIT_MIN} FCFA.` });
+    if (!IMAGE_RE.test(proof) || proof.length > 2500000) return res.status(400).json({ error: "Capture invalide ou trop lourde." });
+    const pending = await pool.query("select count(*)::int as n from tikko_deposits where user_id = $1 and status = 'pending'", [user.id]);
+    if (pending.rows[0].n >= 3) return res.status(429).json({ error: "Tu as deja 3 recharges en attente de validation." });
+    const fee = feeOf(method, amount);
+    const { rows } = await pool.query(
+      `insert into tikko_deposits (user_id, method, amount, fee, total, proof)
+       values ($1,$2,$3,$4,$5,$6) returning id, method, amount, fee, total, status, created_at`,
+      [user.id, method, amount, fee, amount + fee, proof]
+    );
+    res.json({ deposit: rows[0] });
+  } catch (error) {
+    console.error("tikko new deposit:", error.message);
+    res.status(500).json({ error: "Erreur serveur." });
+  }
+});
+
+tikkoRouter.post("/admin/deposits", async (req, res) => {
+  try {
+    if (!adminGuard(req, res)) return;
+    await ensureDeposits();
+    const status = ["pending", "approved", "rejected"].includes(req.body?.status) ? req.body.status : "pending";
+    const { rows } = await pool.query(
+      `select d.id, d.method, d.amount, d.fee, d.total, d.proof, d.status, d.created_at, d.processed_at,
+              u.name, u.contact
+         from tikko_deposits d join tikko_users u on u.id = d.user_id
+        where d.status = $1 order by d.id desc limit 100`,
+      [status]
+    );
+    res.json({ deposits: rows });
+  } catch (error) {
+    console.error("tikko admin deposits:", error.message);
+    res.status(500).json({ error: "Erreur serveur." });
+  }
+});
+
+tikkoRouter.post("/admin/deposits/decide", async (req, res) => {
+  if (!adminGuard(req, res)) return;
+  const id = Number.parseInt(req.body?.id, 10);
+  const approve = req.body?.action === "approve";
+  if (!Number.isInteger(id)) return res.status(400).json({ error: "Depot invalide." });
+  const client = await pool.connect();
+  try {
+    await ensureDeposits();
+    await client.query("begin");
+    const { rows } = await client.query(
+      `select id, user_id, amount from tikko_deposits
+        where id = $1 and status = 'pending' for update`,
+      [id]
+    );
+    if (!rows[0]) {
+      await client.query("rollback");
+      return res.status(409).json({ error: "Ce depot a deja ete traite." });
+    }
+    const deposit = rows[0];
+    await client.query(
+      "update tikko_deposits set status = $1, processed_at = now() where id = $2",
+      [approve ? "approved" : "rejected", id]
+    );
+
+    if (approve) {
+      // Créditer le dépôt du filleul.
+      await client.query(
+        "update tikko_users set balance = balance + $1 where id = $2",
+        [deposit.amount, deposit.user_id]
+      );
+
+      // Commission de 30 % uniquement sur le premier dépôt approuvé du filleul.
+      await payReferralChain(client, deposit); // TIKKO-REF3-V1
+    }
+
+    await client.query("commit");
+    res.json({ ok: true });
+  } catch (error) {
+    await client.query("rollback").catch(() => {});
+    console.error("tikko decide deposit:", error.message);
+    res.status(500).json({ error: "Erreur serveur." });
+  } finally {
+    client.release();
+  }
+});
+
+tikkoRouter.post("/admin/settings", async (req, res) => {
+  try {
+    if (!adminGuard(req, res)) return;
+    await ensureDeposits();
+    if (req.body?.save) {
+      const rate = Number(req.body?.referral_rate);
+      if (!Number.isFinite(rate) || rate < 0 || rate > 100 || !/^\d{1,3}(?:\.\d{1,2})?$/.test(String(req.body?.referral_rate ?? ''))) {
+        return res.status(400).json({ error: "Le taux de parrainage doit être compris entre 0 et 100 %." });
+      }
+            for (const k of ["referral_rate_2", "referral_rate_3"]) {
+        const v = String(req.body?.[k] ?? "0");
+        if (!/^\d{1,3}(?:\.\d{1,2})?$/.test(v) || Number(v) > 100) return res.status(400).json({ error: "Les taux de parrainage doivent etre compris entre 0 et 100 %." });
+      }
+      const withdrawalMin = Number(req.body?.withdrawal_min);
+      if (!Number.isSafeInteger(withdrawalMin) || withdrawalMin < 1 || withdrawalMin > 10000000) {
+        return res.status(400).json({ error: "Le retrait minimum doit être un montant entier positif (1 à 10 000 000 FCFA)." });
+      }
+      for (const key of Object.keys(SETTING_DEFAULTS)) {
+        const value = String(req.body?.[key] ?? SETTING_DEFAULTS[key]).trim().slice(0, 120);
+        await pool.query(
+          "insert into tikko_settings (key, value) values ($1,$2) on conflict (key) do update set value = excluded.value",
+          [key, value]
+        );
+      }
+    }
+    res.json({ settings: await readSettings() });
+  } catch (error) {
+    console.error("tikko settings:", error.message);
+    res.status(500).json({ error: "Erreur serveur." });
+  }
+});
+
+// ---------- Achats de produits (deduits du solde) ----------
+let ordersReady = null;
+function ensureOrders() {
+  if (!pool) return Promise.reject(new Error("Base de donnees non configuree."));
+  if (!ordersReady) {
+    ordersReady = Promise.all([ensureTable(), ensureProducts()])
+      .then(() =>
+        pool.query(
+          `create table if not exists tikko_orders (
+             id serial primary key,
+             user_id integer not null,
+             product_id integer not null,
+             name text not null,
+             price integer not null,
+             created_at timestamptz not null default now(),
+             reward_days integer not null default 0,
+             reward_daily_points integer not null default 0,
+             paid_days integer not null default 0
+           );
+           alter table tikko_orders add column if not exists reward_days integer not null default 0;
+           alter table tikko_orders add column if not exists reward_daily_points integer not null default 0;
+           alter table tikko_orders add column if not exists paid_days integer not null default 0;
+           create index if not exists tikko_orders_user on tikko_orders (user_id);
+           create table if not exists tikko_earnings (
+             id bigserial primary key,
+             user_id integer not null,
+             kind text not null,
+             amount integer not null,
+             balance_type text not null,
+             description text not null,
+             created_at timestamptz not null default now()
+           );
+           create index if not exists tikko_earnings_user_created
+             on tikko_earnings (user_id, created_at desc)`
+        )
+      )
+      .catch((error) => {
+        ordersReady = null;
+        throw error;
+      });
+  }
+  return ordersReady;
+}
+
+// Verse les bonus échus par tranches complètes de 24 h, sans double versement.
+async function payDueRewards(userId) {
+  const client = await pool.connect();
+  try {
+    await client.query("begin");
+    const { rows } = await client.query(
+      `select id, name, reward_days, reward_daily_points, paid_days, created_at
+         from tikko_orders
+        where user_id = $1 and reward_days > 0 and paid_days < reward_days
+        order by id for update`,
+      [userId]
+    );
+    let total = 0;
+    for (const order of rows) {
+      const elapsed = Math.floor((Date.now() - new Date(order.created_at).getTime()) / 86400000);
+      const dueDays = Math.min(order.reward_days, Math.max(0, elapsed)) - order.paid_days;
+      if (dueDays > 0) {
+        const amount = dueDays * Number(order.reward_daily_points);
+        await client.query("update tikko_orders set paid_days = paid_days + $1 where id = $2", [dueDays, order.id]);
+        await client.query("update tikko_users set balance = balance + $1 where id = $2", [amount, userId]);
+        await client.query(
+          `insert into tikko_earnings (user_id, kind, amount, balance_type, description)
+           values ($1, 'daily_reward', $2, 'real', $3)`,
+          [userId, amount, `Revenu quotidien — ${order.name} (${dueDays} jour(s) validé(s))`]
+        );
+        total += amount;
+      }
+    }
+    await client.query("commit");
+    return total;
+  } catch (error) { await client.query("rollback").catch(() => {}); throw error; }
+  finally { client.release(); }
+}
+
+tikkoRouter.post("/buy", async (req, res) => {
+  const productId = Number.parseInt(req.body?.productId, 10);
+  if (!Number.isInteger(productId)) return res.status(400).json({ error: "Produit invalide." });
+  let client;
+  try {
+    await ensureOrders();
+    const me = await currentUser(req);
+    if (!me) return res.status(401).json({ error: "Session expiree." });
+    client = await pool.connect();
+    await client.query("begin");
+    const u = await client.query("select * from tikko_users where id = $1 for update", [me.id]);
+    const p = await client.query("select id, name, price, max_per_user, reward_days, reward_daily_points, available from tikko_products where id = $1", [productId]);
+    const product = p.rows[0];
+    if (!product) {
+      await client.query("rollback");
+      return res.status(404).json({ error: "Ce produit n'existe plus." });
+    }
+    if (product.available === false) {
+      await client.query("rollback");
+      return res.status(409).json({ error: "Ce produit n'est pas disponible pour le moment." });
+    }
+    const bought = await client.query(
+      "select count(*)::int as n from tikko_orders where user_id = $1 and product_id = $2",
+      [me.id, productId]
+    );
+    if (bought.rows[0].n >= (product.max_per_user || 1)) {
+      await client.query("rollback");
+      return res.status(409).json({ error: "Tu as deja atteint la limite d'achat pour ce produit." });
+    }
+    if (u.rows[0].balance < product.price) {
+      await client.query("rollback");
+      return res.status(402).json({ error: "Solde insuffisant. Recharge ton compte." });
+    }
+    const upd = await client.query("update tikko_users set balance = balance - $1 where id = $2 returning *", [product.price, me.id]);
+    const order = await client.query(
+      `insert into tikko_orders (user_id, product_id, name, price, reward_days, reward_daily_points)
+       values ($1,$2,$3,$4,$5,$6)
+       returning id, product_id, created_at, reward_days, reward_daily_points, paid_days`,
+      [me.id, productId, product.name, product.price, product.reward_days || 0, product.reward_daily_points || 0]
+    );
+    await client.query("commit");
+    res.json({ user: publicUser(upd.rows[0]), order: order.rows[0] });
+  } catch (error) {
+    if (client) await client.query("rollback").catch(() => {});
+    console.error("tikko buy:", error.message);
+    res.status(500).json({ error: "Erreur serveur." });
+  } finally {
+    if (client) client.release();
+  }
+});
+
+let tikkoOrphansCleaned = false; // TIKKO-DELPROD-V1
+tikkoRouter.get("/orders", async (req, res) => {
+  try {
+    await ensureOrders();
+    const me = await currentUser(req);
+    if (!me) return res.status(401).json({ error: "Session expiree." });
+    if (!tikkoOrphansCleaned) { // TIKKO-DELPROD-V1
+      await pool.query("delete from tikko_orders o where not exists (select 1 from tikko_products p where p.id = o.product_id)");
+      tikkoOrphansCleaned = true;
+    }
+    await payDueRewards(me.id);
+    const { rows } = await pool.query(
+      `select o.id, o.product_id, o.name, o.price, o.created_at, o.reward_days, o.reward_daily_points, o.paid_days,
+              p.image
+         from tikko_orders o join tikko_products p on p.id = o.product_id
+        where o.user_id = $1 order by o.id desc`,
+      [me.id]
+    );
+    res.json({ orders: rows });
+  } catch (error) {
+    console.error("tikko orders:", error.message);
+    res.status(500).json({ error: "Erreur serveur." });
+  }
+});
+
+// ---------- Retraits (Wave, vers le numero du compte) ----------
+let withdrawalsReady = null;
+function ensureWithdrawals() {
+  if (!pool) return Promise.reject(new Error("Base de donnees non configuree."));
+  if (!withdrawalsReady) {
+    withdrawalsReady = ensureTable()
+      .then(() =>
+        pool.query(
+          `create table if not exists tikko_withdrawals (
+             id serial primary key,
+             user_id integer not null,
+             method text not null default 'wave',
+             amount integer not null,
+             phone text not null,
+             status text not null default 'pending',
+             created_at timestamptz not null default now(),
+             processed_at timestamptz
+           );
+           create index if not exists tikko_withdrawals_user on tikko_withdrawals (user_id)`
+        )
+      )
+      .catch((error) => {
+        withdrawalsReady = null;
+        throw error;
+      });
+  }
+  return withdrawalsReady;
+}
+
+tikkoRouter.get("/withdrawal-info", async (req, res) => {
+  try {
+    await ensureDeposits();
+    await ensureOrders();
+    const me = await currentUser(req);
+    if (!me) return res.status(401).json({ error: "Session expiree." });
+    const settings = await readSettings();
+    const owned = await pool.query("select exists(select 1 from tikko_orders where user_id = $1) as has_product", [me.id]);
+    const dep = await pool.query("select exists(select 1 from tikko_deposits where user_id = $1 and status = 'approved' and amount >= $2) as ok", [me.id, WD_DEPOSIT_MIN]); // TIKKO-WD-V1
+    res.json({
+      min: Math.max(1, Number.parseInt(settings.withdrawal_min, 10) || 1500),
+      hasProduct: Boolean(owned.rows[0]?.has_product),
+      hasDeposit: Boolean(dep.rows[0]?.ok),
+    });
+  } catch (error) {
+    console.error("tikko withdrawal-info:", error.message);
+    res.status(500).json({ error: "Erreur serveur." });
+  }
+});
+
+tikkoRouter.get("/withdrawals", async (req, res) => {
+  try {
+    await ensureWithdrawals();
+    const me = await currentUser(req);
+    if (!me) return res.status(401).json({ error: "Session expiree." });
+    const { rows } = await pool.query(
+      "select id, method, amount, phone, status, created_at from tikko_withdrawals where user_id = $1 order by id desc limit 30",
+      [me.id]
+    );
+    res.json({ withdrawals: rows });
+  } catch (error) {
+    console.error("tikko my withdrawals:", error.message);
+    res.status(500).json({ error: "Erreur serveur." });
+  }
+});
+
+// Le montant est retire du solde des la demande ; rembourse si l'admin refuse
+tikkoRouter.post("/withdrawals", async (req, res) => {
+  const amount = Number.parseInt(req.body?.amount, 10);
+  if (!Number.isInteger(amount) || amount < 1) return res.status(400).json({ error: "Montant invalide." });
+  let client;
+  try {
+    await ensureWithdrawals();
+    const me = await currentUser(req);
+    if (!me) return res.status(401).json({ error: "Session expiree." });
+    client = await pool.connect();
+    await client.query("begin");
+    const u = await client.query("select * from tikko_users where id = $1 for update", [me.id]);
+    await ensureDeposits();
+    await ensureOrders();
+        const dep = await client.query("select exists(select 1 from tikko_deposits where user_id = $1 and status = 'approved' and amount >= $2) as ok", [me.id, WD_DEPOSIT_MIN]); // TIKKO-WD-V1
+    if (!dep.rows[0]?.ok) {
+      await client.query("rollback");
+      return res.status(403).json({ error: "Tu dois effectuer un depot valide d'au moins " + WD_DEPOSIT_MIN + " FCFA avant de pouvoir retirer." });
+    }
+    const owned = await client.query("select exists(select 1 from tikko_orders where user_id = $1) as has_product", [me.id]);
+    if (!owned.rows[0]?.has_product) {
+      await client.query("rollback");
+      return res.status(403).json({ error: "Tu dois acheter au moins un produit avant de pouvoir effectuer un retrait." });
+    }
+    const settings = await readSettings();
+    const withdrawalMin = Math.max(1, Number.parseInt(settings.withdrawal_min, 10) || 1500);
+    if (amount < withdrawalMin) {
+      await client.query("rollback");
+      return res.status(400).json({ error: `Le retrait minimum est de ${withdrawalMin.toLocaleString("fr-FR")} FCFA.` });
+    }
+    if (u.rows[0].balance < amount) {
+      await client.query("rollback");
+      return res.status(402).json({ error: "Solde insuffisant." });
+    }
+    const pending = await client.query(
+      "select count(*)::int as n from tikko_withdrawals where user_id = $1 and status = 'pending'",
+      [me.id]
+    );
+    if (pending.rows[0].n >= 3) {
+      await client.query("rollback");
+      return res.status(429).json({ error: "Tu as deja 3 retraits en attente." });
+    }
+    const upd = await client.query("update tikko_users set balance = balance - $1 where id = $2 returning *", [amount, me.id]);
+    const w = await client.query(
+      "insert into tikko_withdrawals (user_id, amount, phone) values ($1,$2,$3) returning id, method, amount, phone, status, created_at",
+      [me.id, amount, u.rows[0].contact]
+    );
+    await client.query("commit");
+    res.json({ user: publicUser(upd.rows[0]), withdrawal: w.rows[0] });
+  } catch (error) {
+    if (client) await client.query("rollback").catch(() => {});
+    console.error("tikko new withdrawal:", error.message);
+    res.status(500).json({ error: "Erreur serveur." });
+  } finally {
+    if (client) client.release();
+  }
+});
+
+tikkoRouter.post("/admin/withdrawals", async (req, res) => {
+  try {
+    if (!adminGuard(req, res)) return;
+    await ensureWithdrawals();
+    const status = ["pending", "approved", "rejected"].includes(req.body?.status) ? req.body.status : "pending";
+    const { rows } = await pool.query(
+      `select w.id, w.method, w.amount, w.phone, w.status, w.created_at, u.name, u.balance
+         from tikko_withdrawals w join tikko_users u on u.id = w.user_id
+        where w.status = $1 order by w.id desc limit 100`,
+      [status]
+    );
+    res.json({ withdrawals: rows });
+  } catch (error) {
+    console.error("tikko admin withdrawals:", error.message);
+    res.status(500).json({ error: "Erreur serveur." });
+  }
+});
+
+tikkoRouter.post("/admin/withdrawals/decide", async (req, res) => {
+  if (!adminGuard(req, res)) return;
+  const id = Number.parseInt(req.body?.id, 10);
+  const approve = req.body?.action === "approve";
+  if (!Number.isInteger(id)) return res.status(400).json({ error: "Retrait invalide." });
+  const client = await pool.connect();
+  try {
+    await ensureWithdrawals();
+    await client.query("begin");
+    const { rows } = await client.query(
+      "update tikko_withdrawals set status = $1, processed_at = now() where id = $2 and status = 'pending' returning user_id, amount",
+      [approve ? "approved" : "rejected", id]
+    );
+    if (!rows[0]) {
+      await client.query("rollback");
+      return res.status(409).json({ error: "Ce retrait a deja ete traite." });
+    }
+    if (!approve) await client.query("update tikko_users set balance = balance + $1 where id = $2", [rows[0].amount, rows[0].user_id]);
+    await client.query("commit");
+    res.json({ ok: true });
+  } catch (error) {
+    await client.query("rollback").catch(() => {});
+    console.error("tikko decide withdrawal:", error.message);
+    res.status(500).json({ error: "Erreur serveur." });
+  } finally {
+    client.release();
+  }
+});
+
+// ---------- Photo de profil ----------
+tikkoRouter.post("/avatar", async (req, res) => {
+  try {
+    await ensureTable();
+    const user = await currentUser(req);
+    if (!user) return res.status(401).json({ error: "Session expiree." });
+    const image = String(req.body?.image || "");
+    if (!IMAGE_RE.test(image) || image.length > 400000) return res.status(400).json({ error: "Photo invalide ou trop lourde." });
+    const { rows } = await pool.query("update tikko_users set avatar = $1 where id = $2 returning *", [image, user.id]);
+    res.json({ user: publicUser(rows[0]) });
+  } catch (error) {
+    console.error("tikko avatar:", error.message);
+    res.status(500).json({ error: "Erreur serveur." });
+  }
+});
+
+// ---------- Cadeaux (codes) : TIKKO-GIFTS-V1 ----------
+let giftsReady = null;
+function ensureGifts() {
+  if (!giftsReady) {
+    giftsReady = ensureOrders()
+      .then(() =>
+        pool.query(
+          `create table if not exists tikko_gifts (
+             id serial primary key,
+             code text not null,
+             code_key text not null unique,
+             amount integer not null,
+             max_uses integer not null,
+             used_count integer not null default 0,
+             active boolean not null default true,
+             created_at timestamptz not null default now()
+           );
+           create table if not exists tikko_gift_claims (
+             gift_id integer not null,
+             user_id integer not null,
+             created_at timestamptz not null default now(),
+             primary key (gift_id, user_id)
+           )`
+        )
+      )
+      .catch((error) => {
+        giftsReady = null;
+        throw error;
+      });
+  }
+  return giftsReady;
+}
+const giftKey = (raw) => String(raw || "").trim().replace(/\s+/g, "").toUpperCase();
+const GIFT_RE = /^[A-Z0-9_-]{3,32}$/;
+
+tikkoRouter.post("/gifts/claim", async (req, res) => {
+  let client;
+  try {
+    await ensureGifts();
+    const user = await currentUser(req);
+    if (!user) return res.status(401).json({ error: "Session expiree." });
+    const key = giftKey(req.body?.code);
+    if (!GIFT_RE.test(key)) {
+      if (limited(req)) return res.status(429).json({ error: "Trop d'essais. Reessaie plus tard." });
+      return res.status(400).json({ error: "Code invalide." });
+    }
+    client = await pool.connect();
+    await client.query("begin");
+    const gift = (await client.query("select * from tikko_gifts where code_key = $1 for update", [key])).rows[0];
+    let fail = null;
+    if (!gift || !gift.active) fail = [404, "Code invalide ou expire."];
+    else if (gift.used_count >= gift.max_uses) fail = [410, "Ce cadeau est epuise : toutes les places ont ete prises."];
+    else {
+      const ins = await client.query(
+        "insert into tikko_gift_claims (gift_id, user_id) values ($1, $2) on conflict do nothing returning gift_id",
+        [gift.id, user.id]
+      );
+      if (!ins.rowCount) fail = [409, "Tu as deja recupere ce cadeau."];
+    }
+    if (fail) {
+      await client.query("rollback");
+      if (fail[0] === 404 && limited(req)) return res.status(429).json({ error: "Trop d'essais. Reessaie plus tard." });
+      return res.status(fail[0]).json({ error: fail[1] });
+    }
+    await client.query("update tikko_gifts set used_count = used_count + 1 where id = $1", [gift.id]);
+    const { rows } = await client.query("update tikko_users set balance = balance + $1 where id = $2 returning *", [gift.amount, user.id]);
+    await client.query(
+      `insert into tikko_earnings (user_id, kind, amount, balance_type, description)
+       values ($1, 'gift', $2, 'real', $3)`,
+      [user.id, gift.amount, `Cadeau — code ${gift.code}`]
+    );
+    await client.query("commit");
+    res.json({ ok: true, amount: gift.amount, user: publicUser(rows[0]) });
+  } catch (error) {
+    if (client) await client.query("rollback").catch(() => {});
+    console.error("tikko gift claim:", error.message);
+    res.status(500).json({ error: "Erreur serveur." });
+  } finally {
+    if (client) client.release();
+  }
+});
+
+tikkoRouter.post("/admin/gifts", async (req, res) => {
+  if (!adminGuard(req, res)) return;
+  try {
+    await ensureGifts();
+    const { rows } = await pool.query(
+      "select id, code, amount, max_uses, used_count, active, created_at from tikko_gifts order by id desc limit 200"
+    );
+    res.json({ gifts: rows });
+  } catch (error) {
+    console.error("tikko admin gifts:", error.message);
+    res.status(500).json({ error: "Erreur serveur." });
+  }
+});
+
+tikkoRouter.post("/admin/gifts/save", async (req, res) => {
+  if (!adminGuard(req, res)) return;
+  try {
+    await ensureGifts();
+    const amount = Number.parseInt(req.body?.amount, 10);
+    const maxUses = Number.parseInt(req.body?.maxUses, 10);
+    if (!(amount > 0) || amount > 100000000) return res.status(400).json({ error: "Montant invalide." });
+    if (!(maxUses > 0) || maxUses > 1000000) return res.status(400).json({ error: "Nombre de personnes invalide." });
+    let code = giftKey(req.body?.code);
+    if (!code) code = crypto.randomBytes(6).toString("base64url").replace(/[^A-Za-z0-9]/g, "").slice(0, 8).toUpperCase();
+    if (!GIFT_RE.test(code)) return res.status(400).json({ error: "Code : 3 a 32 caracteres (lettres, chiffres, - ou _)." });
+    try {
+      await pool.query("insert into tikko_gifts (code, code_key, amount, max_uses) values ($1, $1, $2, $3)", [code, amount, maxUses]);
+    } catch (error) {
+      if (error.code === "23505") return res.status(409).json({ error: "Ce code existe deja." });
+      throw error;
+    }
+    const { rows } = await pool.query(
+      "select id, code, amount, max_uses, used_count, active, created_at from tikko_gifts order by id desc limit 200"
+    );
+    res.json({ gifts: rows });
+  } catch (error) {
+    console.error("tikko admin gift save:", error.message);
+    res.status(500).json({ error: "Erreur serveur." });
+  }
+});
+
+tikkoRouter.post("/admin/gifts/toggle", async (req, res) => {
+  if (!adminGuard(req, res)) return;
+  try {
+    await ensureGifts();
+    await pool.query("update tikko_gifts set active = not active where id = $1", [Number.parseInt(req.body?.id, 10) || 0]);
+    const { rows } = await pool.query(
+      "select id, code, amount, max_uses, used_count, active, created_at from tikko_gifts order by id desc limit 200"
+    );
+    res.json({ gifts: rows });
+  } catch (error) {
+    console.error("tikko admin gift toggle:", error.message);
+    res.status(500).json({ error: "Erreur serveur." });
+  }
+});
+
+tikkoRouter.post("/admin/gifts/delete", async (req, res) => {
+  if (!adminGuard(req, res)) return;
+  try {
+    await ensureGifts();
+    const id = Number.parseInt(req.body?.id, 10) || 0;
+    await pool.query("delete from tikko_gift_claims where gift_id = $1", [id]);
+    await pool.query("delete from tikko_gifts where id = $1", [id]);
+    const { rows } = await pool.query(
+      "select id, code, amount, max_uses, used_count, active, created_at from tikko_gifts order by id desc limit 200"
+    );
+    res.json({ gifts: rows });
+  } catch (error) {
+    console.error("tikko admin gift delete:", error.message);
+    res.status(500).json({ error: "Erreur serveur." });
+  }
+});
+
+// ---------- Lien Telegram des cadeaux : TIKKO-GIFTS-TG-V1 ----------
+async function readGiftTelegram() {
+  const { rows } = await pool.query("select value from tikko_settings where key = 'gift_telegram_link'");
+  return rows[0]?.value || "";
+}
+
+tikkoRouter.get("/gifts/info", async (_req, res) => {
+  try {
+    await ensureDeposits();
+    res.json({ telegram: await readGiftTelegram() });
+  } catch (error) {
+    console.error("tikko gifts info:", error.message);
+    res.status(500).json({ error: "Erreur serveur." });
+  }
+});
+
+tikkoRouter.post("/admin/gifts/telegram", async (req, res) => {
+  if (!adminGuard(req, res)) return;
+  try {
+    await ensureDeposits();
+    if (typeof req.body?.link === "string") {
+      let link = req.body.link.trim();
+      if (link && !/^https?:\/\//i.test(link)) link = "https://" + link;
+      if (link && !/^https:\/\/(t\.me|telegram\.me|telegram\.dog)\/\S+$/i.test(link)) {
+        return res.status(400).json({ error: "Lien Telegram invalide (ex. : https://t.me/nom_du_groupe)." });
+      }
+      await pool.query(
+        "insert into tikko_settings (key, value) values ('gift_telegram_link', $1) on conflict (key) do update set value = excluded.value",
+        [link.slice(0, 200)]
+      );
+    }
+    res.json({ telegram: await readGiftTelegram() });
+  } catch (error) {
+    console.error("tikko gift telegram:", error.message);
+    res.status(500).json({ error: "Erreur serveur." });
+  }
+});
+
+// ---------- Parrainage 3 niveaux : TIKKO-REF3-V1 ----------
+let refLevelsReady = null;
+function ensureRefLevels() {
+  if (!refLevelsReady) {
+    refLevelsReady = ensureDeposits()
+      .then(() =>
+        pool.query(
+          `alter table tikko_referral_commissions add column if not exists level integer not null default 1;
+           do $$
+           declare c text;
+           begin
+             for c in
+               select con.conname from pg_constraint con
+                where con.conrelid = 'tikko_referral_commissions'::regclass
+                  and con.contype = 'u' and array_length(con.conkey, 1) = 1
+             loop
+               execute format('alter table tikko_referral_commissions drop constraint %I', c);
+             end loop;
+           end $$;
+           create unique index if not exists tikko_ref_comm_deposit_level
+             on tikko_referral_commissions (deposit_id, level)`
+        )
+      )
+      .catch((error) => {
+        refLevelsReady = null;
+        throw error;
+      });
+  }
+  return refLevelsReady;
+}
+
+// Verse les commissions des 3 niveaux au premier depot valide d'un utilisateur (dans la transaction du depot).
+async function payReferralChain(client, deposit) {
+  await ensureRefLevels();
+  // Verrou sur l'utilisateur : deux validations simultanees ne peuvent pas payer deux fois.
+  await client.query("select id from tikko_users where id = $1 for update", [deposit.user_id]);
+  const approved = await client.query(
+    "select count(*)::int as n from tikko_deposits where user_id = $1 and status = 'approved'",
+    [deposit.user_id]
+  );
+  if (approved.rows[0].n !== 1) return;
+  const s = await readSettings();
+  const rates = [s.referral_rate, s.referral_rate_2, s.referral_rate_3].map((v) => Number(v) || 0);
+  let current = deposit.user_id;
+  const seen = new Set([current]);
+  for (let level = 1; level <= 3; level += 1) {
+    const r = await client.query("select referred_by from tikko_users where id = $1", [current]);
+    const parent = r.rows[0]?.referred_by;
+    if (!parent || seen.has(parent)) break;
+    seen.add(parent);
+    const rate = rates[level - 1];
+    const commission = Math.floor((Number(deposit.amount) * rate) / 100);
+    if (commission > 0) {
+      const ins = await client.query(
+        `insert into tikko_referral_commissions (deposit_id, referrer_id, referred_user_id, amount, level)
+         values ($1,$2,$3,$4,$5) on conflict (deposit_id, level) do nothing returning id`,
+        [deposit.id, parent, deposit.user_id, commission, level]
+      );
+      if (ins.rows[0]) {
+        await client.query("update tikko_users set balance = balance + $1 where id = $2", [commission, parent]);
+        await client.query(
+          `insert into tikko_earnings (user_id, kind, amount, balance_type, description)
+           values ($1, 'referral', $2, 'real', $3)`,
+          [parent, commission, `Commission de parrainage niveau ${level} (${rate}% du premier depot)`]
+        );
+      }
+    }
+    current = parent;
+  }
+}
+
+// Resume des 3 niveaux pour la page Equipe
+async function referralLevels(userId) {
+  await ensureRefLevels();
+  const s = await readSettings();
+  const rates = [s.referral_rate, s.referral_rate_2, s.referral_rate_3].map((v) => Number(v) || 0);
+  const counts = await pool.query(
+    `with recursive tree as (
+       select id, 1 as level from tikko_users where referred_by = $1
+       union all
+       select u.id, t.level + 1 from tikko_users u join tree t on u.referred_by = t.id where t.level < 3
+     ) select level, count(*)::int as n from tree group by level`,
+    [userId]
+  );
+  const rewards = await pool.query(
+    "select level, coalesce(sum(amount), 0)::int as total from tikko_referral_commissions where referrer_id = $1 group by level",
+    [userId]
+  );
+  return [1, 2, 3].map((level) => ({
+    level,
+    rate: rates[level - 1],
+    count: counts.rows.find((r) => Number(r.level) === level)?.n || 0,
+    reward: rewards.rows.find((r) => Number(r.level) === level)?.total || 0,
+  }));
+}
+
+ensureRefLevels().catch(() => {});
+
+// ---------- Detail complet d'un utilisateur (admin) ---------- // TIKKO-ADMIN-DETAIL-V1
+tikkoRouter.post("/admin/users/detail", async (req, res) => {
+  try {
+    if (!adminGuard(req, res)) return;
+    const id = Number.parseInt(req.body?.id, 10);
+    if (!Number.isInteger(id)) return res.status(400).json({ error: "Utilisateur invalide." });
+    await ensureDeposits();
+    await ensureOrders();
+    await ensureWithdrawals();
+    const u = await pool.query(
+      `select u.id, u.name, u.contact, u.balance, u.bonus_balance, u.ref_code, u.created_at, p.name as parent_name
+         from tikko_users u left join tikko_users p on p.id = u.referred_by where u.id = $1`,
+      [id]
+    );
+    if (!u.rows[0]) return res.status(404).json({ error: "Utilisateur introuvable." });
+    const [deposits, withdrawals, orders, earnings, referrals, sums] = await Promise.all([
+      pool.query("select id, method, amount, fee, total, status, created_at, processed_at from tikko_deposits where user_id = $1 order by id desc limit 100", [id]),
+      pool.query("select id, method, amount, phone, status, created_at, processed_at from tikko_withdrawals where user_id = $1 order by id desc limit 100", [id]),
+      pool.query("select id, name, price, reward_days, reward_daily_points, paid_days, created_at from tikko_orders where user_id = $1 order by id desc limit 100", [id]),
+      pool.query("select id, kind, amount, balance_type, description, created_at from tikko_earnings where user_id = $1 order by created_at desc, id desc limit 150", [id]),
+      pool.query("select id, name, contact, created_at from tikko_users where referred_by = $1 order by id desc limit 100", [id]),
+      pool.query(
+        `select
+           (select coalesce(sum(amount),0)::int from tikko_deposits where user_id = $1 and status = 'approved') as dep_ok,
+           (select count(*)::int from tikko_deposits where user_id = $1 and status = 'approved') as dep_ok_n,
+           (select coalesce(sum(amount),0)::int from tikko_deposits where user_id = $1 and status = 'pending') as dep_pending,
+           (select coalesce(sum(amount),0)::int from tikko_withdrawals where user_id = $1 and status = 'approved') as wd_ok,
+           (select coalesce(sum(amount),0)::int from tikko_withdrawals where user_id = $1 and status = 'pending') as wd_pending,
+           (select coalesce(sum(price),0)::int from tikko_orders where user_id = $1) as spent,
+           (select count(*)::int from tikko_orders where user_id = $1) as orders_n,
+           (select coalesce(sum(amount),0)::int from tikko_earnings where user_id = $1) as earned,
+           (select coalesce(sum(amount),0)::int from tikko_referral_commissions where referrer_id = $1) as commissions,
+           (select count(*)::int from tikko_users where referred_by = $1) as referrals_n`,
+        [id]
+      ),
+    ]);
+    const t = sums.rows[0];
+    res.json({
+      user: u.rows[0],
+      totals: t,
+      canWithdraw: { hasDeposit: t.dep_ok_n > 0, hasProduct: t.orders_n > 0 },
+      deposits: deposits.rows,
+      withdrawals: withdrawals.rows,
+      orders: orders.rows,
+      earnings: earnings.rows,
+      referrals: referrals.rows,
+    });
+  } catch (error) {
+    console.error("tikko admin user detail:", error.message);
+    res.status(500).json({ error: "Erreur serveur." });
+  }
+});
+
+// ---------- Notifications (globales ou ciblees par telephone) ---------- // TIKKO-NOTIF-V1
+let notifReady = null;
+function ensureNotifs() {
+  if (!pool) return Promise.reject(new Error("Base de donnees non configuree."));
+  if (!notifReady) {
+    notifReady = ensureTable()
+      .then(() =>
+        pool.query(
+          `create table if not exists tikko_notifications (
+             id bigserial primary key,
+             user_id integer,
+             title text not null,
+             body text not null,
+             created_at timestamptz not null default now()
+           );
+           create table if not exists tikko_notif_reads (
+             user_id integer primary key,
+             last_seen_id bigint not null default 0
+           );
+           create index if not exists tikko_notifications_user on tikko_notifications (user_id)`
+        )
+      )
+      .catch((error) => {
+        notifReady = null;
+        throw error;
+      });
+  }
+  return notifReady;
+}
+
+tikkoRouter.get("/notifications", async (req, res) => {
+  try {
+    await ensureNotifs();
+    const me = await currentUser(req);
+    if (!me) return res.status(401).json({ error: "Session expiree." });
+    const { rows } = await pool.query(
+      `select id, title, body, created_at, (user_id is not null) as personal
+         from tikko_notifications
+        where (user_id = $1 or (user_id is null and created_at >= $2))
+        order by id desc limit 50`,
+      [me.id, me.created_at]
+    );
+    const seen = await pool.query("select last_seen_id from tikko_notif_reads where user_id = $1", [me.id]);
+    const last = Number(seen.rows[0]?.last_seen_id || 0);
+    res.json({ notifications: rows, unread: rows.filter((n) => Number(n.id) > last).length });
+  } catch (error) {
+    console.error("tikko notifications:", error.message);
+    res.status(500).json({ error: "Erreur serveur." });
+  }
+});
+
+tikkoRouter.post("/notifications/read", async (req, res) => {
+  try {
+    await ensureNotifs();
+    const me = await currentUser(req);
+    if (!me) return res.status(401).json({ error: "Session expiree." });
+    await pool.query(
+      `insert into tikko_notif_reads (user_id, last_seen_id)
+       values ($1, coalesce((select max(id) from tikko_notifications where user_id = $1 or user_id is null), 0))
+       on conflict (user_id) do update set last_seen_id = excluded.last_seen_id`,
+      [me.id]
+    );
+    res.json({ ok: true });
+  } catch (error) {
+    console.error("tikko notifications read:", error.message);
+    res.status(500).json({ error: "Erreur serveur." });
+  }
+});
+
+tikkoRouter.post("/admin/notifications", async (req, res) => {
+  try {
+    if (!adminGuard(req, res)) return;
+    await ensureNotifs();
+    const { rows } = await pool.query(
+      `select n.id, n.title, n.body, n.created_at, n.user_id, u.name as user_name, u.contact as user_contact
+         from tikko_notifications n left join tikko_users u on u.id = n.user_id
+        order by n.id desc limit 100`
+    );
+    res.json({ notifications: rows });
+  } catch (error) {
+    console.error("tikko admin notifications:", error.message);
+    res.status(500).json({ error: "Erreur serveur." });
+  }
+});
+
+tikkoRouter.post("/admin/notifications/send", async (req, res) => {
+  try {
+    if (!adminGuard(req, res)) return;
+    await ensureNotifs();
+    const title = String(req.body?.title || "").trim().slice(0, 80);
+    const body = String(req.body?.body || "").trim().slice(0, 500);
+    if (!title || !body) return res.status(400).json({ error: "Titre et message obligatoires." });
+    let userId = null;
+    const rawPhone = String(req.body?.phone || "").trim();
+    if (rawPhone) {
+      const key = contactKey(rawPhone);
+      const found = key ? await pool.query("select id from tikko_users where contact_key = $1", [key]) : { rows: [] };
+      if (!found.rows[0]) return res.status(404).json({ error: "Aucun utilisateur avec ce numero." });
+      userId = found.rows[0].id;
+    }
+    await pool.query("insert into tikko_notifications (user_id, title, body) values ($1,$2,$3)", [userId, title, body]);
+    res.json({ ok: true });
+  } catch (error) {
+    console.error("tikko admin notif send:", error.message);
+    res.status(500).json({ error: "Erreur serveur." });
+  }
+});
+
+tikkoRouter.post("/admin/notifications/delete", async (req, res) => {
+  try {
+    if (!adminGuard(req, res)) return;
+    await ensureNotifs();
+    const id = Number.parseInt(req.body?.id, 10);
+    if (!Number.isInteger(id)) return res.status(400).json({ error: "Notification invalide." });
+    await pool.query("delete from tikko_notifications where id = $1", [id]);
+    res.json({ ok: true });
+  } catch (error) {
+    console.error("tikko admin notif delete:", error.message);
+    res.status(500).json({ error: "Erreur serveur." });
+  }
+});

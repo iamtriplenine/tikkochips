@@ -238,3 +238,9 @@ export const CalendarIcon = make(
     <path d="M8.5 3.5v4M15.5 3.5v4" />
   </>,
 )
+export const ChatIcon = make(
+  <>
+    <path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4.2A8 8 0 1 1 20 12z" />
+    <path d="M8.5 11h.01M12 11h.01M15.5 11h.01" />
+  </>,
+)

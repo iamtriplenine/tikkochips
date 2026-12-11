@@ -1,0 +1,51 @@
+// Fenêtre d'assistance côté utilisateur — TIKKO-SUPPORT-V1
+import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { fetchSupport, sendSupport, getToken } from '../api'
+import { CloseIcon } from './icons'
+import { SupportMessages } from './AdminSupport'
+
+export default function SupportChat({ onClose }) {
+  const [messages, setMessages] = useState([])
+  const [text, setText] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    let alive = true
+    const load = () => fetchSupport(getToken()).then((r) => alive && setMessages(r.messages || [])).catch(() => {})
+    load()
+    const t = setInterval(load, 8000)
+    return () => { alive = false; clearInterval(t) }
+  }, [])
+
+  const send = async (e) => {
+    e.preventDefault()
+    if (!text.trim()) return
+    setBusy(true); setError('')
+    try {
+      const r = await sendSupport(getToken(), text)
+      setMessages(r.messages || [])
+      setText('')
+    } catch (err) { setError(err.message) }
+    setBusy(false)
+  }
+
+  return createPortal(
+    <div className="sheet-backdrop" onClick={onClose}>
+      <form className="sheet glass sp-sheet" onClick={(e) => e.stopPropagation()} onSubmit={send}>
+        <div className="sp-head">
+          <h2 className="section-title">Assistance</h2>
+          <button type="button" className="sp-x" onClick={onClose} aria-label="Fermer"><CloseIcon width={16} height={16} /></button>
+        </div>
+        <SupportMessages messages={messages} mine="user" empty="Écris ton message, l'équipe te répondra ici." />
+        {error && <p className="admin-error">{error}</p>}
+        <div className="sp-send">
+          <textarea className="field" rows={2} maxLength={1000} value={text} onChange={(e) => setText(e.target.value)} placeholder="Ton message…" />
+          <button className="btn-primary" disabled={busy || !text.trim()}>{busy ? '…' : 'Envoyer'}</button>
+        </div>
+      </form>
+    </div>,
+    document.body,
+  )
+}
