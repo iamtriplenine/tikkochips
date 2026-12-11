@@ -110,6 +110,26 @@ export default function Home({ me }) {
                     {fmt.format(p.price)}
                     {CURRENCY}
                   </span>
+                  <dl className="product-details">
+                    {p.flavor && (
+                      <div>
+                        <dt>Saveur :</dt> <dd>{p.flavor}</dd>
+                      </div>
+                    )}
+                    {p.expiry && (
+                      <div>
+                        <dt>Péremption :</dt> <dd>{p.expiry.split('-').reverse().join('/')}</dd>
+                      </div>
+                    )}
+                    {p.origin && (
+                      <div>
+                        <dt>Origine :</dt> <dd>{p.origin}</dd>
+                      </div>
+                    )}
+                    <div>
+                      <dt>Limite :</dt> <dd>{p.max_per_user ?? 1} par personne</dd>
+                    </div>
+                  </dl>
                 </div>
               </article>
             ))}

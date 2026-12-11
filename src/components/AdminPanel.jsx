@@ -72,6 +72,10 @@ export default function AdminPanel({ code, products, onChange, onClose }) {
   const [name, setName] = useState('')
   const [price, setPrice] = useState('')
   const [image, setImage] = useState('')
+  const [flavor, setFlavor] = useState('')
+  const [expiry, setExpiry] = useState('')
+  const [origin, setOrigin] = useState('')
+  const [maxPerUser, setMaxPerUser] = useState('1')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
@@ -91,11 +95,15 @@ export default function AdminPanel({ code, products, onChange, onClose }) {
     setBusy(true)
     setError('')
     try {
-      const { product } = await adminAddProduct(code, { name, price, image })
+      const { product } = await adminAddProduct(code, { name, price, image, flavor, expiry, origin, maxPerUser })
       onChange([product, ...products])
       setName('')
       setPrice('')
       setImage('')
+      setFlavor('')
+      setExpiry('')
+      setOrigin('')
+      setMaxPerUser('1')
     } catch (err) {
       setError(err.message)
     } finally {
@@ -136,8 +144,23 @@ export default function AdminPanel({ code, products, onChange, onClose }) {
             value={price}
             onChange={(e) => setPrice(e.target.value.replace(/\D/g, ''))}
           />
+          <input className="field" placeholder="Saveur" value={flavor} onChange={(e) => setFlavor(e.target.value)} />
+          <label className="admin-label">
+            <span className="muted small">Date de péremption</span>
+            <input className="field" type="date" value={expiry} onChange={(e) => setExpiry(e.target.value)} />
+          </label>
+          <input className="field" placeholder="Pays d’origine" value={origin} onChange={(e) => setOrigin(e.target.value)} />
+          <label className="admin-label">
+            <span className="muted small">Limite d’achat par personne</span>
+            <input
+              className="field"
+              inputMode="numeric"
+              value={maxPerUser}
+              onChange={(e) => setMaxPerUser(e.target.value.replace(/\D/g, ''))}
+            />
+          </label>
           {error && <p className="admin-error">{error}</p>}
-          <button className="btn-primary" disabled={busy || !name || !price || !image}>
+          <button className="btn-primary" disabled={busy || !name || !price || !image || !flavor || !expiry || !origin}>
             <PlusIcon width={18} height={18} /> {busy ? 'Ajout…' : 'Ajouter le produit'}
           </button>
         </form>

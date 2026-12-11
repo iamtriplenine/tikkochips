@@ -795,3 +795,29 @@ p {
 /* Blocage du zoom (double-tap + zoom auto des champs sur iPhone) */
 html { touch-action: manipulation; }
 input, textarea, select { font-size: 16px; }
+
+/* ---------- Détails produit ---------- */
+.product-details {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin: 6px 0 0;
+  font-size: 0.78rem;
+}
+.product-details div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.product-details dt {
+  color: var(--muted);
+}
+.product-details dd {
+  margin: 0;
+  font-weight: 600;
+}
+.admin-label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
