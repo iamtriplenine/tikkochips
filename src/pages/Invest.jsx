@@ -70,10 +70,10 @@ export default function Invest({ token }) {
                   const minutes = Math.floor((nextPayoutMs % 3600000) / 60000)
                   return (
                     <div className="reward-progress">
-                      <div className="reward-progress-head"><strong>Progression du bonus</strong><span>{paidDays}/{totalDays} jours payés</span></div>
-                      <div className="reward-track" role="progressbar" aria-label="Progression du bonus quotidien" aria-valuenow={Math.round(progress)} aria-valuemin="0" aria-valuemax="100"><span style={{ width: `${progress}%` }} /></div>
-                      <div className="reward-progress-foot"><span>{fmt.format(earned)} / {fmt.format(total)} points reçus</span><span>{remainingDays === 0 ? 'Bonus terminé' : `${remainingDays} jour(s) à recevoir`}</span></div>
-                      <div className="reward-progress-rate">+{fmt.format(dailyPoints)} points toutes les 24 h</div>
+                      <div className="reward-progress-head"><strong>Progression des revenus</strong><span>{paidDays}/{totalDays} jours payés</span></div>
+                      <div className="reward-track" role="progressbar" aria-label="Progression des revenus quotidien" aria-valuenow={Math.round(progress)} aria-valuemin="0" aria-valuemax="100"><span style={{ width: `${progress}%` }} /></div>
+                      <div className="reward-progress-foot"><span>{fmt.format(earned)} / {fmt.format(total)} FCFA reçus</span><span>{remainingDays === 0 ? 'Bonus terminé' : `${remainingDays} jour(s) à recevoir`}</span></div>
+                      <div className="reward-progress-rate">+{fmt.format(dailyPoints)} FCFA toutes les 24 h</div>
                       {remainingDays > 0 && <div className="reward-progress-rate">Prochain versement dans {hours} h {minutes.toString().padStart(2, '0')} min</div>}
                     </div>
                   )

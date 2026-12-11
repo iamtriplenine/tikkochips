@@ -237,8 +237,8 @@ function ProductsTab({ code, products, onChange }) {
           onChange={(e) => setPrice(e.target.value.replace(/\D/g, ''))}
         />
         <label className="admin-label">
-          <span className="muted small">Revenu quotidien (points bonus)</span>
-          <input className="field" inputMode="numeric" placeholder="Ex. : 1 point par jour" value={rewardDailyPoints} onChange={(e) => setRewardDailyPoints(e.target.value.replace(/\D/g, ''))} />
+          <span className="muted small">Revenu quotidien (FCFA)</span>
+          <input className="field" inputMode="numeric" placeholder="Ex. : 500 FCFA par jour" value={rewardDailyPoints} onChange={(e) => setRewardDailyPoints(e.target.value.replace(/\D/g, ''))} />
         </label>
         <label className="admin-label">
           <span className="muted small">Durée du bonus (nombre de jours, 0 = désactivé)</span>
@@ -266,7 +266,7 @@ function ProductsTab({ code, products, onChange }) {
             <img src={p.image} alt="" />
             <span className="row-text">
               <strong>{p.name}</strong>
-              <span className="muted small">{money(p.price)}{p.reward_days > 0 ? ` · ${p.reward_daily_points} pts/j pendant ${p.reward_days} j` : ' · Sans bonus quotidien'}</span>
+              <span className="muted small">{money(p.price)}{p.reward_days > 0 ? ` · ${p.reward_daily_points} FCFA/j pendant ${p.reward_days} j` : ' · Sans bonus quotidien'}</span>
             </span>
             <button type="button" className="icon-btn" aria-label="Supprimer" onClick={() => remove(p.id)}>
               <TrashIcon width={18} height={18} />
@@ -510,6 +510,7 @@ function WithdrawalsTab({ code }) {
 function SettingsTab({ code }) {
   const [wave, setWave] = useState('')
   const [btc, setBtc] = useState('')
+  const [referralRate, setReferralRate] = useState('30')
   const [msg, setMsg] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -519,6 +520,7 @@ function SettingsTab({ code }) {
       .then(({ settings }) => {
         setWave(settings.wave_number)
         setBtc(settings.btc_address)
+        setReferralRate(String(settings.referral_rate ?? '30'))
       })
       .catch((e) => setError(e.message))
   }, [code])
@@ -529,8 +531,8 @@ function SettingsTab({ code }) {
     setMsg('')
     setError('')
     try {
-      await adminSettings(code, { wave_number: wave, btc_address: btc })
-      setMsg('Moyens de paiement enregistrés.')
+      await adminSettings(code, { wave_number: wave, btc_address: btc, referral_rate: referralRate })
+      setMsg('Paramètres enregistrés.')
     } catch (err) {
       setError(err.message)
     } finally {
@@ -547,6 +549,11 @@ function SettingsTab({ code }) {
       <label className="admin-label">
         <span className="muted small">Adresse Bitcoin</span>
         <input className="field" value={btc} onChange={(e) => setBtc(e.target.value)} />
+      </label>
+      <label className="admin-label">
+        <span className="muted small">Commission sur le premier dépôt du filleul (%)</span>
+        <input className="field" type="number" min="0" max="100" step="0.01" inputMode="decimal" value={referralRate} onChange={(e) => setReferralRate(e.target.value)} />
+        <span className="muted small">Taux modifiable de 0 à 100 %. Il s'applique aux prochains premiers dépôts validés.</span>
       </label>
       {error && <p className="admin-error">{error}</p>}
       {msg && <p className="muted small">{msg}</p>}

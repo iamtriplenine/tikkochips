@@ -180,13 +180,13 @@ export default function Home({ me, onUpdate }) {
                     {Number(p.reward_days) > 0 && Number(p.reward_daily_points) > 0 && (
                       <>
                         <div className="product-reward-line">
-                          <dt>Revenu quotidien :</dt> <dd>{fmt.format(Number(p.reward_daily_points))} points / jour</dd>
+                          <dt>Revenu quotidien :</dt> <dd>{fmt.format(Number(p.reward_daily_points))} FCFA / jour</dd>
                         </div>
                         <div className="product-reward-line">
                           <dt>Durée :</dt> <dd>{fmt.format(Number(p.reward_days))} jours</dd>
                         </div>
                         <div className="product-reward-total">
-                          <dt>Gain total potentiel :</dt> <dd>{fmt.format(Number(p.reward_days) * Number(p.reward_daily_points))} points</dd>
+                          <dt>Gain total potentiel :</dt> <dd>{fmt.format(Number(p.reward_days) * Number(p.reward_daily_points))} FCFA</dd>
                         </div>
                       </>
                     )}
