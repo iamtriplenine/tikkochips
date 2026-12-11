@@ -168,7 +168,7 @@ export default function Home({ me, onUpdate }) {
         ) : (
           <div className="product-grid">
             {[...products].sort((x, y) => Number(x.price) - Number(y.price)).map((p) => (
-              <article className="product-card" key={p.id}>
+              <article className={`product-card${p.available === false ? ' is-unavailable' : ''}`} key={p.id}>
                 <img src={p.image} alt={p.name} loading="lazy" />
                 <div className="product-info">
                   <strong>{p.name}</strong>
@@ -194,7 +194,11 @@ export default function Home({ me, onUpdate }) {
                       <dt>Limite :</dt> <dd>{p.max_per_user ?? 1} par personne</dd>
                     </div>
                   </dl>
-                  {(owned[p.id] || 0) >= (p.max_per_user ?? 1) ? (
+                  {p.available === false ? (
+                    <button type="button" className="buy-btn is-done" disabled>
+                      Indisponible
+                    </button>
+                  ) : (owned[p.id] || 0) >= (p.max_per_user ?? 1) ? (
                     <button type="button" className="buy-btn is-done" disabled>
                       Épuisé
                     </button>

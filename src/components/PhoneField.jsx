@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 // Pays proposés : indicatif pré-écrit, l'utilisateur ne tape que son numéro.
 export const COUNTRIES = [
@@ -61,9 +61,18 @@ export function buildPhone(code, typed) {
 
 export default function PhoneField({ country, onCountry, phone, onPhone }) {
   const [open, setOpen] = useState(false)
+  const box = useRef(null)
   const c = countryOf(country)
+  useEffect(() => {
+    if (!open) return undefined
+    const away = (e) => {
+      if (box.current && !box.current.contains(e.target)) setOpen(false)
+    }
+    document.addEventListener('pointerdown', away)
+    return () => document.removeEventListener('pointerdown', away)
+  }, [open])
   return (
-    <div className="phone-field">
+    <div className="phone-field" ref={box}>
       <button
         type="button"
         className="phone-country"

@@ -4,6 +4,7 @@ import {
   adminCheck,
   adminAddProduct,
   adminDeleteProduct,
+  adminToggleProduct,
   adminStats,
   adminUsers,
   adminUserDetail,
@@ -191,6 +192,8 @@ function ProductsTab({ code, products, onChange }) {
   const [maxPerUser, setMaxPerUser] = useState('1')
   const [rewardDays, setRewardDays] = useState('0')
   const [rewardDailyPoints, setRewardDailyPoints] = useState('0')
+  const [available, setAvailable] = useState(true)
+  const [confirmDel, setConfirmDel] = useState(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
@@ -210,7 +213,7 @@ function ProductsTab({ code, products, onChange }) {
     setBusy(true)
     setError('')
     try {
-      const { product } = await adminAddProduct(code, { name, price, image, maxPerUser, rewardDays, rewardDailyPoints })
+      const { product } = await adminAddProduct(code, { name, price, image, maxPerUser, rewardDays, rewardDailyPoints, available })
       onChange([product, ...products])
       setName('')
       setPrice('')
@@ -218,6 +221,7 @@ function ProductsTab({ code, products, onChange }) {
       setMaxPerUser('1')
       setRewardDays('0')
       setRewardDailyPoints('0')
+      setAvailable(true)
     } catch (err) {
       setError(err.message)
     } finally {
@@ -229,6 +233,16 @@ function ProductsTab({ code, products, onChange }) {
     try {
       await adminDeleteProduct(code, id)
       onChange(products.filter((p) => p.id !== id))
+    } catch (err) {
+      setError(err.message)
+    }
+  }
+
+  const toggle = async (p) => {
+    const next = p.available === false
+    try {
+      await adminToggleProduct(code, p.id, next)
+      onChange(products.map((x) => (x.id === p.id ? { ...x, available: next } : x)))
     } catch (err) {
       setError(err.message)
     }
@@ -267,6 +281,10 @@ function ProductsTab({ code, products, onChange }) {
             onChange={(e) => setMaxPerUser(e.target.value.replace(/\D/g, ''))}
           />
         </label>
+        <label className="admin-switch">
+          <input type="checkbox" checked={available} onChange={(e) => setAvailable(e.target.checked)} />
+          <span>{available ? 'Disponible à la vente' : 'Indisponible pour l’instant (grisé)'}</span>
+        </label>
         {error && <p className="admin-error">{error}</p>}
         <button className="btn-primary" disabled={busy || !name || !price || !image || ((Number(rewardDays) === 0) !== (Number(rewardDailyPoints) === 0))}>
           <PlusIcon width={18} height={18} /> {busy ? 'Ajout…' : 'Ajouter le produit'}
@@ -276,18 +294,52 @@ function ProductsTab({ code, products, onChange }) {
       <h3 className="admin-sub">Produits en ligne ({products.length})</h3>
       <div className="admin-list">
         {products.map((p) => (
-          <div className="admin-item" key={p.id}>
+          <div className={`admin-item${p.available === false ? ' is-off' : ''}`} key={p.id}>
             <img src={p.image} alt="" />
             <span className="row-text">
               <strong>{p.name}</strong>
               <span className="muted small">{money(p.price)}{p.reward_days > 0 ? ` · ${p.reward_daily_points} FCFA/j pendant ${p.reward_days} j` : ' · Sans bonus quotidien'}</span>
             </span>
-            <button type="button" className="icon-btn" aria-label="Supprimer" onClick={() => remove(p.id)}>
+            <button
+              type="button"
+              className={`avail-btn${p.available === false ? '' : ' is-on'}`}
+              aria-label={p.available === false ? 'Rendre disponible' : 'Rendre indisponible'}
+              onClick={() => toggle(p)}
+            >
+              {p.available === false ? 'Indispo' : 'Dispo'}
+            </button>
+            <button type="button" className="icon-btn" aria-label="Supprimer" onClick={() => setConfirmDel(p)}>
               <TrashIcon width={18} height={18} />
             </button>
           </div>
         ))}
       </div>
+      {confirmDel &&
+        createPortal(
+          <div className="confirm-backdrop" onClick={() => setConfirmDel(null)}>
+            <div className="confirm-box" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
+              <h3>Supprimer ce produit ?</h3>
+              <p className="muted small">« {confirmDel.name} » sera supprimé définitivement.</p>
+              <div className="confirm-actions">
+                <button type="button" className="btn-ghost" onClick={() => setConfirmDel(null)}>
+                  Annuler
+                </button>
+                <button
+                  type="button"
+                  className="btn-danger"
+                  onClick={() => {
+                    const id = confirmDel.id
+                    setConfirmDel(null)
+                    remove(id)
+                  }}
+                >
+                  Supprimer
+                </button>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
     </>
   )
 }

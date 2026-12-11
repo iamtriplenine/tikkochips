@@ -102,10 +102,10 @@ export default function Signup({ onEnter }) {
             />
           </label>
         )}
-        <label>
+        <div className="phone-label">
           <span>Numéro de téléphone</span>
           <PhoneField country={country} onCountry={setCountry} phone={phone} onPhone={setPhone} />
-        </label>
+        </div>
         <label>
           <span>Mot de passe</span>
           <input
