@@ -23,13 +23,17 @@ export default function Withdraw({ me, onUpdate, onClose }) {
   const token = getToken()
   const [history, setHistory] = useState([])
   const [minWithdrawal, setMinWithdrawal] = useState(1500)
+  const [hasProduct, setHasProduct] = useState(false)
   const [amount, setAmount] = useState('')
   const [done, setDone] = useState(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
   useEffect(() => {
-    fetchWithdrawalInfo().then((r) => setMinWithdrawal(Number(r.min) || 1500)).catch(() => {})
+    fetchWithdrawalInfo(token).then((r) => {
+      setMinWithdrawal(Number(r.min) || 1500)
+      setHasProduct(Boolean(r.hasProduct))
+    }).catch(() => {})
     fetchMyWithdrawals(token)
       .then((r) => setHistory(r.withdrawals || []))
       .catch(() => {})
@@ -45,6 +49,7 @@ export default function Withdraw({ me, onUpdate, onClose }) {
 
   const send = async () => {
     setError('')
+    if (!hasProduct) return setError('Tu dois acheter au moins un produit avant de pouvoir effectuer un retrait.')
     if (value < minWithdrawal) return setError(`Le retrait minimum est de ${money(minWithdrawal)}.`)
     if (value > balance) return setError('Solde insuffisant.')
     setBusy(true)
@@ -95,6 +100,12 @@ export default function Withdraw({ me, onUpdate, onClose }) {
               </div>
             </div>
 
+            {!hasProduct && (
+              <p className="admin-error" role="alert">
+                Tu dois acheter au moins un produit avant de pouvoir effectuer un retrait. Le bouton de demande reste désactivé jusqu’à ton premier achat.
+              </p>
+            )}
+
             <h3 className="admin-sub">Moyen de retrait</h3>
             <div className="pay-methods">
               {METHODS.map(({ id, label, Icon, disabled }) => (
@@ -129,7 +140,7 @@ export default function Withdraw({ me, onUpdate, onClose }) {
               onChange={(e) => setAmount(e.target.value.replace(/\D/g, ''))}
             />
             {error && <p className="admin-error">{error}</p>}
-            <button type="button" className="btn-primary" onClick={send} disabled={busy || !value}>
+            <button type="button" className="btn-primary" onClick={send} disabled={busy || !value || !hasProduct}>
               {busy ? 'Envoi…' : 'Lancer le retrait'}
             </button>
 
