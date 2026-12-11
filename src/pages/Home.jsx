@@ -35,9 +35,17 @@ function useCountUp(target, ms = 1000) {
   return value
 }
 
+// Produits gardés en mémoire entre deux passages sur l'accueil
+let productCache = null
+
 export default function Home({ me, onUpdate }) {
   const balance = useCountUp(me?.balance ?? 0)
-  const [products, setProducts] = useState([])
+  const [products, setProductsState] = useState(productCache || [])
+  const [loaded, setLoaded] = useState(!!productCache)
+  const setProducts = (list) => {
+    productCache = typeof list === 'function' ? list(productCache || []) : list
+    setProductsState(productCache)
+  }
   const [askCode, setAskCode] = useState(false)
   const [showRecharge, setShowRecharge] = useState(false)
   const [adminCode, setAdminCode] = useState('')
@@ -92,6 +100,7 @@ export default function Home({ me, onUpdate }) {
     fetchProducts()
       .then((r) => setProducts(r.products || []))
       .catch(() => {})
+      .finally(() => setLoaded(true))
   }, [])
 
   // Appui long (700 ms) sur le nom => demande du code admin
@@ -149,7 +158,9 @@ export default function Home({ me, onUpdate }) {
 
       <section className="list">
         <h2 className="section-title">Produits</h2>
-        {products.length === 0 ? (
+        {!loaded ? (
+          <p className="muted small">Chargement…</p>
+        ) : products.length === 0 ? (
           <p className="muted small">Aucun produit pour le moment.</p>
         ) : (
           <div className="product-grid">
@@ -170,7 +181,7 @@ export default function Home({ me, onUpdate }) {
                     )}
                     {p.expiry && (
                       <div>
-                        <dt>Péremption :</dt> <dd>{p.expiry.split('-').reverse().join('/')}</dd>
+                        <dt>Péremption :</dt> <dd>{p.expiry}</dd>
                       </div>
                     )}
                     {p.origin && (
@@ -184,7 +195,7 @@ export default function Home({ me, onUpdate }) {
                   </dl>
                   {(owned[p.id] || 0) >= (p.max_per_user ?? 1) ? (
                     <button type="button" className="buy-btn is-done" disabled>
-                      Déjà acheté
+                      Épuisé
                     </button>
                   ) : (
                     <button

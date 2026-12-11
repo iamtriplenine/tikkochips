@@ -54,7 +54,7 @@ export default function Invest({ token }) {
                 )}
                 {o.expiry && (
                   <div>
-                    <dt>Péremption :</dt> <dd>{o.expiry.split('-').reverse().join('/')}</dd>
+                    <dt>Péremption :</dt> <dd>{o.expiry}</dd>
                   </div>
                 )}
                 {o.origin && (

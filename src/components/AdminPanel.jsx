@@ -235,10 +235,12 @@ function ProductsTab({ code, products, onChange }) {
           onChange={(e) => setPrice(e.target.value.replace(/\D/g, ''))}
         />
         <input className="field" placeholder="Saveur" value={flavor} onChange={(e) => setFlavor(e.target.value)} />
-        <label className="admin-label">
-          <span className="muted small">Date de péremption</span>
-          <input className="field" type="date" value={expiry} onChange={(e) => setExpiry(e.target.value)} />
-        </label>
+        <input
+          className="field"
+          placeholder="Date de péremption (ex : 12/2027)"
+          value={expiry}
+          onChange={(e) => setExpiry(e.target.value)}
+        />
         <input className="field" placeholder="Pays d’origine" value={origin} onChange={(e) => setOrigin(e.target.value)} />
         <label className="admin-label">
           <span className="muted small">Limite d’achat par personne</span>

@@ -1252,3 +1252,11 @@ input, textarea, select { font-size: 16px; }
   gap: 5px;
   margin-top: 10px;
 }
+
+/* Épuisé : même style blanc que « Confirmer » */
+.buy-btn.is-done,
+.buy-btn.is-done:disabled {
+  background: #fff;
+  color: #a3111c;
+  opacity: 1;
+}
