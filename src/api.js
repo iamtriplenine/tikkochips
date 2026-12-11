@@ -69,6 +69,7 @@ export const adminAddProduct = (code, body) => adminCall('/products', code, body
 export const adminDeleteProduct = (code, id) => adminCall('/products/delete', code, { id })
 
 export const fetchTeam = (token) => call('/team', null, token)
+export const fetchEarnings = (token) => call('/earnings', null, token)
 export const adminStats = (code) => adminCall('/stats', code)
 export const adminUsers = (code) => adminCall('/users', code)
 

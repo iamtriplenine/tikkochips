@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { changePassword, getToken, uploadAvatar } from '../api'
+import { changePassword, fetchEarnings, getToken, uploadAvatar } from '../api'
 import { compressImage } from '../components/AdminPanel'
 import {
   CalendarIcon,
@@ -40,6 +40,10 @@ export default function Profile({ me, onUpdate, onLogout }) {
   const [confirm, setConfirm] = useState('')
   const [passMsg, setPassMsg] = useState(null)
   const [passBusy, setPassBusy] = useState(false)
+  const [showEarnings, setShowEarnings] = useState(false)
+  const [earnings, setEarnings] = useState([])
+  const [earningsBusy, setEarningsBusy] = useState(false)
+  const [earningsError, setEarningsError] = useState('')
 
   const member = since(me?.createdAt)
 
@@ -79,6 +83,21 @@ export default function Profile({ me, onUpdate, onLogout }) {
     setPassBusy(false)
   }
 
+  const openEarnings = async () => {
+    setShowEarnings((v) => !v)
+    if (showEarnings || earnings.length || earningsBusy) return
+    setEarningsBusy(true)
+    setEarningsError('')
+    try {
+      const result = await fetchEarnings(getToken())
+      setEarnings(result.earnings || [])
+    } catch (err) {
+      setEarningsError(err.message || 'Impossible de charger les gains.')
+    } finally {
+      setEarningsBusy(false)
+    }
+  }
+
   const infos = [
     { Icon: UserIcon, label: 'Nom', value: me?.name ?? '…', locked: true },
     { Icon: PhoneIcon, label: 'Téléphone', value: me?.contact ?? '—', locked: true },
@@ -103,14 +122,40 @@ export default function Profile({ me, onUpdate, onLogout }) {
         <strong className="pf-name">{me?.name ?? '…'}</strong>
         <span className="muted small">{me?.contact ?? ''}</span>
 
-        <div className="pf-balance">
-          <WalletIcon width={18} height={18} />
-          <span className="muted small">Solde</span>
-          <strong>
-            {fmt.format(me?.balance ?? 0)}
-            {CURRENCY}
-          </strong>
+        <div className="pf-account-actions">
+          <div className="pf-balance">
+            <WalletIcon width={18} height={18} />
+            <span className="muted small">Solde</span>
+            <strong>{fmt.format(me?.balance ?? 0)}{CURRENCY}</strong>
+          </div>
+          <button type="button" className="pf-balance pf-history-button" onClick={openEarnings} aria-expanded={showEarnings}>
+            <CalendarIcon width={18} height={18} />
+            <strong>Historique des gains</strong>
+          </button>
         </div>
+        {showEarnings && (
+          <section className="pf-earnings">
+            <div className="pf-earnings-heading">
+              <strong>Historique des gains</strong>
+              <span className="muted small">100 dernières opérations</span>
+            </div>
+            {earningsBusy && <p className="muted small">Chargement…</p>}
+            {earningsError && <p className="form-msg">{earningsError}</p>}
+            {!earningsBusy && !earningsError && earnings.length === 0 && (
+              <p className="muted small">Aucun gain enregistré pour le moment.</p>
+            )}
+            {earnings.map((item) => (
+              <div className="pf-earning-row" key={item.id}>
+                <div className="pf-earning-info">
+                  <strong>{item.kind === 'referral' ? 'Parrainage' : 'Revenu quotidien'}</strong>
+                  <span className="muted small">{item.description} · {new Date(item.created_at).toLocaleString('fr-FR')}</span>
+                  <span className="muted small">{item.balance_type === 'real' ? 'Solde réel' : 'Solde bonus'}</span>
+                </div>
+                <strong className="pf-earning-amount">+{fmt.format(item.amount)} {CURRENCY}</strong>
+              </div>
+            ))}
+          </section>
+        )}
       </section>
 
       {/* Informations : une seule liste continue */}

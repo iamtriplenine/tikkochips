@@ -1479,3 +1479,72 @@ input, textarea, select { font-size: 16px; }
 .product-reward-total dd { color: #ef3945; font-weight: 800; }
 .reward-progress-rate { margin-top: 7px; font-size: .7rem; color: var(--muted); }
 .product-details .reward-progress { display: block; width: 100%; box-sizing: border-box; }
+
+
+/* Profil : solde et accès à l'historique des gains */
+.pf-account-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  flex-wrap: wrap;
+}
+.pf-account-actions .pf-balance {
+  margin-top: 14px;
+  min-height: 44px;
+  justify-content: center;
+}
+.pf-history-button {
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  font: inherit;
+  cursor: pointer;
+}
+.pf-history-button:active {
+  transform: scale(0.98);
+}
+.pf-earnings {
+  width: 100%;
+  margin-top: 14px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.035);
+  text-align: left;
+}
+.pf-earnings-heading,
+.pf-earning-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.pf-earnings-heading {
+  margin-bottom: 10px;
+}
+.pf-earning-row {
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+.pf-earning-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.pf-earning-info .small {
+  overflow-wrap: anywhere;
+}
+.pf-earning-amount {
+  flex-shrink: 0;
+  color: #39d98a;
+  white-space: nowrap;
+}
+@media (max-width: 360px) {
+  .pf-account-actions {
+    flex-direction: column;
+  }
+  .pf-account-actions .pf-balance {
+    margin-top: 8px;
+  }
+}
