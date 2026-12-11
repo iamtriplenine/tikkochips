@@ -1838,3 +1838,28 @@ input, textarea, select { font-size: 16px; }
   100% { box-shadow: 0 0 0 2px var(--bg-1), 0 0 0 2px rgba(255, 60, 80, 0); }
 }
 @media (prefers-reduced-motion: reduce) { .notif-dot { animation: none; } }
+
+/* Sélecteur de pays + numéro */
+.phone-field { position: relative; display: flex; gap: 8px; }
+.phone-field input { flex: 1; min-width: 0; }
+.phone-country {
+  display: flex; align-items: center; gap: 6px; height: 50px; padding: 0 12px;
+  border-radius: 16px; border: 1px solid var(--line); background: rgba(0, 0, 0, 0.28);
+  color: var(--text); font: inherit; font-size: 0.9rem; cursor: pointer; flex-shrink: 0;
+}
+.phone-country:focus-visible { border-color: var(--red); box-shadow: 0 0 0 3px rgba(255, 45, 58, 0.25); outline: none; }
+.phone-caret { font-size: 0.7rem; color: var(--muted); }
+.flag { border-radius: 3px; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.25); flex-shrink: 0; }
+.phone-menu {
+  position: absolute; top: 56px; left: 0; z-index: 20; min-width: 230px; margin: 0; padding: 6px;
+  list-style: none; border-radius: 16px; border: 1px solid var(--line);
+  background: rgba(24, 12, 16, 0.98); box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+}
+.phone-menu button {
+  display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px; border: 0;
+  border-radius: 12px; background: transparent; color: var(--text); font: inherit; font-size: 0.9rem;
+  text-align: left; cursor: pointer;
+}
+.phone-menu button.is-active, .phone-menu button:hover { background: rgba(255, 255, 255, 0.09); }
+.phone-menu-name { flex: 1; }
+.phone-menu-dial { color: var(--muted); }

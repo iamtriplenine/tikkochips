@@ -4,6 +4,7 @@ import SlideToEnter from '../components/SlideToEnter'
 import { ChipIcon } from '../components/icons'
 import { BRAND } from '../config'
 import { login, register } from '../api'
+import PhoneField, { buildPhone } from '../components/PhoneField'
 
 // Compte obligatoire : nom + numéro de téléphone + mot de passe.
 // Bouton "Se connecter" pour ceux qui ont déjà un compte.
@@ -21,8 +22,10 @@ function readRef() {
 export default function Signup({ onEnter }) {
   const [mode, setMode] = useState('register')
   const [name, setName] = useState('')
+  const [country, setCountry] = useState('CI')
   const [phone, setPhone] = useState('')
   const [password, setPassword] = useState('')
+  const [confirm, setConfirm] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [slideKey, setSlideKey] = useState(0)
@@ -37,16 +40,21 @@ export default function Signup({ onEnter }) {
 
   const submit = async () => {
     if (busy) return
-    if ((isRegister && !name.trim()) || !phone.trim() || !password) {
+    if ((isRegister && !name.trim()) || !phone.trim() || !password || (isRegister && !confirm)) {
       fail('Remplis tous les champs.')
       return
     }
+    if (isRegister && password !== confirm) {
+      fail('Les mots de passe ne sont pas identiques.')
+      return
+    }
+    const { contact, local } = buildPhone(country, phone)
     setBusy(true)
     setError('')
     try {
       const r = isRegister
-        ? await register({ name, contact: phone, password, ref: readRef() })
-        : await login({ contact: phone, password })
+        ? await register({ name, contact, local, password, ref: readRef() })
+        : await login({ contact, local, password })
       onEnter(r.token, r.user)
     } catch (e) {
       fail(e.message)
@@ -55,6 +63,7 @@ export default function Signup({ onEnter }) {
 
   const switchMode = () => {
     setMode(isRegister ? 'login' : 'register')
+    setConfirm('')
     setError('')
     setSlideKey((k) => k + 1)
   }
@@ -95,15 +104,7 @@ export default function Signup({ onEnter }) {
         )}
         <label>
           <span>Numéro de téléphone</span>
-          <input
-            type="tel"
-            name="phone"
-            inputMode="tel"
-            autoComplete="tel"
-            placeholder="Ex : 07 07 07 07 07"
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-          />
+          <PhoneField country={country} onCountry={setCountry} phone={phone} onPhone={setPhone} />
         </label>
         <label>
           <span>Mot de passe</span>
@@ -116,6 +117,19 @@ export default function Signup({ onEnter }) {
             onChange={(e) => setPassword(e.target.value)}
           />
         </label>
+        {isRegister && (
+          <label>
+            <span>Confirmer le mot de passe</span>
+            <input
+              type="password"
+              name="confirm-password"
+              autoComplete="new-password"
+              placeholder="Retape le mot de passe"
+              value={confirm}
+              onChange={(e) => setConfirm(e.target.value)}
+            />
+          </label>
+        )}
         <SlideToEnter key={slideKey} onComplete={submit} />
         {error && (
           <p className="hint" role="alert">

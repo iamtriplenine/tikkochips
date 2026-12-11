@@ -167,7 +167,7 @@ export default function Home({ me, onUpdate }) {
           <p className="muted small">Aucun produit pour le moment.</p>
         ) : (
           <div className="product-grid">
-            {products.map((p) => (
+            {[...products].sort((x, y) => Number(x.price) - Number(y.price)).map((p) => (
               <article className="product-card" key={p.id}>
                 <img src={p.image} alt={p.name} loading="lazy" />
                 <div className="product-info">
