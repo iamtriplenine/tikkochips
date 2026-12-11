@@ -2,7 +2,7 @@ import { HomeIcon, InvestIcon, TeamIcon, UserIcon } from './icons'
 
 const TABS = [
   { id: 'home', label: 'Accueil', Icon: HomeIcon },
-  { id: 'invest', label: 'Investir', Icon: InvestIcon, badge: 2 },
+  { id: 'invest', label: 'Investir', Icon: InvestIcon },
   { id: 'team', label: 'Équipe', Icon: TeamIcon },
   { id: 'profile', label: 'Profil', Icon: UserIcon },
 ]

@@ -4,7 +4,7 @@ import AdminPanel, { CodePrompt } from '../components/AdminPanel'
 import Recharge from './Recharge'
 import { BellIcon, RechargeIcon, WithdrawIcon, GiftIcon } from '../components/icons'
 import { USER } from '../data'
-import { fetchProducts } from '../api'
+import { fetchProducts, fetchOrders, buyProduct, getToken } from '../api'
 import { CURRENCY } from '../config'
 
 const fmt = new Intl.NumberFormat('fr-FR')
@@ -35,13 +35,58 @@ function useCountUp(target, ms = 1000) {
   return value
 }
 
-export default function Home({ me }) {
+export default function Home({ me, onUpdate }) {
   const balance = useCountUp(me?.balance ?? 0)
   const [products, setProducts] = useState([])
   const [askCode, setAskCode] = useState(false)
   const [showRecharge, setShowRecharge] = useState(false)
   const [adminCode, setAdminCode] = useState('')
   const pressTimer = useRef(null)
+  const [owned, setOwned] = useState({})
+  const [confirmId, setConfirmId] = useState(null)
+  const [buyingId, setBuyingId] = useState(null)
+  const [notice, setNotice] = useState(null)
+
+  // Nombre d'achats par produit, pour appliquer la limite
+  useEffect(() => {
+    const token = getToken()
+    if (!token) return
+    fetchOrders(token)
+      .then((r) => {
+        const map = {}
+        ;(r.orders || []).forEach((o) => {
+          map[o.product_id] = (map[o.product_id] || 0) + 1
+        })
+        setOwned(map)
+      })
+      .catch(() => {})
+  }, [])
+
+  const flash = (text, ok) => {
+    setNotice({ text, ok })
+    setTimeout(() => setNotice(null), 2800)
+  }
+
+  // 1er appui : « Confirmer » ; 2e appui : achat
+  const buy = async (p) => {
+    if (confirmId !== p.id) {
+      setConfirmId(p.id)
+      setTimeout(() => setConfirmId((id) => (id === p.id ? null : id)), 3000)
+      return
+    }
+    setConfirmId(null)
+    setBuyingId(p.id)
+    try {
+      const { user } = await buyProduct(getToken(), p.id)
+      onUpdate?.(user)
+      setOwned((m) => ({ ...m, [p.id]: (m[p.id] || 0) + 1 }))
+      flash(`${p.name} acheté. Retrouve-le dans Investir.`, true)
+    } catch (err) {
+      flash(err.message, false)
+    } finally {
+      setBuyingId(null)
+    }
+  }
 
   useEffect(() => {
     fetchProducts()
@@ -137,6 +182,21 @@ export default function Home({ me }) {
                       <dt>Limite :</dt> <dd>{p.max_per_user ?? 1} par personne</dd>
                     </div>
                   </dl>
+                  {(owned[p.id] || 0) >= (p.max_per_user ?? 1) ? (
+                    <button type="button" className="buy-btn is-done" disabled>
+                      Déjà acheté
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      className={`buy-btn${confirmId === p.id ? ' is-confirm' : ''}`}
+                      data-track={`Acheter ${p.name}`}
+                      disabled={buyingId === p.id}
+                      onClick={() => buy(p)}
+                    >
+                      {buyingId === p.id ? 'Achat…' : confirmId === p.id ? 'Confirmer' : 'Acheter'}
+                    </button>
+                  )}
                 </div>
               </article>
             ))}
@@ -144,6 +204,7 @@ export default function Home({ me }) {
         )}
       </section>
 
+      {notice && <div className={`toast ${notice.ok ? 'is-ok' : 'is-ko'}`}>{notice.text}</div>}
       {showRecharge && <Recharge onClose={() => setShowRecharge(false)} />}
       {askCode && (
         <CodePrompt
