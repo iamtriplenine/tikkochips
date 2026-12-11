@@ -5,7 +5,6 @@ import { CURRENCY } from '../config'
 
 const fmt = new Intl.NumberFormat('fr-FR')
 const dateFr = new Intl.DateTimeFormat('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' })
-const fmt = new Intl.NumberFormat('fr-FR')
 
 export default function Invest({ token }) {
   const [orders, setOrders] = useState(null)
