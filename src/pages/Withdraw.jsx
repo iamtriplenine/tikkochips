@@ -51,7 +51,7 @@ export default function Withdraw({ me, onUpdate, onClose }) {
 
   const send = async () => {
     setError('')
-    if (!hasDeposit) return setError({'Tu dois effectuer un d\u00e9p\u00f4t valid\u00e9 d\u2019au moins 2\u00a0000 FCFA avant de pouvoir retirer.'})
+    if (!hasDeposit) return setError('Tu dois effectuer un d\u00e9p\u00f4t valid\u00e9 d\u2019au moins 2\u00a0000 FCFA avant de pouvoir retirer.')
     if (!hasProduct) return setError('Tu dois acheter au moins un produit avant de pouvoir effectuer un retrait.')
     if (value < minWithdrawal) return setError(`Le retrait minimum est de ${money(minWithdrawal)}.`)
     if (value > balance) return setError('Solde insuffisant.')
