@@ -24,6 +24,7 @@ export default function Withdraw({ me, onUpdate, onClose }) {
   const [history, setHistory] = useState([])
   const [minWithdrawal, setMinWithdrawal] = useState(1500)
   const [hasProduct, setHasProduct] = useState(false)
+  const [hasDeposit, setHasDeposit] = useState(false) // TIKKO-WD-V1
   const [amount, setAmount] = useState('')
   const [done, setDone] = useState(null)
   const [error, setError] = useState('')
@@ -33,6 +34,7 @@ export default function Withdraw({ me, onUpdate, onClose }) {
     fetchWithdrawalInfo(token).then((r) => {
       setMinWithdrawal(Number(r.min) || 1500)
       setHasProduct(Boolean(r.hasProduct))
+      setHasDeposit(Boolean(r.hasDeposit))
     }).catch(() => {})
     fetchMyWithdrawals(token)
       .then((r) => setHistory(r.withdrawals || []))
@@ -49,6 +51,7 @@ export default function Withdraw({ me, onUpdate, onClose }) {
 
   const send = async () => {
     setError('')
+    if (!hasDeposit) return setError({'Tu dois effectuer un d\u00e9p\u00f4t valid\u00e9 d\u2019au moins 2\u00a0000 FCFA avant de pouvoir retirer.'})
     if (!hasProduct) return setError('Tu dois acheter au moins un produit avant de pouvoir effectuer un retrait.')
     if (value < minWithdrawal) return setError(`Le retrait minimum est de ${money(minWithdrawal)}.`)
     if (value > balance) return setError('Solde insuffisant.')
@@ -100,6 +103,7 @@ export default function Withdraw({ me, onUpdate, onClose }) {
               </div>
             </div>
 
+            {!hasDeposit && <p className="admin-error" role="alert">{'Tu dois effectuer un d\u00e9p\u00f4t valid\u00e9 d\u2019au moins 2\u00a0000 FCFA avant de pouvoir retirer.'}</p>}
             {!hasProduct && (
               <p className="admin-error" role="alert">
                 Tu dois acheter au moins un produit avant de pouvoir effectuer un retrait. Le bouton de demande reste désactivé jusqu’à ton premier achat.
@@ -140,7 +144,7 @@ export default function Withdraw({ me, onUpdate, onClose }) {
               onChange={(e) => setAmount(e.target.value.replace(/\D/g, ''))}
             />
             {error && <p className="admin-error">{error}</p>}
-            <button type="button" className="btn-primary" onClick={send} disabled={busy || !value || !hasProduct}>
+            <button type="button" className="btn-primary" onClick={send} disabled={busy || !value || !hasProduct || !hasDeposit}>
               {busy ? 'Envoi…' : 'Lancer le retrait'}
             </button>
 
