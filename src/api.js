@@ -127,3 +127,10 @@ export const adminDecideWithdrawal = (code, id, action) => adminCall('/withdrawa
 
 // ---------- Photo de profil ----------
 export const uploadAvatar = (token, image) => call('/avatar', { image }, token)
+
+// ---------- Cadeaux : TIKKO-GIFTS-V1 ----------
+export const claimGift = (token, code) => call('/gifts/claim', { code }, token)
+export const adminGifts = (code) => adminCall('/gifts', code)
+export const adminSaveGift = (code, body) => adminCall('/gifts/save', code, body)
+export const adminToggleGift = (code, id) => adminCall('/gifts/toggle', code, { id })
+export const adminDeleteGift = (code, id) => adminCall('/gifts/delete', code, { id })

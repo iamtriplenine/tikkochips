@@ -11,9 +11,14 @@ import {
   adminSettings,
   adminWithdrawals,
   adminDecideWithdrawal,
+  adminGifts,
+  adminSaveGift,
+  adminToggleGift,
+  adminDeleteGift,
 } from '../api'
 import {
   BoxIcon,
+  GiftIcon,
   ChartIcon,
   CheckIcon,
   CloseIcon,
@@ -38,6 +43,7 @@ const TABS = [
   { id: 'users', label: 'Utilisateurs', Icon: TeamIcon },
   { id: 'deposits', label: 'Dépôts', Icon: WalletIcon },
   { id: 'withdrawals', label: 'Retraits', Icon: WithdrawIcon },
+  { id: 'gifts', label: 'Cadeaux', Icon: GiftIcon },
   { id: 'settings', label: 'Paiement', Icon: SettingsIcon },
 ]
 
@@ -571,6 +577,112 @@ function SettingsTab({ code }) {
   )
 }
 
+// ---------- Cadeaux (codes) : TIKKO-GIFTS-V1 ----------
+function randomCode() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+  return Array.from({ length: 8 }, () => chars[Math.floor(Math.random() * chars.length)]).join('')
+}
+
+function GiftsTab({ code }) {
+  const [gifts, setGifts] = useState(null)
+  const [giftCode, setGiftCode] = useState('')
+  const [amount, setAmount] = useState('')
+  const [maxUses, setMaxUses] = useState('')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  useEffect(() => {
+    adminGifts(code)
+      .then((r) => setGifts(r.gifts || []))
+      .catch((e) => setError(e.message))
+  }, [code])
+
+  const run = async (fn) => {
+    setError('')
+    try {
+      const r = await fn()
+      setGifts(r.gifts || [])
+      return true
+    } catch (e) {
+      setError(e.message)
+      return false
+    }
+  }
+
+  const add = async (e) => {
+    e.preventDefault()
+    if (busy) return
+    setBusy(true)
+    const ok = await run(() => adminSaveGift(code, { code: giftCode, amount: Number(amount), maxUses: Number(maxUses) }))
+    if (ok) {
+      setGiftCode('')
+      setAmount('')
+      setMaxUses('')
+    }
+    setBusy(false)
+  }
+
+  return (
+    <>
+      <form className="admin-form" onSubmit={add}>
+        <label className="admin-label">
+          <span className="muted small">Code du cadeau (lettres, chiffres — vide = généré automatiquement)</span>
+          <div className="gift-code-row">
+            <input
+              className="field"
+              placeholder="Ex. : TIKKO2026"
+              autoCapitalize="characters"
+              value={giftCode}
+              onChange={(e) => setGiftCode(e.target.value.replace(/[^A-Za-z0-9_-]/g, '').toUpperCase())}
+            />
+            <button type="button" className="icon-btn" aria-label="Générer un code" onClick={() => setGiftCode(randomCode())}>
+              <GiftIcon width={18} height={18} />
+            </button>
+          </div>
+        </label>
+        <label className="admin-label">
+          <span className="muted small">Montant du cadeau (ajouté au solde réel)</span>
+          <input className="field" inputMode="numeric" placeholder="Ex. : 500" value={amount} onChange={(e) => setAmount(e.target.value.replace(/\D/g, ''))} />
+        </label>
+        <label className="admin-label">
+          <span className="muted small">Nombre de personnes (les premières seulement)</span>
+          <input className="field" inputMode="numeric" placeholder="Ex. : 50" value={maxUses} onChange={(e) => setMaxUses(e.target.value.replace(/\D/g, ''))} />
+        </label>
+        {error && <p className="admin-error">{error}</p>}
+        <button className="btn-primary" disabled={busy || !Number(amount) || !Number(maxUses)}>
+          <PlusIcon width={18} height={18} /> {busy ? 'Création…' : 'Créer le cadeau'}
+        </button>
+      </form>
+
+      <h3 className="admin-sub">Cadeaux ({gifts ? gifts.length : '…'})</h3>
+      <div className="admin-list">
+        {gifts && gifts.length === 0 && <p className="muted small">Aucun cadeau pour le moment.</p>}
+        {(gifts || []).map((g) => {
+          const full = g.used_count >= g.max_uses
+          const state = !g.active ? { t: 'Désactivé', c: 'is-ko' } : full ? { t: 'Épuisé', c: 'is-pending' } : { t: 'Actif', c: 'is-ok' }
+          return (
+            <div className="admin-item" key={g.id}>
+              <span className="row-text">
+                <strong className="gift-code">{g.code}</strong>
+                <span className="muted small">
+                  {money(g.amount)} · {g.used_count}/{g.max_uses} personnes
+                </span>
+              </span>
+              <span className={`pay-badge ${state.c}`}>{state.t}</span>
+              <button type="button" className="icon-btn" aria-label="Activer ou désactiver" onClick={() => run(() => adminToggleGift(code, g.id))}>
+                <CheckIcon width={18} height={18} />
+              </button>
+              <button type="button" className="icon-btn" aria-label="Supprimer" onClick={() => run(() => adminDeleteGift(code, g.id))}>
+                <TrashIcon width={18} height={18} />
+              </button>
+            </div>
+          )
+        })}
+      </div>
+    </>
+  )
+}
+
 export default function AdminPanel({ code, products, onChange, onClose }) {
   const [tab, setTab] = useState('stats')
 
@@ -613,6 +725,7 @@ export default function AdminPanel({ code, products, onChange, onClose }) {
         {tab === 'users' && <UsersTab code={code} />}
         {tab === 'deposits' && <DepositsTab code={code} />}
         {tab === 'withdrawals' && <WithdrawalsTab code={code} />}
+        {tab === 'gifts' && <GiftsTab code={code} />}
         {tab === 'settings' && <SettingsTab code={code} />}
       </div>
     </div>,

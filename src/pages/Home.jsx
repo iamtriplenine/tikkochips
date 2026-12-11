@@ -3,6 +3,7 @@ import Orb from '../components/Orb'
 import AdminPanel, { CodePrompt } from '../components/AdminPanel'
 import Recharge from './Recharge'
 import Withdraw from './Withdraw'
+import Gift from './Gift' // TIKKO-GIFTS-V1
 import { BellIcon, RechargeIcon, WithdrawIcon, GiftIcon } from '../components/icons'
 import { USER } from '../data'
 import { fetchProducts, fetchOrders, buyProduct, getToken } from '../api'
@@ -50,6 +51,7 @@ export default function Home({ me, onUpdate }) {
   const [askCode, setAskCode] = useState(false)
   const [showRecharge, setShowRecharge] = useState(false)
   const [showWithdraw, setShowWithdraw] = useState(false)
+  const [showGift, setShowGift] = useState(false)
   const [adminCode, setAdminCode] = useState('')
   const pressTimer = useRef(null)
   const [owned, setOwned] = useState({})
@@ -149,7 +151,7 @@ export default function Home({ me, onUpdate }) {
             type="button"
             className="stat stat-action"
             key={id}
-            onClick={id === 'gains' ? () => setShowRecharge(true) : id === 'investi' ? () => setShowWithdraw(true) : undefined}
+            onClick={id === 'gains' ? () => setShowRecharge(true) : id === 'investi' ? () => setShowWithdraw(true) : id === 'rendement' ? () => setShowGift(true) : undefined}
           >
             <span className={`stat-bubble stat-${id}`}>
               <Icon width={26} height={26} />
@@ -219,6 +221,7 @@ export default function Home({ me, onUpdate }) {
       {notice && <div className={`toast ${notice.ok ? 'is-ok' : 'is-ko'}`}>{notice.text}</div>}
       {showWithdraw && <Withdraw me={me} onUpdate={onUpdate} onClose={() => setShowWithdraw(false)} />}
       {showRecharge && <Recharge onClose={() => setShowRecharge(false)} />}
+      {showGift && <Gift onUpdate={onUpdate} onClose={() => setShowGift(false)} />}
       {askCode && (
         <CodePrompt
           onClose={() => setAskCode(false)}
