@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { createDeposit, fetchDepositInfo, fetchMyDeposits, getToken } from '../api'
 import { compressImage } from '../components/AdminPanel'
 import { BitcoinIcon, CheckIcon, ClockIcon, CloseIcon, CopyIcon, PhoneIcon, UploadIcon } from '../components/icons'
-import { CURRENCY } from '../config'
+import { CURRENCY, WAVE_PAY_LINK } from '../config'
 
 const fmt = new Intl.NumberFormat('fr-FR')
 const money = (n) => `${fmt.format(n || 0)}${CURRENCY}`
@@ -48,7 +48,18 @@ export default function Recharge({ onClose }) {
   const value = Number(amount) || 0
   const fee = Math.ceil((value * (info?.fees?.[method] ?? 0)) / 100)
   const total = value + fee
-  const target = method === 'wave' ? info?.waveNumber : info?.btcAddress
+  const adminWave = String(info?.waveNumber || '').trim()
+  const waveBase = /^https:\/\/([a-z0-9-]+\.)*wave\.com\//i.test(adminWave) ? adminWave : WAVE_PAY_LINK
+  const target = method === 'wave' ? waveBase : info?.btcAddress
+  const waveUrl = (() => {
+    try {
+      const u = new URL(waveBase)
+      u.searchParams.set('amount', String(total))
+      return u.toString()
+    } catch {
+      return waveBase
+    }
+  })()
 
   const next = () => {
     setError('')
@@ -178,18 +189,35 @@ export default function Recharge({ onClose }) {
               </div>
             </div>
 
-            <p className="muted small">
-              {method === 'wave'
-                ? `Fais un dépôt Wave de ${money(total)} au numéro ci-dessous, puis envoie la capture du dépôt.`
-                : `Envoie l’équivalent de ${money(total)} en Bitcoin à l’adresse ci-dessous, puis envoie la capture de la transaction.`}
-            </p>
-            <div className="pay-target">
-              <span className="muted small">{method === 'wave' ? 'Numéro Wave' : 'Adresse Bitcoin'}</span>
-              <strong>{target}</strong>
-              <button type="button" className="btn-primary btn-ghost" onClick={copy}>
-                <CopyIcon width={18} height={18} /> {copied ? 'Copié' : 'Copier'}
-              </button>
-            </div>
+            {method === 'wave' ? (
+              <>
+                <p className="muted small">
+                  Clique sur le bouton ci-dessous : tu seras redirig&eacute; vers Wave avec le montant d&eacute;j&agrave; rempli ({money(total)}). Apr&egrave;s le paiement, reviens ici et envoie la capture.
+                </p>
+                <a
+                  className="btn-primary"
+                  href={waveUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{ display: 'block', textAlign: 'center', textDecoration: 'none' }}
+                >
+                  Payer {money(total)} avec Wave
+                </a>
+              </>
+            ) : (
+              <>
+                <p className="muted small">
+                  Envoie l&rsquo;&eacute;quivalent de {money(total)} en Bitcoin &agrave; l&rsquo;adresse ci-dessous, puis envoie la capture de la transaction.
+                </p>
+                <div className="pay-target">
+                  <span className="muted small">Adresse Bitcoin</span>
+                  <strong>{target}</strong>
+                  <button type="button" className="btn-primary btn-ghost" onClick={copy}>
+                    <CopyIcon width={18} height={18} /> {copied ? 'Copi&eacute;' : 'Copier'}
+                  </button>
+                </div>
+              </>
+            )}
 
             <label className="admin-photo">
               {proof ? <img src={proof} alt="" /> : <UploadIcon width={30} height={30} />}

@@ -557,8 +557,8 @@ function SettingsTab({ code }) {
   return (
     <form className="admin-form" onSubmit={save}>
       <label className="admin-label">
-        <span className="muted small">Numéro Wave de dépôt</span>
-        <input className="field" inputMode="tel" value={wave} onChange={(e) => setWave(e.target.value)} />
+        <span className="muted small">Lien de paiement Wave (vide = lien par defaut)</span>
+        <input className="field" inputMode="url" placeholder="https://pay.wave.com/m/..." value={wave} onChange={(e) => setWave(e.target.value)} />
       </label>
       <label className="admin-label">
         <span className="muted small">Adresse Bitcoin</span>
