@@ -4,7 +4,14 @@ import { CopyIcon, ShareIcon, TeamIcon } from '../components/icons'
 import { BRAND, CURRENCY } from '../config'
 
 const fmt = new Intl.NumberFormat('fr-FR')
-const date = new Intl.DateTimeFormat('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' })
+
+// Textes des 3 niveaux
+const LEVELS = [
+  { title: 'Tes filleuls directs', text: 'Les personnes qui s’inscrivent avec ton lien.' },
+  { title: 'Les filleuls de tes filleuls', text: 'Les personnes invitées par ton niveau 1.' },
+  { title: 'Un cran plus loin', text: 'Les personnes invitées par ton niveau 2.' },
+]
+const EXAMPLE = 10000 // dépôt pris en exemple
 
 export default function Team({ token }) {
   const [data, setData] = useState(null)
@@ -18,6 +25,12 @@ export default function Team({ token }) {
   }, [token])
 
   const link = data?.refCode ? `${window.location.origin}/?ref=${data.refCode}` : ''
+  const levels = [1, 2, 3].map((n) => {
+    const l = data?.levels?.find((x) => x.level === n)
+    return { level: n, rate: Number(l?.rate ?? (n === 1 ? data?.commissionRate ?? 30 : 0)), count: l?.count ?? 0, reward: l?.reward ?? 0 }
+  })
+  const totalPeople = levels.reduce((s, l) => s + l.count, 0)
+  const totalReward = levels.reduce((s, l) => s + l.reward, 0)
 
   const copy = async () => {
     try {
@@ -46,13 +59,12 @@ export default function Team({ token }) {
 
       {error && <p className="admin-error">{error}</p>}
 
+      {/* 1. Le lien */}
       <section className="glass card ref-card">
         <p className="muted small">Ton lien de parrainage</p>
         <p className="ref-link">{link || '…'}</p>
         <p className="muted small">
           Ton filleul reçoit {fmt.format(data?.bonus ?? 600)}{CURRENCY} à l’inscription.
-          Tu gagnes aussi {data?.commissionRate ?? 30}% de son premier dépôt validé,
-          directement sur ton solde réel.
         </p>
         <div className="ref-actions">
           <button type="button" className="btn-primary" onClick={copy} disabled={!link}>
@@ -64,8 +76,74 @@ export default function Team({ token }) {
         </div>
       </section>
 
+      {/* 2. Les 3 niveaux */}
       <section className="list">
-        <h2 className="section-title">Mes filleuls ({data?.members.length ?? 0})</h2>
+        <h2 className="section-title">Tes 3 niveaux de gains</h2>
+        <p className="muted small tm-intro">
+          Quand une personne de ton équipe fait son <strong>premier dépôt validé</strong>, tu reçois un pourcentage de ce dépôt,
+          directement sur ton solde réel.
+        </p>
+
+        <div className="tm-chain" aria-hidden="true">
+          <div className="tm-node"><span className="tm-dot tm-l0">Toi</span></div>
+          <span className="tm-arrow">›</span>
+          {levels.map((l, i) => (
+            <div className="tm-node" key={l.level}>
+              <span className={`tm-dot tm-l${l.level}`}>{l.rate}%</span>
+              <span className="muted">Niv. {l.level}</span>
+              {i < 2 && <span className="tm-arrow tm-arrow-abs">›</span>}
+            </div>
+          ))}
+        </div>
+
+        <div className="tm-levels">
+          {levels.map((l) => (
+            <article className={`tm-card tm-l${l.level}`} key={l.level}>
+              <div className="tm-pct">
+                <strong>{l.rate}%</strong>
+                <span>Niveau {l.level}</span>
+              </div>
+              <div className="tm-body">
+                <strong>{LEVELS[l.level - 1].title}</strong>
+                <span className="muted small">{LEVELS[l.level - 1].text}</span>
+                <div className="tm-stats">
+                  <span>{l.count} personne{l.count > 1 ? 's' : ''}</span>
+                  <span className={l.reward > 0 ? 'tm-gain' : 'muted'}>
+                    {l.reward > 0 ? `+${fmt.format(l.reward)} ${CURRENCY}` : 'Aucun gain pour l’instant'}
+                  </span>
+                </div>
+              </div>
+            </article>
+          ))}
+        </div>
+
+        <div className="tm-example">
+          <strong>Exemple : un premier dépôt de {fmt.format(EXAMPLE)}{CURRENCY}</strong>
+          <ul>
+            {levels.map((l) => (
+              <li key={l.level}>
+                <span>Niveau {l.level} ({l.rate}%)</span>
+                <strong>+{fmt.format(Math.floor((EXAMPLE * l.rate) / 100))}{CURRENCY}</strong>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div className="tm-total">
+          <span>
+            <span className="muted small">Ton équipe</span>
+            <strong>{totalPeople} personne{totalPeople > 1 ? 's' : ''}</strong>
+          </span>
+          <span>
+            <span className="muted small">Total gagné</span>
+            <strong className="tm-gain">+{fmt.format(totalReward)}{CURRENCY}</strong>
+          </span>
+        </div>
+      </section>
+
+      {/* 3. Les filleuls directs */}
+      <section className="list">
+        <h2 className="section-title">Mes filleuls directs ({data?.members.length ?? 0})</h2>
         {data && data.members.length === 0 && <p className="muted small">Personne ne s’est encore inscrit avec ton lien.</p>}
         {data?.members.map((m) => (
           <div className="row" key={m.id}>

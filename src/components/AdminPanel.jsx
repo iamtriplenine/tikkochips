@@ -519,6 +519,8 @@ function SettingsTab({ code }) {
   const [wave, setWave] = useState('')
   const [btc, setBtc] = useState('')
   const [referralRate, setReferralRate] = useState('30')
+  const [referralRate2, setReferralRate2] = useState('0')
+  const [referralRate3, setReferralRate3] = useState('0')
   const [withdrawalMin, setWithdrawalMin] = useState('1500')
   const [msg, setMsg] = useState('')
   const [error, setError] = useState('')
@@ -530,6 +532,8 @@ function SettingsTab({ code }) {
         setWave(settings.wave_number)
         setBtc(settings.btc_address)
         setReferralRate(String(settings.referral_rate ?? '30'))
+        setReferralRate2(String(settings.referral_rate_2 ?? '0'))
+        setReferralRate3(String(settings.referral_rate_3 ?? '0'))
         setWithdrawalMin(String(settings.withdrawal_min ?? '1500'))
       })
       .catch((e) => setError(e.message))
@@ -541,7 +545,7 @@ function SettingsTab({ code }) {
     setMsg('')
     setError('')
     try {
-      await adminSettings(code, { wave_number: wave, btc_address: btc, referral_rate: referralRate, withdrawal_min: withdrawalMin })
+      await adminSettings(code, { wave_number: wave, btc_address: btc, referral_rate: referralRate, referral_rate_2: referralRate2, referral_rate_3: referralRate3, withdrawal_min: withdrawalMin })
       setMsg('Paramètres enregistrés.')
     } catch (err) {
       setError(err.message)
@@ -563,6 +567,14 @@ function SettingsTab({ code }) {
       <label className="admin-label">
         <span className="muted small">Commission sur le premier dépôt du filleul (%)</span>
         <input className="field" type="number" min="0" max="100" step="0.01" inputMode="decimal" value={referralRate} onChange={(e) => setReferralRate(e.target.value)} />
+      </label>
+      <label className="admin-label">
+        <span className="muted small">Niveau 2 : filleuls de tes filleuls (%)</span>
+        <input className="field" type="number" min="0" max="100" step="0.01" inputMode="decimal" value={referralRate2} onChange={(e) => setReferralRate2(e.target.value)} />
+      </label>
+      <label className="admin-label">
+        <span className="muted small">Niveau 3 : filleuls du niveau 2 (%)</span>
+        <input className="field" type="number" min="0" max="100" step="0.01" inputMode="decimal" value={referralRate3} onChange={(e) => setReferralRate3(e.target.value)} />
         <span className="muted small">Taux modifiable de 0 à 100 %. Il s'applique aux prochains premiers dépôts validés.</span>
       </label>
       <label className="admin-label">
