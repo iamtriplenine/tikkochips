@@ -44,7 +44,7 @@ export default function Recharge({ onClose }) {
     }
   }, [token])
 
-  const min = info?.min ?? 2000
+  const min = info?.min ?? 3000
   const value = Number(amount) || 0
   const fee = 0 // frais de depot supprimes
   const total = value + fee
