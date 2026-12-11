@@ -50,8 +50,9 @@ export default function Team({ token }) {
         <p className="muted small">Ton lien de parrainage</p>
         <p className="ref-link">{link || '…'}</p>
         <p className="muted small">
-          Chaque personne qui s’inscrit avec ton lien reçoit {fmt.format(data?.bonus ?? 600)}
-          {CURRENCY} de bonus.
+          Ton filleul reçoit {fmt.format(data?.bonus ?? 600)}{CURRENCY} à l’inscription.
+          Tu gagnes aussi {data?.commissionRate ?? 30}% de son premier dépôt validé,
+          directement sur ton solde réel.
         </p>
         <div className="ref-actions">
           <button type="button" className="btn-primary" onClick={copy} disabled={!link}>
@@ -75,7 +76,9 @@ export default function Team({ token }) {
               <strong>{m.name}</strong>
               <span className="muted small">{m.contact}</span>
             </span>
-            <span className="muted small">{date.format(new Date(m.createdAt))}</span>
+            <span className="team-referral-earning" style={{ color: m.referralReward > 0 ? '#39d98a' : 'var(--muted)', fontWeight: 800, whiteSpace: 'nowrap' }}>
+              {m.referralReward > 0 ? `+${fmt.format(m.referralReward)} ${CURRENCY}` : 'En attente du 1er dépôt'}
+            </span>
           </div>
         ))}
       </section>
