@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { adminCheck, adminAddProduct, adminDeleteProduct, adminStats, adminUsers } from '../api'
 import { BoxIcon, ChartIcon, CloseIcon, ImageIcon, PlusIcon, TeamIcon, TrashIcon, WalletIcon } from './icons'
 import { CURRENCY } from '../config'
@@ -56,7 +57,8 @@ export function CodePrompt({ onClose, onSuccess }) {
     }
   }
 
-  return (
+  // Rendu directement dans <body> : rien du site ne peut le décaler ou passer devant
+  return createPortal(
     <div className="sheet-backdrop" onClick={onClose}>
       <form className="sheet glass code-sheet" onClick={(e) => e.stopPropagation()} onSubmit={submit}>
         <h2 className="section-title">Code administrateur</h2>
@@ -74,7 +76,8 @@ export function CodePrompt({ onClose, onSuccess }) {
           {busy ? 'Vérification…' : 'Valider'}
         </button>
       </form>
-    </div>
+    </div>,
+    document.body,
   )
 }
 
@@ -318,7 +321,7 @@ export default function AdminPanel({ code, products, onChange, onClose }) {
     }
   }, [])
 
-  return (
+  return createPortal(
     <div className="admin-screen">
       <header className="admin-top">
         <div className="admin-head">
@@ -348,6 +351,7 @@ export default function AdminPanel({ code, products, onChange, onClose }) {
         {tab === 'users' && <UsersTab code={code} />}
         {tab === 'deposits' && <DepositsTab />}
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
