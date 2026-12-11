@@ -134,3 +134,7 @@ export const adminGifts = (code) => adminCall('/gifts', code)
 export const adminSaveGift = (code, body) => adminCall('/gifts/save', code, body)
 export const adminToggleGift = (code, id) => adminCall('/gifts/toggle', code, { id })
 export const adminDeleteGift = (code, id) => adminCall('/gifts/delete', code, { id })
+
+// ---------- Lien Telegram des cadeaux : TIKKO-GIFTS-TG-V1 ----------
+export const fetchGiftInfo = () => call('/gifts/info')
+export const adminGiftTelegram = (code, link) => adminCall('/gifts/telegram', code, link === undefined ? {} : { link })

@@ -1609,3 +1609,38 @@ input, textarea, select { font-size: 16px; }
     animation: none;
   }
 }
+
+/* ---------- Telegram cadeaux : TIKKO-GIFTS-TG-V1 ---------- */
+.gift-telegram-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+  padding: 18px 16px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.035);
+  text-align: center;
+}
+.gift-telegram-text {
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+.gift-telegram-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  padding: 14px 18px;
+  border-radius: 16px;
+  color: #fff;
+  font-weight: 700;
+  text-decoration: none;
+  background: linear-gradient(135deg, #2aabee, #1b7fc4);
+  box-shadow: 0 10px 28px rgba(42, 171, 238, 0.35);
+}
+.gift-telegram-btn:active {
+  transform: scale(0.98);
+}

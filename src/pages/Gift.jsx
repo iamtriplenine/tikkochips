@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { claimGift, getToken } from '../api'
+import { claimGift, fetchGiftInfo, getToken } from '../api'
 import { CheckIcon, CloseIcon, GiftIcon } from '../components/icons'
+import TelegramIcon from '../components/TelegramIcon'
 import { CURRENCY } from '../config'
 
 const fmt = new Intl.NumberFormat('fr-FR')
@@ -11,6 +12,13 @@ export default function Gift({ onUpdate, onClose }) {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [won, setWon] = useState(null)
+  const [telegram, setTelegram] = useState('')
+
+  useEffect(() => {
+    fetchGiftInfo()
+      .then((r) => setTelegram(r.telegram || ''))
+      .catch(() => {})
+  }, [])
 
   useEffect(() => {
     const prev = document.body.style.overflow
@@ -85,6 +93,20 @@ export default function Gift({ onUpdate, onClose }) {
             </>
           )}
         </div>
+
+        <section className="gift-telegram-card">
+          <p className="gift-telegram-text">
+            Rejoins le groupe Telegram pour recevoir les codes cadeaux. Les codes y sont publiés régulièrement et les places sont limitées !
+          </p>
+          {telegram ? (
+            <a className="gift-telegram-btn" href={telegram} target="_blank" rel="noopener noreferrer" data-track="Telegram cadeaux">
+              <TelegramIcon width={22} height={22} />
+              <span>Rejoindre le groupe Telegram</span>
+            </a>
+          ) : (
+            <p className="muted small">Le lien du groupe Telegram sera bientôt disponible.</p>
+          )}
+        </section>
       </div>
     </div>,
     document.body,

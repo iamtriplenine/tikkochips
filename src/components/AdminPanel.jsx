@@ -15,6 +15,7 @@ import {
   adminSaveGift,
   adminToggleGift,
   adminDeleteGift,
+  adminGiftTelegram,
 } from '../api'
 import {
   BoxIcon,
@@ -31,6 +32,7 @@ import {
   WithdrawIcon,
 } from './icons'
 import { CURRENCY } from '../config'
+import TelegramIcon from './TelegramIcon'
 
 const fmt = new Intl.NumberFormat('fr-FR')
 const money = (n) => `${fmt.format(n || 0)}${CURRENCY}`
@@ -683,6 +685,53 @@ function GiftsTab({ code }) {
   )
 }
 
+// ---------- Lien Telegram des cadeaux : TIKKO-GIFTS-TG-V1 ----------
+function GiftTelegram({ code }) {
+  const [link, setLink] = useState('')
+  const [msg, setMsg] = useState('')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  useEffect(() => {
+    adminGiftTelegram(code)
+      .then((r) => setLink(r.telegram || ''))
+      .catch((e) => setError(e.message))
+  }, [code])
+
+  const save = async (e) => {
+    e.preventDefault()
+    if (busy) return
+    setBusy(true)
+    setMsg('')
+    setError('')
+    try {
+      const r = await adminGiftTelegram(code, link)
+      setLink(r.telegram || '')
+      setMsg('Lien enregistré.')
+    } catch (err) {
+      setError(err.message)
+    }
+    setBusy(false)
+  }
+
+  return (
+    <>
+      <h3 className="admin-sub">Groupe Telegram des cadeaux</h3>
+      <form className="admin-form" onSubmit={save}>
+        <label className="admin-label">
+          <span className="muted small">Lien du groupe (affiché sur le bouton Telegram de la section Cadeaux)</span>
+          <input className="field" placeholder="https://t.me/nom_du_groupe" autoCapitalize="none" value={link} onChange={(e) => setLink(e.target.value)} />
+        </label>
+        {error && <p className="admin-error">{error}</p>}
+        {msg && <p className="form-msg is-ok">{msg}</p>}
+        <button className="btn-primary" disabled={busy}>
+          <TelegramIcon width={18} height={18} /> {busy ? 'Enregistrement…' : 'Enregistrer le lien'}
+        </button>
+      </form>
+    </>
+  )
+}
+
 export default function AdminPanel({ code, products, onChange, onClose }) {
   const [tab, setTab] = useState('stats')
 
@@ -725,7 +774,7 @@ export default function AdminPanel({ code, products, onChange, onClose }) {
         {tab === 'users' && <UsersTab code={code} />}
         {tab === 'deposits' && <DepositsTab code={code} />}
         {tab === 'withdrawals' && <WithdrawalsTab code={code} />}
-        {tab === 'gifts' && <GiftsTab code={code} />}
+        {tab === 'gifts' && (<><GiftsTab code={code} /><GiftTelegram code={code} /></>)}
         {tab === 'settings' && <SettingsTab code={code} />}
       </div>
     </div>,
