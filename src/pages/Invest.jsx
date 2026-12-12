@@ -74,7 +74,18 @@ export default function Invest({ token }) {
                       <div className="reward-track" role="progressbar" aria-label="Progression des revenus quotidien" aria-valuenow={Math.round(progress)} aria-valuemin="0" aria-valuemax="100"><span style={{ width: `${progress}%` }} /></div>
                       <div className="reward-progress-foot"><span>{fmt.format(earned)} / {fmt.format(total)} FCFA reçus</span><span>{remainingDays === 0 ? 'Bonus terminé' : `${remainingDays} jour(s) à recevoir`}</span></div>
                       <div className="reward-progress-rate">+{fmt.format(dailyPoints)} FCFA toutes les 24 h</div>
-                      {remainingDays > 0 && <div className="reward-progress-rate">Prochain versement dans {hours} h {minutes.toString().padStart(2, '0')} min</div>}
+                      {remainingDays > 0 && (() => {
+                        const pct = Math.round(currentCycleProgress * 100)
+                        const secs = Math.floor((nextPayoutMs % 60000) / 1000)
+                        const hue = Math.round(currentCycleProgress * 120) // TIKKO-BAR24-V1 : rouge > orange > jaune > vert
+                        return (
+                          <div className="reward-cycle">
+                            <div className="reward-progress-head"><strong>Prochain gain (24 h)</strong><span>{pct}%</span></div>
+                            <div className="reward-track" role="progressbar" aria-label="Progression des 24 heures" aria-valuenow={pct} aria-valuemin="0" aria-valuemax="100"><span style={{ width: `${pct}%`, background: `hsl(${hue} 85% 50%)` }} /></div>
+                            <div className="reward-cycle-count">{nextPayoutMs > 0 ? `Dans ${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(secs).padStart(2, '0')}` : 'Versement en cours…'}</div>
+                          </div>
+                        )
+                      })()}
                     </div>
                   )
                 })()}

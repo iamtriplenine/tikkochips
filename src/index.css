@@ -1962,3 +1962,8 @@ input, textarea, select { font-size: 16px; }
 .wd-pin-err { font-size: 0.72rem; line-height: 1.25; color: #ff8a96; }
 .wd-pin-btn { border: 0; cursor: pointer; }
 .wd-pin-btn:disabled { opacity: 0.5; }
+
+/* ---------- Barre des 24 h : TIKKO-BAR24-V1 ---------- */
+.reward-cycle { margin-top: 12px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,.1); }
+.reward-cycle .reward-track span { transition: width 1s linear, background-color 1s linear; }
+.reward-cycle-count { margin-top: 6px; text-align: right; font-size: .78rem; font-weight: 700; font-variant-numeric: tabular-nums; }
