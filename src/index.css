@@ -1967,3 +1967,6 @@ input, textarea, select { font-size: 16px; }
 .reward-cycle { margin-top: 12px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,.1); }
 .reward-cycle .reward-track span { transition: width 1s linear, background-color 1s linear; }
 .reward-cycle-count { margin-top: 6px; text-align: right; font-size: .78rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.product-details .reward-cycle { display: block; width: 100%; box-sizing: border-box; }
+.product-details .reward-cycle .reward-track { display: block; width: 100%; height: 7px; }
+.product-details .reward-cycle .reward-cycle-count { display: block; width: 100%; }
