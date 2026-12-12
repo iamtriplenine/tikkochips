@@ -123,7 +123,9 @@ export const fetchOrders = (token) => call('/orders', null, token)
 // ---------- Retraits ----------
 export const fetchWithdrawalInfo = (token) => call('/withdrawal-info', null, token)
 export const fetchMyWithdrawals = (token) => call('/withdrawals', null, token)
-export const createWithdrawal = (token, amount) => call('/withdrawals', { amount }, token)
+export const createWithdrawal = (token, amount, pin) => call('/withdrawals', { amount, pin }, token) // TIKKO-WDPIN-V1
+export const saveWithdrawalSetup = (token, data) => call('/withdrawal-setup', data, token)
+export const adminResetWdPin = (code, id) => adminCall('/users/reset-wd-pin', code, { id })
 export const adminWithdrawals = (code, status) => adminCall('/withdrawals', code, { status })
 export const adminDecideWithdrawal = (code, id, action) => adminCall('/withdrawals/decide', code, { id, action })
 

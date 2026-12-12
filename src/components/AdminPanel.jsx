@@ -8,6 +8,7 @@ import {
   adminStats,
   adminUsers,
   adminUserDetail,
+  adminResetWdPin,
   adminDeposits,
   adminDecideDeposit,
   adminSettings,
@@ -457,6 +458,15 @@ function UserDetail({ code, id, onClose }) {
           <p className="small">
             Retrait autorisé : dépôt validé {d.canWithdraw.hasDeposit ? '✅' : '❌'} · produit acheté {d.canWithdraw.hasProduct ? '✅' : '❌'}
           </p>
+          <p className="small">
+            Numéro de retrait : <strong>{d.wd?.phone || `${d.user.contact} (numéro du compte)`}</strong> · Code PIN : {d.wd?.hasPin ? 'défini' : 'non défini'}
+          </p>
+          {d.wd?.hasPin && (
+            <button type="button" className="btn-ghost" onClick={async () => {
+              if (!window.confirm('Réinitialiser le code PIN de retrait de cet utilisateur ?')) return
+              try { await adminResetWdPin(code, id); setD({ ...d, wd: { ...d.wd, hasPin: false } }) } catch (e) { setError(e.message) }
+            }}>Réinitialiser le code PIN</button>
+          )}
           <p className="muted small">
             Inscrit le {dateFr.format(new Date(d.user.created_at))}
             {d.user.parent_name ? ` · Parrain : ${d.user.parent_name}` : ''}

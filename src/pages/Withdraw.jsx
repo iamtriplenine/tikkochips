@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { createWithdrawal, fetchMyWithdrawals, fetchWithdrawalInfo, getToken } from '../api'
+import { createWithdrawal, fetchMyWithdrawals, fetchWithdrawalInfo, saveWithdrawalSetup, getToken } from '../api'
 import { BitcoinIcon, CheckIcon, ClockIcon, CloseIcon, LockIcon, PhoneIcon } from '../components/icons'
 import { CURRENCY } from '../config'
 
@@ -29,13 +29,30 @@ export default function Withdraw({ me, onUpdate, onClose }) {
   const [done, setDone] = useState(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  // TIKKO-WDPIN-V1 : numero de retrait (1 fois) + code PIN
+  const [wdPhone, setWdPhone] = useState('')
+  const [hasPin, setHasPin] = useState(false)
+  const [canChangePhone, setCanChangePhone] = useState(false)
+  const [phoneInput, setPhoneInput] = useState('')
+  const [pinInput, setPinInput] = useState('')
+  const [pinInput2, setPinInput2] = useState('')
+  const [pin, setPin] = useState('')
+  const [setupBusy, setSetupBusy] = useState(false)
+  const [setupError, setSetupError] = useState('')
+  const [setupOk, setSetupOk] = useState('')
 
-  useEffect(() => {
+  const loadInfo = () =>
     fetchWithdrawalInfo(token).then((r) => {
       setMinWithdrawal(Number(r.min) || 1500)
       setHasProduct(Boolean(r.hasProduct))
       setHasDeposit(Boolean(r.hasDeposit))
+      setWdPhone(r.wdPhone || '')
+      setHasPin(Boolean(r.hasPin))
+      setCanChangePhone(Boolean(r.canChangePhone))
     }).catch(() => {})
+
+  useEffect(() => {
+    loadInfo()
     fetchMyWithdrawals(token)
       .then((r) => setHistory(r.withdrawals || []))
       .catch(() => {})
@@ -48,6 +65,31 @@ export default function Withdraw({ me, onUpdate, onClose }) {
 
   const balance = me?.balance ?? 0
   const value = Number(amount) || 0
+  const eligible = hasDeposit && hasProduct
+  const showSetup = eligible && (!hasPin || (canChangePhone && !wdPhone))
+  const receivePhone = wdPhone || me?.contact
+
+  const saveSetup = async () => {
+    setSetupError(''); setSetupOk('')
+    const digits = phoneInput.replace(/\D/g, '')
+    const changePhone = canChangePhone && !wdPhone && digits && digits !== String(me?.contact || '').replace(/\D/g, '')
+    if (changePhone && (digits.length < 8 || digits.length > 15)) return setSetupError('Numéro de retrait invalide.')
+    if (!hasPin) {
+      if (!/^\d{4}$/.test(pinInput)) return setSetupError('Le code PIN doit contenir 4 chiffres.')
+      if (pinInput !== pinInput2) return setSetupError('Les deux codes PIN ne sont pas identiques.')
+    }
+    setSetupBusy(true)
+    try {
+      await saveWithdrawalSetup(token, { phone: changePhone ? digits : '', pin: hasPin ? '' : pinInput })
+      setSetupOk('Enregistré.')
+      setPhoneInput(''); setPinInput(''); setPinInput2('')
+      await loadInfo()
+    } catch (err) {
+      setSetupError(err.message)
+    } finally {
+      setSetupBusy(false)
+    }
+  }
 
   const send = async () => {
     setError('')
@@ -55,13 +97,16 @@ export default function Withdraw({ me, onUpdate, onClose }) {
     if (!hasProduct) return setError('Tu dois acheter au moins un produit avant de pouvoir effectuer un retrait.')
     if (value < minWithdrawal) return setError(`Le retrait minimum est de ${money(minWithdrawal)}.`)
     if (value > balance) return setError('Solde insuffisant.')
+    if (!hasPin) return setError('Crée d’abord ton code PIN de retrait.')
+    if (!/^\d{4}$/.test(pin)) return setError('Saisis ton code PIN à 4 chiffres.')
     setBusy(true)
     try {
-      const { user, withdrawal } = await createWithdrawal(token, value)
+      const { user, withdrawal } = await createWithdrawal(token, value, pin)
       onUpdate?.(user)
       setHistory([withdrawal, ...history])
       setDone(withdrawal)
       setAmount('')
+      setPin('')
     } catch (err) {
       setError(err.message)
     } finally {
@@ -129,10 +174,41 @@ export default function Withdraw({ me, onUpdate, onClose }) {
             <div className="pay-target">
               <span className="muted small">Numéro de réception Wave</span>
               <strong className="pay-locked">
-                <LockIcon width={18} height={18} /> {me?.contact}
+                <LockIcon width={18} height={18} /> {receivePhone}
               </strong>
-              <span className="muted small">C’est le numéro de ton compte, il ne peut pas être modifié.</span>
+              <span className="muted small">
+                {wdPhone
+                  ? 'Ton numéro de retrait est enregistré, il ne peut plus être modifié.'
+                  : canChangePhone && eligible
+                    ? 'Par défaut, c’est le numéro de ton compte. Tu peux en choisir un autre une seule fois ci-dessous.'
+                    : 'C’est le numéro de ton compte, il ne peut pas être modifié.'}
+              </span>
             </div>
+
+            {showSetup && (
+              <div className="wd-setup">
+                <h3 className="admin-sub">Sécuriser mon retrait</h3>
+                {canChangePhone && !wdPhone && (
+                  <>
+                    <label className="muted small" htmlFor="wd-phone">Numéro de réception Wave (facultatif)</label>
+                    <input id="wd-phone" className="field" inputMode="tel" placeholder={me?.contact} value={phoneInput} onChange={(e) => setPhoneInput(e.target.value.replace(/[^\d+ ]/g, ''))} />
+                  </>
+                )}
+                {!hasPin && (
+                  <>
+                    <label className="muted small" htmlFor="wd-pin">Code PIN de retrait (4 chiffres)</label>
+                    <div className="wd-pin-row">
+                      <input id="wd-pin" className="field wd-pin" type="password" inputMode="numeric" maxLength={4} autoComplete="new-password" placeholder="••••" value={pinInput} onChange={(e) => setPinInput(e.target.value.replace(/\D/g, ''))} />
+                      <input className="field wd-pin" type="password" inputMode="numeric" maxLength={4} autoComplete="new-password" placeholder="Confirmer" value={pinInput2} onChange={(e) => setPinInput2(e.target.value.replace(/\D/g, ''))} />
+                    </div>
+                  </>
+                )}
+                <p className="muted small">Attention : une fois enregistrés, le numéro de retrait et le code PIN ne pourront plus être modifiés. Le code PIN sera demandé à chaque retrait.</p>
+                {setupError && <p className="admin-error">{setupError}</p>}
+                {setupOk && <p className="small wd-ok"><CheckIcon width={16} height={16} /> {setupOk}</p>}
+                <button type="button" className="btn-primary" onClick={saveSetup} disabled={setupBusy}>{setupBusy ? 'Enregistrement…' : 'Enregistrer'}</button>
+              </div>
+            )}
 
             <h3 className="admin-sub">Montant à retirer</h3>
             <p className="muted small">Le retrait minimum est de {money(minWithdrawal)}. Tu peux retirer ce montant ou davantage.</p>
@@ -149,8 +225,14 @@ export default function Withdraw({ me, onUpdate, onClose }) {
               value={amount}
               onChange={(e) => setAmount(e.target.value.replace(/\D/g, ''))}
             />
+            {hasPin && (
+              <>
+                <h3 className="admin-sub">Code PIN de retrait</h3>
+                <input className="field wd-pin" type="password" inputMode="numeric" maxLength={4} autoComplete="off" placeholder="••••" value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))} />
+              </>
+            )}
             {error && <p className="admin-error">{error}</p>}
-            <button type="button" className="btn-primary" onClick={send} disabled={busy || !value || !hasProduct || !hasDeposit}>
+            <button type="button" className="btn-primary" onClick={send} disabled={busy || !value || !hasProduct || !hasDeposit || !hasPin || pin.length !== 4}>
               {busy ? 'Envoi…' : 'Lancer le retrait'}
             </button>
 
