@@ -1970,3 +1970,12 @@ input, textarea, select { font-size: 16px; }
 .product-details .reward-cycle { display: block; width: 100%; box-sizing: border-box; }
 .product-details .reward-cycle .reward-track { display: block; width: 100%; height: 7px; }
 .product-details .reward-cycle .reward-cycle-count { display: block; width: 100%; }
+
+/* ---------- Recap frais de retrait : TIKKO-WDFEE-V1 ---------- */
+.wd-recap { display: flex; flex-direction: column; gap: 6px; margin: 10px 0; padding: 12px 14px; border-radius: 16px; border: 1px solid var(--line); background: var(--glass); font-size: .88rem; }
+.wd-recap > div { display: flex; justify-content: space-between; gap: 10px; }
+.wd-recap-fee { color: #ff8a96; }
+.wd-recap-net { margin-top: 4px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,.12); font-size: 1rem; }
+.wd-recap-net strong { color: #4ade80; }
+.wd-pin-net { font-size: .8rem; font-weight: 700; color: #4ade80; line-height: 1.2; }
+.wd-pin-net em { display: block; font-style: normal; font-weight: 500; font-size: .68rem; color: rgba(255,255,255,.7); }

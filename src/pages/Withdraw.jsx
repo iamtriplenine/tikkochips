@@ -38,6 +38,7 @@ export default function Withdraw({ me, onUpdate, onClose }) {
   const [pinInput2, setPinInput2] = useState('')
   const [pin, setPin] = useState('')
   const [pinOpen, setPinOpen] = useState(false)
+  const [feePct, setFeePct] = useState(18) // TIKKO-WDFEE-V1
   const [pinError, setPinError] = useState('')
   const [setupBusy, setSetupBusy] = useState(false)
   const [setupError, setSetupError] = useState('')
@@ -46,6 +47,7 @@ export default function Withdraw({ me, onUpdate, onClose }) {
   const loadInfo = () =>
     fetchWithdrawalInfo(token).then((r) => {
       setMinWithdrawal(Number(r.min) || 1500)
+      if (Number.isFinite(Number(r.feePct))) setFeePct(Number(r.feePct))
       setHasProduct(Boolean(r.hasProduct))
       setHasDeposit(Boolean(r.hasDeposit))
       setWdPhone(r.wdPhone || '')
@@ -68,6 +70,8 @@ export default function Withdraw({ me, onUpdate, onClose }) {
   const balance = me?.balance ?? 0
   const value = Number(amount) || 0
   const eligible = hasDeposit && hasProduct
+  const fee = Math.round((value * feePct) / 100)
+  const net = value - fee
   const showSetup = eligible && (!hasPin || (canChangePhone && !wdPhone))
   const receivePhone = wdPhone || me?.contact
 
@@ -140,7 +144,7 @@ export default function Withdraw({ me, onUpdate, onClose }) {
             </span>
             <strong>Retrait en cours de traitement</strong>
             <p className="muted small">
-              {money(done.amount)} seront envoyés par Wave au {done.phone} dès que le retrait sera validé.
+              {money(done.net ?? done.amount)} seront envoyés par Wave au {done.phone} dès que le retrait sera validé (frais de {feePct}&nbsp;% déduits).
             </p>
             <button type="button" className="btn-primary" onClick={() => setDone(null)}>
               Voir mes retraits
@@ -220,7 +224,7 @@ export default function Withdraw({ me, onUpdate, onClose }) {
             <h3 className="admin-sub">Montant à retirer</h3>
             <p className="muted small">Le retrait minimum est de {money(minWithdrawal)}. Tu peux retirer ce montant ou davantage.</p>
             <div className="fee-warning" role="note">
-              <span className="fee-ico">&#9888;</span>
+              <svg className="fee-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3l10 18H2L12 3z" /><path d="M12 10v5M12 18h.01" /></svg>
               <span>
                 <strong>Frais de retrait : 18&nbsp;%.</strong> Des frais de retrait de 18&nbsp;% seront appliqu&eacute;s &agrave; chaque retrait.
               </span>
@@ -232,6 +236,13 @@ export default function Withdraw({ me, onUpdate, onClose }) {
               value={amount}
               onChange={(e) => setAmount(e.target.value.replace(/\D/g, ''))}
             />
+            {value > 0 && (
+              <div className="wd-recap">
+                <div><span>Montant retiré de ton solde</span><strong>{money(value)}</strong></div>
+                <div><span>Frais de retrait ({feePct} %)</span><strong className="wd-recap-fee">- {money(fee)}</strong></div>
+                <div className="wd-recap-net"><span>Tu recevras</span><strong>{money(net)}</strong></div>
+              </div>
+            )}
             {error && <p className="admin-error">{error}</p>}
             <button type="button" className="btn-primary" onClick={send} disabled={busy || !value || !hasProduct || !hasDeposit || !hasPin}>
               {busy ? 'Envoi…' : 'Lancer le retrait'}
@@ -247,8 +258,8 @@ export default function Withdraw({ me, onUpdate, onClose }) {
                       <st.Icon width={18} height={18} />
                     </span>
                     <span className="row-text">
-                      <strong>{money(w.amount)}</strong>
-                      <span className="muted small">Wave · {dateFr.format(new Date(w.created_at))}</span>
+                      <strong>{money(w.net ?? w.amount)}</strong>
+                      <span className="muted small">Wave · frais {feePct} % · {dateFr.format(new Date(w.created_at))}</span>
                     </span>
                     <span className={`pay-badge ${st.cls}`}>{st.label}</span>
                   </div>
@@ -266,6 +277,7 @@ export default function Withdraw({ me, onUpdate, onClose }) {
             </button>
             <span className="tg-toast-ico wd-pin-ico"><LockIcon width={24} height={24} /></span>
             <strong className="wd-pin-title">Code PIN de retrait</strong>
+            <span className="wd-pin-net">Tu recevras {money(net)} <em>(frais de {feePct} % déduits)</em></span>
             <input
               className="field wd-pin"
               type="password"

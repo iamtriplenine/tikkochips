@@ -477,7 +477,7 @@ function UserDetail({ code, id, onClose }) {
     if (tab === 'deposits')
       body = d.deposits.length ? d.deposits.map((x) => row(x.id, money(x.amount), ST[x.status] || x.status, `${x.method} · frais ${money(x.fee)} · ${dateFr.format(new Date(x.created_at))}`)) : empty
     if (tab === 'withdrawals')
-      body = d.withdrawals.length ? d.withdrawals.map((x) => row(x.id, money(x.amount), ST[x.status] || x.status, `${x.phone} · ${dateFr.format(new Date(x.created_at))}`)) : empty
+      body = d.withdrawals.length ? d.withdrawals.map((x) => row(x.id, money(x.net ?? x.amount), ST[x.status] || x.status, `demandé ${money(x.amount)} · frais ${money(x.fee)} · ${x.phone} · ${dateFr.format(new Date(x.created_at))}`)) : empty
     if (tab === 'orders')
       body = d.orders.length ? d.orders.map((x) => row(x.id, x.name, money(x.price), `Payé ${x.paid_days}/${x.reward_days} j · ${money(x.reward_daily_points)}/jour · ${dateFr.format(new Date(x.created_at))}`)) : empty
     if (tab === 'earnings')
@@ -745,9 +745,10 @@ function WithdrawalsTab({ code }) {
         {list?.map((w) => (
           <div className="admin-user" key={w.id}>
             <div className="admin-user-top">
-              <strong>{money(w.amount)}</strong>
+              <strong>{money(w.net ?? w.amount)}</strong>
               <span className="muted small">{dateFr.format(new Date(w.created_at))}</span>
             </div>
+            <span className="muted small">À envoyer · demandé {money(w.amount)} · frais {money(w.fee)}</span>
             <span className="small">{w.name}</span>
             <a className="admin-user-phone" href={`tel:${w.phone}`}>
               Wave · {w.phone}
