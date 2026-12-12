@@ -2052,3 +2052,15 @@ input, textarea, select { font-size: 16px; }
   .btn-primary::after, .wd-pin-btn::after, .tg-toast-btn::after, .buy-btn, .gift-telegram-btn, .avail-btn, .nav-item.is-active .nav-icon { animation: none !important; }
 }
 /* TIKKO-ANIM-V1 END */
+
+/* TIKKO-PROFTILES-V1 START */
+/* Solde / Historique / Assistance : 3 tuiles compactes sur une meme ligne */
+.pf-account-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; width: 100%; }
+.pf-account-actions .pf-balance {
+  flex-direction: column; justify-content: center; gap: 3px; margin-top: 14px; min-height: 0; min-width: 0;
+  padding: 10px 4px; border-radius: 18px; text-align: center; line-height: 1.15;
+}
+.pf-account-actions .pf-balance strong { font-size: 0.82rem; max-width: 100%; overflow-wrap: anywhere; }
+.pf-account-actions .pf-balance .small { font-size: 0.7rem; }
+.pf-account-actions .pf-history-button:hover { transform: translateY(-2px); }
+/* TIKKO-PROFTILES-V1 END */

@@ -132,12 +132,14 @@ export default function Profile({ me, onUpdate, onLogout }) {
             <span className="muted small">Solde</span>
             <strong>{fmt.format(me?.balance ?? 0)}{CURRENCY}</strong>
           </div>
-          <button type="button" className="pf-balance pf-history-button" onClick={openEarnings} aria-expanded={showEarnings}>
+          <button type="button" className="pf-balance pf-history-button" onClick={openEarnings} aria-expanded={showEarnings} aria-label="Historique des gains">
             <CalendarIcon width={18} height={18} />
-            <strong>Historique des gains</strong>
+            <span className="muted small">Historique</span>
+            <strong>Gains</strong>
           </button>
           <button type="button" className="pf-balance pf-history-button" onClick={() => setShowSupport(true)}>
             <ChatIcon width={18} height={18} />
+            <span className="muted small">Aide</span>
             <strong>Assistance</strong>
           </button>
         </div>
