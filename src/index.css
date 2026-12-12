@@ -1979,3 +1979,76 @@ input, textarea, select { font-size: 16px; }
 .wd-recap-net strong { color: #4ade80; }
 .wd-pin-net { font-size: .8rem; font-weight: 700; color: #4ade80; line-height: 1.2; }
 .wd-pin-net em { display: block; font-style: normal; font-weight: 500; font-size: .68rem; color: rgba(255,255,255,.7); }
+
+/* TIKKO-ANIM-V1 START */
+/* Animations des boutons. Tout est dans ce bloc : le code d'annulation le retire en entier. */
+:root { --tk-spring: cubic-bezier(0.34, 1.56, 0.64, 1); }
+
+/* 1) Boutons principaux : reflet lumineux qui balaie + rebond a l'appui */
+.btn-primary:not(:disabled), .wd-pin-btn:not(:disabled), .tg-toast-btn {
+  position: relative; overflow: hidden; isolation: isolate;
+  transition: transform 0.3s var(--tk-spring), box-shadow 0.3s ease, filter 0.3s ease;
+}
+.btn-primary:not(:disabled)::after, .wd-pin-btn:not(:disabled)::after, .tg-toast-btn::after {
+  content: ''; position: absolute; top: 0; bottom: 0; left: -60%; width: 40%; z-index: -1; pointer-events: none;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.45), transparent);
+  transform: skewX(-20deg); animation: tk-shine 3.8s ease-in-out infinite;
+}
+.btn-primary:not(:disabled):hover { transform: translateY(-2px); filter: brightness(1.08); box-shadow: 0 12px 26px rgba(255, 60, 75, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.35); }
+.btn-primary:not(:disabled):active, .wd-pin-btn:not(:disabled):active, .tg-toast-btn:active { transform: scale(0.94); filter: brightness(0.95); }
+@keyframes tk-shine { 0%, 55% { left: -60%; } 85%, 100% { left: 130%; } }
+
+/* 2) Bouton d'achat : respiration lumineuse + soulevement */
+.buy-btn:not(:disabled) { position: relative; overflow: hidden; transition: transform 0.3s var(--tk-spring), filter 0.3s ease; animation: tk-breathe 2.6s ease-in-out infinite; }
+.buy-btn:not(:disabled)::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0;
+  background: radial-gradient(circle at 50% 120%, rgba(255, 255, 255, 0.5), transparent 60%); transition: opacity 0.3s ease;
+}
+.buy-btn:not(:disabled):hover { transform: translateY(-2px) scale(1.02); filter: brightness(1.1); }
+.buy-btn:not(:disabled):hover::after { opacity: 1; }
+.buy-btn:not(:disabled):active { transform: scale(0.95); animation: none; }
+@keyframes tk-breathe { 0%, 100% { box-shadow: 0 0 0 0 rgba(255, 45, 58, 0.45); } 50% { box-shadow: 0 0 0 9px rgba(255, 45, 58, 0); } }
+
+/* 3) Boutons secondaires : glissement doux + icone qui bouge */
+.btn-ghost, .pf-history-button, .pf-row-btn { transition: transform 0.3s var(--tk-spring), background-color 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease; }
+.btn-ghost:hover, .pf-history-button:hover, .pf-row-btn:hover { transform: translateX(4px); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35); border-color: rgba(255, 255, 255, 0.3); }
+.btn-ghost:active, .pf-history-button:active, .pf-row-btn:active { transform: scale(0.96); }
+.pf-history-button svg, .pf-row-btn svg { transition: transform 0.4s var(--tk-spring); }
+.pf-history-button:hover svg, .pf-row-btn:hover svg { transform: rotate(-12deg) scale(1.18); }
+
+/* 4) Boutons de danger / deconnexion : petite secousse a l'appui */
+.btn-danger:active, .btn-logout:active { animation: tk-shake 0.35s ease both; }
+.btn-danger, .btn-logout { transition: filter 0.25s ease, box-shadow 0.25s ease; }
+.btn-danger:hover, .btn-logout:hover { filter: brightness(1.15); box-shadow: 0 0 0 3px rgba(255, 70, 80, 0.2); }
+@keyframes tk-shake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-5px); } 40% { transform: translateX(5px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(3px); } }
+
+/* 5) Boutons icones : rotation + effet pop */
+.icon-btn { transition: transform 0.35s var(--tk-spring), background-color 0.25s ease; }
+.icon-btn:hover { transform: rotate(12deg) scale(1.1); }
+.icon-btn:active { transform: scale(0.82) rotate(-8deg); }
+
+/* 6) Bouton Telegram des cadeaux : onde qui se propage */
+.gift-telegram-btn { transition: transform 0.3s var(--tk-spring); animation: tk-ring 2.4s ease-out infinite; }
+.gift-telegram-btn:hover { transform: scale(1.05); }
+.gift-telegram-btn:active { transform: scale(0.94); }
+@keyframes tk-ring { 0% { box-shadow: 0 0 0 0 rgba(34, 158, 217, 0.55); } 70%, 100% { box-shadow: 0 0 0 14px rgba(34, 158, 217, 0); } }
+
+/* 7) Bouton disponible : pulsation */
+.avail-btn:not(:disabled) { animation: tk-pulse 1.8s ease-in-out infinite; transition: transform 0.3s var(--tk-spring); }
+.avail-btn:not(:disabled):active { transform: scale(0.92); animation: none; }
+@keyframes tk-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.045); } }
+
+/* 8) Onglets : soulevement et pop a l'activation */
+.admin-tab, .ud-tab { transition: transform 0.3s var(--tk-spring), background-color 0.25s ease, color 0.25s ease; }
+.admin-tab:hover, .ud-tab:hover { transform: translateY(-2px); }
+.admin-tab:active, .ud-tab:active { transform: scale(0.93); }
+
+/* 9) Barre de navigation : l'icone rebondit quand on change d'onglet */
+.nav-item:active { transform: scale(0.9); }
+.nav-item.is-active .nav-icon { animation: tk-bounce 0.55s var(--tk-spring); }
+@keyframes tk-bounce { 0% { transform: translateY(0) scale(1); } 35% { transform: translateY(-7px) scale(1.2); } 70% { transform: translateY(1px) scale(0.95); } 100% { transform: translateY(0) scale(1); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .btn-primary::after, .wd-pin-btn::after, .tg-toast-btn::after, .buy-btn, .gift-telegram-btn, .avail-btn, .nav-item.is-active .nav-icon { animation: none !important; }
+}
+/* TIKKO-ANIM-V1 END */
