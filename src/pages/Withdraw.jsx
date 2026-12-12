@@ -37,6 +37,8 @@ export default function Withdraw({ me, onUpdate, onClose }) {
   const [pinInput, setPinInput] = useState('')
   const [pinInput2, setPinInput2] = useState('')
   const [pin, setPin] = useState('')
+  const [pinOpen, setPinOpen] = useState(false)
+  const [pinError, setPinError] = useState('')
   const [setupBusy, setSetupBusy] = useState(false)
   const [setupError, setSetupError] = useState('')
   const [setupOk, setSetupOk] = useState('')
@@ -98,8 +100,12 @@ export default function Withdraw({ me, onUpdate, onClose }) {
     if (value < minWithdrawal) return setError(`Le retrait minimum est de ${money(minWithdrawal)}.`)
     if (value > balance) return setError('Solde insuffisant.')
     if (!hasPin) return setError('Crée d’abord ton code PIN de retrait.')
-    if (!/^\d{4}$/.test(pin)) return setError('Saisis ton code PIN à 4 chiffres.')
-    setBusy(true)
+    setPin(''); setPinError(''); setPinOpen(true)
+  }
+
+  const confirmSend = async () => {
+    if (!/^\d{4}$/.test(pin)) return setPinError('Saisis ton code PIN à 4 chiffres.')
+    setBusy(true); setPinError('')
     try {
       const { user, withdrawal } = await createWithdrawal(token, value, pin)
       onUpdate?.(user)
@@ -107,8 +113,9 @@ export default function Withdraw({ me, onUpdate, onClose }) {
       setDone(withdrawal)
       setAmount('')
       setPin('')
+      setPinOpen(false)
     } catch (err) {
-      setError(err.message)
+      setPinError(err.message)
     } finally {
       setBusy(false)
     }
@@ -180,7 +187,7 @@ export default function Withdraw({ me, onUpdate, onClose }) {
                 {wdPhone
                   ? 'Ton numéro de retrait est enregistré, il ne peut plus être modifié.'
                   : canChangePhone && eligible
-                    ? 'Par défaut, c’est le numéro de ton compte. Tu peux en choisir un autre une seule fois ci-dessous.'
+                    ? 'Par défaut, c’est le numéro de ton compte. Tu peux en enregistrer un autre une seule fois ci-dessous.'
                     : 'C’est le numéro de ton compte, il ne peut pas être modifié.'}
               </span>
             </div>
@@ -225,14 +232,8 @@ export default function Withdraw({ me, onUpdate, onClose }) {
               value={amount}
               onChange={(e) => setAmount(e.target.value.replace(/\D/g, ''))}
             />
-            {hasPin && (
-              <>
-                <h3 className="admin-sub">Code PIN de retrait</h3>
-                <input className="field wd-pin" type="password" inputMode="numeric" maxLength={4} autoComplete="off" placeholder="••••" value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))} />
-              </>
-            )}
             {error && <p className="admin-error">{error}</p>}
-            <button type="button" className="btn-primary" onClick={send} disabled={busy || !value || !hasProduct || !hasDeposit || !hasPin || pin.length !== 4}>
+            <button type="button" className="btn-primary" onClick={send} disabled={busy || !value || !hasProduct || !hasDeposit || !hasPin}>
               {busy ? 'Envoi…' : 'Lancer le retrait'}
             </button>
 
@@ -257,6 +258,34 @@ export default function Withdraw({ me, onUpdate, onClose }) {
           </>
         )}
       </div>
+      {pinOpen && createPortal(
+        <div className="tg-overlay is-on">
+          <div className="tg-toast wd-pin-modal" role="dialog" aria-modal="true">
+            <button type="button" className="tg-toast-x" onClick={() => setPinOpen(false)} aria-label="Fermer">
+              <CloseIcon width={14} height={14} />
+            </button>
+            <span className="tg-toast-ico wd-pin-ico"><LockIcon width={24} height={24} /></span>
+            <strong className="wd-pin-title">Code PIN de retrait</strong>
+            <input
+              className="field wd-pin"
+              type="password"
+              inputMode="numeric"
+              maxLength={4}
+              autoFocus
+              autoComplete="off"
+              placeholder="••••"
+              value={pin}
+              onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))}
+              onKeyDown={(e) => e.key === 'Enter' && confirmSend()}
+            />
+            {pinError && <span className="wd-pin-err">{pinError}</span>}
+            <button type="button" className="tg-toast-btn wd-pin-btn" onClick={confirmSend} disabled={busy || pin.length !== 4}>
+              {busy ? 'Envoi…' : 'Valider'}
+            </button>
+          </div>
+        </div>,
+        document.body,
+      )}
     </div>,
     document.body,
   )

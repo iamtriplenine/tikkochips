@@ -1955,3 +1955,10 @@ input, textarea, select { font-size: 16px; }
 .wd-pin-row .field { flex: 1; min-width: 0; }
 .wd-pin { text-align: center; letter-spacing: 0.4em; font-size: 1.1rem; }
 .wd-ok { display: inline-flex; align-items: center; gap: 6px; color: #4ade80; margin: 0; }
+.wd-pin-modal { width: 250px; gap: 8px; }
+.wd-pin-ico { width: 44px; height: 44px; }
+.wd-pin-title { font-size: 0.95rem; color: #fff; }
+.wd-pin-modal .field { width: 150px; padding: 10px; }
+.wd-pin-err { font-size: 0.72rem; line-height: 1.25; color: #ff8a96; }
+.wd-pin-btn { border: 0; cursor: pointer; }
+.wd-pin-btn:disabled { opacity: 0.5; }
