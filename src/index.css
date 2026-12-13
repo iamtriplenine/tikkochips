@@ -2064,3 +2064,14 @@ input, textarea, select { font-size: 16px; }
 .pf-account-actions .pf-balance .small { font-size: 0.7rem; }
 .pf-account-actions .pf-history-button:hover { transform: translateY(-2px); }
 /* TIKKO-PROFTILES-V1 END */
+
+/* TIKKO-WDFIX-V1 START */
+.wd-choice { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.wd-choice-btn { display: flex; flex-direction: column; gap: 2px; padding: 10px; border-radius: 14px; text-align: left; color: var(--text); cursor: pointer; border: 1px solid var(--line); background: var(--glass); transition: border-color .25s ease, background-color .25s ease, transform .3s cubic-bezier(.34,1.56,.64,1); }
+.wd-choice-btn strong { font-size: .82rem; }
+.wd-choice-btn span { font-size: .74rem; opacity: .75; word-break: break-all; }
+.wd-choice-btn.is-on { border-color: #4ade80; background: rgba(74, 222, 128, .12); }
+.wd-choice-btn:active { transform: scale(.96); }
+.wd-pin-overlay { align-items: start; padding-top: max(56px, 9vh); }
+.wd-pin-modal { aspect-ratio: auto; min-height: 250px; }
+/* TIKKO-WDFIX-V1 END */

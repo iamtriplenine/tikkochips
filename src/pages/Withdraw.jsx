@@ -34,6 +34,7 @@ export default function Withdraw({ me, onUpdate, onClose }) {
   const [hasPin, setHasPin] = useState(false)
   const [canChangePhone, setCanChangePhone] = useState(false)
   const [phoneInput, setPhoneInput] = useState('')
+  const [phoneMode, setPhoneMode] = useState('account') // 'account' | 'other'
   const [pinInput, setPinInput] = useState('')
   const [pinInput2, setPinInput2] = useState('')
   const [pin, setPin] = useState('')
@@ -78,15 +79,17 @@ export default function Withdraw({ me, onUpdate, onClose }) {
   const saveSetup = async () => {
     setSetupError(''); setSetupOk('')
     const digits = phoneInput.replace(/\D/g, '')
-    const changePhone = canChangePhone && !wdPhone && digits && digits !== String(me?.contact || '').replace(/\D/g, '')
-    if (changePhone && (digits.length < 8 || digits.length > 15)) return setSetupError('Numéro de retrait invalide.')
+    const askPhone = canChangePhone && !wdPhone
+    const useAccount = askPhone && phoneMode === 'account'
+    const otherPhone = askPhone && phoneMode === 'other'
+    if (otherPhone && (digits.length < 8 || digits.length > 15)) return setSetupError('Numéro de retrait invalide.')
     if (!hasPin) {
       if (!/^\d{4}$/.test(pinInput)) return setSetupError('Le code PIN doit contenir 4 chiffres.')
       if (pinInput !== pinInput2) return setSetupError('Les deux codes PIN ne sont pas identiques.')
     }
     setSetupBusy(true)
     try {
-      await saveWithdrawalSetup(token, { phone: changePhone ? digits : '', pin: hasPin ? '' : pinInput })
+      await saveWithdrawalSetup(token, { phone: otherPhone ? digits : '', useAccount, pin: hasPin ? '' : pinInput })
       setSetupOk('Enregistré.')
       setPhoneInput(''); setPinInput(''); setPinInput2('')
       await loadInfo()
@@ -201,8 +204,20 @@ export default function Withdraw({ me, onUpdate, onClose }) {
                 <h3 className="admin-sub">Sécuriser mon retrait</h3>
                 {canChangePhone && !wdPhone && (
                   <>
-                    <label className="muted small" htmlFor="wd-phone">Numéro de réception Wave (facultatif)</label>
-                    <input id="wd-phone" className="field" inputMode="tel" placeholder={me?.contact} value={phoneInput} onChange={(e) => setPhoneInput(e.target.value.replace(/[^\d+ ]/g, ''))} />
+                    <span className="muted small">Numéro qui recevra tes retraits</span>
+                    <div className="wd-choice">
+                      <button type="button" className={`wd-choice-btn${phoneMode === 'account' ? ' is-on' : ''}`} onClick={() => setPhoneMode('account')}>
+                        <strong>Mon numéro d’inscription</strong>
+                        <span>{me?.contact}</span>
+                      </button>
+                      <button type="button" className={`wd-choice-btn${phoneMode === 'other' ? ' is-on' : ''}`} onClick={() => setPhoneMode('other')}>
+                        <strong>Un autre numéro</strong>
+                        <span>Wave</span>
+                      </button>
+                    </div>
+                    {phoneMode === 'other' && (
+                      <input id="wd-phone" className="field" inputMode="tel" autoFocus placeholder="Numéro Wave" value={phoneInput} onChange={(e) => setPhoneInput(e.target.value.replace(/[^\d+ ]/g, ''))} />
+                    )}
                   </>
                 )}
                 {!hasPin && (
@@ -217,7 +232,7 @@ export default function Withdraw({ me, onUpdate, onClose }) {
                 <p className="muted small">Attention : une fois enregistrés, le numéro de retrait et le code PIN ne pourront plus être modifiés. Le code PIN sera demandé à chaque retrait.</p>
                 {setupError && <p className="admin-error">{setupError}</p>}
                 {setupOk && <p className="small wd-ok"><CheckIcon width={16} height={16} /> {setupOk}</p>}
-                <button type="button" className="btn-primary" onClick={saveSetup} disabled={setupBusy}>{setupBusy ? 'Enregistrement…' : 'Enregistrer'}</button>
+                <button type="button" className="btn-primary" onClick={saveSetup} disabled={setupBusy}>{setupBusy ? 'Enregistrement…' : 'Confirmer'}</button>
               </div>
             )}
 
@@ -270,7 +285,7 @@ export default function Withdraw({ me, onUpdate, onClose }) {
         )}
       </div>
       {pinOpen && createPortal(
-        <div className="tg-overlay is-on">
+        <div className="tg-overlay wd-pin-overlay is-on">
           <div className="tg-toast wd-pin-modal" role="dialog" aria-modal="true">
             <button type="button" className="tg-toast-x" onClick={() => setPinOpen(false)} aria-label="Fermer">
               <CloseIcon width={14} height={14} />
