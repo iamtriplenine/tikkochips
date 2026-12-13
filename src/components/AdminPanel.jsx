@@ -9,6 +9,7 @@ import {
   adminUsers,
   adminUserDetail,
   adminResetWdPin,
+  adminDeleteUser,
   adminDeposits,
   adminDecideDeposit,
   adminSettings,
@@ -391,7 +392,7 @@ function UsersTab({ code }) {
           </div>
         ))}
       </div>
-      {openId && <UserDetail code={code} id={openId} onClose={() => setOpenId(null)} />}
+      {openId && <UserDetail code={code} id={openId} onClose={() => setOpenId(null)} onDeleted={(uid) => { setUsers((l) => (l || []).filter((u) => u.id !== uid)); setOpenId(null) }} />}
     </>
   )
 }
@@ -407,7 +408,7 @@ const DTABS = [
   ['team', 'Équipe'],
 ]
 
-function UserDetail({ code, id, onClose }) {
+function UserDetail({ code, id, onClose, onDeleted }) {
   const [d, setD] = useState(null)
   const [error, setError] = useState('')
   const [tab, setTab] = useState('resume')
@@ -467,6 +468,10 @@ function UserDetail({ code, id, onClose }) {
               try { await adminResetWdPin(code, id); setD({ ...d, wd: { ...d.wd, hasPin: false } }) } catch (e) { setError(e.message) }
             }}>Réinitialiser le code PIN</button>
           )}
+          <button type="button" className="btn-danger" onClick={async () => {
+            if (!window.confirm(`Supprimer définitivement le compte de ${d.user.name} (${d.user.contact}) ?\nSolde, produits, dépôts, retraits et historique seront effacés. Cette action est irréversible.`)) return
+            try { await adminDeleteUser(code, id); onDeleted?.(id) } catch (e) { setError(e.message) }
+          }}>Supprimer ce compte</button>
           <p className="muted small">
             Inscrit le {dateFr.format(new Date(d.user.created_at))}
             {d.user.parent_name ? ` · Parrain : ${d.user.parent_name}` : ''}
