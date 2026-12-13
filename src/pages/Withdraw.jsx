@@ -40,6 +40,7 @@ export default function Withdraw({ me, onUpdate, onClose }) {
   const [pin, setPin] = useState('')
   const [pinOpen, setPinOpen] = useState(false)
   const [feePct, setFeePct] = useState(18) // TIKKO-WDFEE-V1
+  const [needsReferral, setNeedsReferral] = useState(false) // TIKKO-WDREF-V1
   const [pinError, setPinError] = useState('')
   const [setupBusy, setSetupBusy] = useState(false)
   const [setupError, setSetupError] = useState('')
@@ -53,6 +54,7 @@ export default function Withdraw({ me, onUpdate, onClose }) {
       setHasDeposit(Boolean(r.hasDeposit))
       setWdPhone(r.wdPhone || '')
       setHasPin(Boolean(r.hasPin))
+      setNeedsReferral(Boolean(r.needsReferral))
       setCanChangePhone(Boolean(r.canChangePhone))
     }).catch(() => {})
 
@@ -251,6 +253,12 @@ export default function Withdraw({ me, onUpdate, onClose }) {
               value={amount}
               onChange={(e) => setAmount(e.target.value.replace(/\D/g, ''))}
             />
+            {needsReferral && (
+              <div className="wd-lock-msg" role="alert">
+                <LockIcon width={18} height={18} />
+                <p>Pour lancer ton prochain retrait, tu dois avoir parrainé au moins une personne qui a déjà effectué son premier dépôt et possède une machine (produit). Tant que cette condition n’est pas remplie, les retraits sont bloqués.</p>
+              </div>
+            )}
             {value > 0 && (
               <div className="wd-recap">
                 <div><span>Montant retiré de ton solde</span><strong>{money(value)}</strong></div>
@@ -259,7 +267,7 @@ export default function Withdraw({ me, onUpdate, onClose }) {
               </div>
             )}
             {error && <p className="admin-error">{error}</p>}
-            <button type="button" className="btn-primary" onClick={send} disabled={busy || !value || !hasProduct || !hasDeposit || !hasPin}>
+            <button type="button" className="btn-primary" onClick={send} disabled={busy || !value || !hasProduct || !hasDeposit || !hasPin || needsReferral}>
               {busy ? 'Envoi…' : 'Lancer le retrait'}
             </button>
 
