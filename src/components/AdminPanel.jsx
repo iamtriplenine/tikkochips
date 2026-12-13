@@ -10,6 +10,7 @@ import {
   adminUserDetail,
   adminResetWdPin,
   adminDeleteUser,
+  adminDeleteOrder,
   adminDeposits,
   adminDecideDeposit,
   adminSettings,
@@ -484,7 +485,19 @@ function UserDetail({ code, id, onClose, onDeleted }) {
     if (tab === 'withdrawals')
       body = d.withdrawals.length ? d.withdrawals.map((x) => row(x.id, money(x.net ?? x.amount), ST[x.status] || x.status, `demandé ${money(x.amount)} · frais ${money(x.fee)} · ${x.phone} · ${dateFr.format(new Date(x.created_at))}`)) : empty
     if (tab === 'orders')
-      body = d.orders.length ? d.orders.map((x) => row(x.id, x.name, money(x.price), `Payé ${x.paid_days}/${x.reward_days} j · ${money(x.reward_daily_points)}/jour · ${dateFr.format(new Date(x.created_at))}`)) : empty
+      body = d.orders.length ? d.orders.map((x) => (
+        <div className="ud-row" key={x.id}>
+          <div>
+            <strong>{x.name}</strong>
+            <div className="muted small">{`Payé ${x.paid_days}/${x.reward_days} j · ${money(x.reward_daily_points)}/jour · ${dateFr.format(new Date(x.created_at))}`}</div>
+          </div>
+          <span className="small">{money(x.price)}</span>
+          <button type="button" className="btn-danger" onClick={async () => {
+            if (!window.confirm(`Retirer le produit ${x.name} de ${d.user.name} ?\nIl ne génèrera plus de gains. Aucun remboursement n’est fait.`)) return
+            try { await adminDeleteOrder(code, x.id); setD({ ...d, orders: d.orders.filter((o) => o.id !== x.id) }) } catch (e) { setError(e.message) }
+          }}>Retirer</button>
+        </div>
+      )) : empty
     if (tab === 'earnings')
       body = d.earnings.length ? d.earnings.map((x) => row(x.id, `+${money(x.amount)}`, x.balance_type, `${x.description} · ${dateFr.format(new Date(x.created_at))}`)) : empty
     if (tab === 'team')
