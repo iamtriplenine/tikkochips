@@ -125,6 +125,7 @@ export const fetchWithdrawalInfo = (token) => call('/withdrawal-info', null, tok
 export const fetchMyWithdrawals = (token) => call('/withdrawals', null, token)
 export const createWithdrawal = (token, amount, pin) => call('/withdrawals', { amount, pin }, token) // TIKKO-WDPIN-V1
 export const saveWithdrawalSetup = (token, data) => call('/withdrawal-setup', data, token)
+export const adminDeleteRecords = (code, payload) => adminCall('/records/delete', code, payload) // TIKKO-DELRECORDS-V1
 export const adminDeleteOrder = (code, id) => adminCall('/orders/delete', code, { id }) // TIKKO-DELORDER-V1
 export const adminDeleteUser = (code, id) => adminCall('/users/delete', code, { id }) // TIKKO-DELUSER-V1
 export const adminResetWdPin = (code, id) => adminCall('/users/reset-wd-pin', code, { id })

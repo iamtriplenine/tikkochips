@@ -11,6 +11,7 @@ import {
   adminResetWdPin,
   adminDeleteUser,
   adminDeleteOrder,
+  adminDeleteRecords,
   adminDeposits,
   adminDecideDeposit,
   adminSettings,
@@ -420,14 +421,32 @@ function UserDetail({ code, id, onClose, onDeleted }) {
       .catch((e) => setError(e.message))
   }, [code, id])
 
-  const row = (key, left, right, sub) => (
+  const dropRecord = async (kind, rid) => {
+    if (!window.confirm('Supprimer cette trace ? Le solde de l’utilisateur ne change pas.')) return
+    try {
+      await adminDeleteRecords(code, { kind, id: rid })
+      setD({ ...d, [kind]: d[kind].filter((r) => r.id !== rid) })
+    } catch (e) { setError(e.message) }
+  }
+  const dropAll = async (kind) => {
+    if (!window.confirm('Effacer tout l’historique de cet onglet pour cet utilisateur ? (les éléments en attente sont conservés) Le solde ne change pas.')) return
+    try {
+      await adminDeleteRecords(code, { kind, userId: id, all: true })
+      setD({ ...d, [kind]: d[kind].filter((r) => r.status === 'pending') })
+    } catch (e) { setError(e.message) }
+  }
+  const row = (key, left, right, sub, kind) => (
     <div className="ud-row" key={key}>
       <div>
         <strong>{left}</strong>
         {sub && <div className="muted small">{sub}</div>}
       </div>
       <span className="small">{right}</span>
+      {kind && <button type="button" className="btn-danger" onClick={() => dropRecord(kind, key)}>Suppr.</button>}
     </div>
+  )
+  const clearBtn = (kind) => (
+    <button type="button" className="btn-danger" onClick={() => dropAll(kind)}>Tout effacer</button>
   )
   const empty = <p className="muted small">Aucun élément.</p>
 
@@ -481,9 +500,9 @@ function UserDetail({ code, id, onClose, onDeleted }) {
         </>
       )
     if (tab === 'deposits')
-      body = d.deposits.length ? d.deposits.map((x) => row(x.id, money(x.amount), ST[x.status] || x.status, `${x.method} · frais ${money(x.fee)} · ${dateFr.format(new Date(x.created_at))}`)) : empty
+      body = d.deposits.length ? <>{clearBtn('deposits')}{d.deposits.map((x) => row(x.id, money(x.amount), ST[x.status] || x.status, `${x.method} · frais ${money(x.fee)} · ${dateFr.format(new Date(x.created_at))}`, 'deposits'))}</> : empty
     if (tab === 'withdrawals')
-      body = d.withdrawals.length ? d.withdrawals.map((x) => row(x.id, money(x.net ?? x.amount), ST[x.status] || x.status, `demandé ${money(x.amount)} · frais ${money(x.fee)} · ${x.phone} · ${dateFr.format(new Date(x.created_at))}`)) : empty
+      body = d.withdrawals.length ? <>{clearBtn('withdrawals')}{d.withdrawals.map((x) => row(x.id, money(x.net ?? x.amount), ST[x.status] || x.status, `demandé ${money(x.amount)} · frais ${money(x.fee)} · ${x.phone} · ${dateFr.format(new Date(x.created_at))}`, 'withdrawals'))}</> : empty
     if (tab === 'orders')
       body = d.orders.length ? d.orders.map((x) => (
         <div className="ud-row" key={x.id}>
@@ -499,7 +518,7 @@ function UserDetail({ code, id, onClose, onDeleted }) {
         </div>
       )) : empty
     if (tab === 'earnings')
-      body = d.earnings.length ? d.earnings.map((x) => row(x.id, `+${money(x.amount)}`, x.balance_type, `${x.description} · ${dateFr.format(new Date(x.created_at))}`)) : empty
+      body = d.earnings.length ? <>{clearBtn('earnings')}{d.earnings.map((x) => row(x.id, `+${money(x.amount)}`, x.balance_type, `${x.description} · ${dateFr.format(new Date(x.created_at))}`, 'earnings'))}</> : empty
     if (tab === 'team')
       body = d.referrals.length ? d.referrals.map((x) => row(x.id, x.name, x.contact, dateFr.format(new Date(x.created_at)))) : empty
   }
