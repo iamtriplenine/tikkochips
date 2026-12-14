@@ -976,13 +976,13 @@ function GiftsTab({ code }) {
         {gifts && gifts.length === 0 && <p className="muted small">Aucun cadeau pour le moment.</p>}
         {(gifts || []).map((g) => {
           const full = g.used_count >= g.max_uses
-          const state = !g.active ? { t: 'Désactivé', c: 'is-ko' } : full ? { t: 'Épuisé', c: 'is-pending' } : { t: 'Actif', c: 'is-ok' }
+          const state = g.expired ? { t: 'Expiré', c: 'is-ko' } : !g.active ? { t: 'Désactivé', c: 'is-ko' } : full ? { t: 'Épuisé', c: 'is-pending' } : { t: 'Actif', c: 'is-ok' }
           return (
             <div className="admin-item" key={g.id}>
               <span className="row-text">
                 <strong className="gift-code">{g.code}</strong>
                 <span className="muted small">
-                  {money(g.amount)} · {g.used_count}/{g.max_uses} personnes
+                  {money(g.amount)} · {g.used_count}/{g.max_uses} personnes · {g.expired ? 'expiré à minuit' : 'expire ce soir à minuit'}
                 </span>
               </span>
               <span className={`pay-badge ${state.c}`}>{state.t}</span>
