@@ -114,7 +114,7 @@ export const fetchDepositInfo = () => call('/deposit-info')
 export const fetchMyDeposits = (token) => call('/deposits', null, token)
 export const createDeposit = (token, body) => call('/deposits', body, token)
 export const adminDeposits = (code, status) => adminCall('/deposits', code, { status })
-export const adminDecideDeposit = (code, id, action) => adminCall('/deposits/decide', code, { id, action })
+export const adminDecideDeposit = (code, id, action, amount) => adminCall('/deposits/decide', code, { id, action, amount })
 export const adminSettings = (code, values) => adminCall('/settings', code, values ? { save: true, ...values } : {})
 
 // ---------- Achats ----------

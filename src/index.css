@@ -2120,3 +2120,7 @@ input, textarea, select { font-size: 16px; }
 .admin-alert-icon { font-size: 4rem; }
 .sheet-backdrop.alert-code { z-index: 1900; }
 @keyframes alert-drop { from { transform: translateY(-100%); } to { transform: none; } }
+
+/* TIKKO-DEPAMT-V1 */
+.admin-deposit-edit { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 4px; }
+.admin-deposit-edit input { background: #0d0a1f; border: 1px solid rgba(255,255,255,.18); color: #fff; border-radius: 10px; padding: 10px 12px; font-size: 16px; width: 100%; box-sizing: border-box; }

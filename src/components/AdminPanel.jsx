@@ -655,6 +655,7 @@ function DepositsTab({ code }) {
   const [list, setList] = useState(null)
   const [error, setError] = useState('')
   const [zoom, setZoom] = useState('')
+  const [amounts, setAmounts] = useState({})
   const [busyId, setBusyId] = useState(null)
 
   useEffect(() => {
@@ -668,7 +669,7 @@ function DepositsTab({ code }) {
     setBusyId(id)
     setError('')
     try {
-      await adminDecideDeposit(code, id, action)
+      await adminDecideDeposit(code, id, action, action === 'approve' ? Number(amounts[id]) || undefined : undefined)
       setList((l) => l.filter((d) => d.id !== id))
     } catch (err) {
       setError(err.message)
@@ -711,6 +712,12 @@ function DepositsTab({ code }) {
               </a>
               <span className="muted small">{dateFr.format(new Date(d.created_at))}</span>
             </div>
+            {d.status === 'pending' && (
+              <label className="admin-deposit-edit small muted">
+                Montant à créditer (modifiable)
+                <input type="number" inputMode="numeric" min="1" value={amounts[d.id] ?? d.amount} onChange={(e) => setAmounts((a) => ({ ...a, [d.id]: e.target.value }))} />
+              </label>
+            )}
             {d.status === 'pending' && (
               <div className="admin-deposit-actions">
                 <button
