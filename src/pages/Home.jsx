@@ -170,8 +170,9 @@ export default function Home({ me, onUpdate }) {
           <p className="muted small">Aucun produit pour le moment.</p>
         ) : (
           <div className="product-grid">
-            {[...products].sort((x, y) => Number(x.price) - Number(y.price)).map((p) => (
+            {[...products].sort((x, y) => Number(!!y.limited) - Number(!!x.limited) || Number(x.price) - Number(y.price)).map((p) => (
               <article className={`product-card${p.available === false ? ' is-unavailable' : ''}`} key={p.id}>
+                {p.limited && <span className="limited-badge">Produit limité</span>}
                 <img src={p.image} alt={p.name} loading="lazy" />
                 <div className="product-info">
                   <strong>{p.name}</strong>

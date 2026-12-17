@@ -2104,3 +2104,9 @@ input, textarea, select { font-size: 16px; }
 .notif-react.is-active { background: #2f7bff; border-color: #2f7bff; color: #fff; }
 .notif-react.is-active .notif-react-n { opacity: 1; }
 /* TIKKO-REACT-V1 END */
+/* TIKKO-LIMITE-V1 */
+.product-card { position: relative; }
+.limited-badge { position: absolute; top: 8px; left: 8px; z-index: 1; padding: 4px 9px; border-radius: 999px; background: #e11d48; color: #fff; font-size: 0.68rem; font-weight: 700; text-transform: uppercase; }
+.product-kinds { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+.product-kinds button { padding: 10px 6px; border: 1px solid var(--line); border-radius: 14px; background: transparent; color: inherit; font: inherit; font-size: 0.85rem; cursor: pointer; }
+.product-kinds button.is-on { background: #e11d48; border-color: #e11d48; color: #fff; font-weight: 600; }

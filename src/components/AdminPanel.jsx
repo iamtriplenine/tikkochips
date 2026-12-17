@@ -203,6 +203,8 @@ function ProductsTab({ code, products, onChange }) {
   const [confirmDel, setConfirmDel] = useState(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [limited, setLimited] = useState(true)
+  const shown = products.filter((p) => !!p.limited === limited)
 
   const pick = async (e) => {
     const file = e.target.files?.[0]
@@ -220,7 +222,7 @@ function ProductsTab({ code, products, onChange }) {
     setBusy(true)
     setError('')
     try {
-      const { product } = await adminAddProduct(code, { name, price, image, maxPerUser, rewardDays, rewardDailyPoints, available })
+      const { product } = await adminAddProduct(code, { name, price, image, maxPerUser, rewardDays, rewardDailyPoints, available, limited })
       onChange([product, ...products])
       setName('')
       setPrice('')
@@ -257,6 +259,13 @@ function ProductsTab({ code, products, onChange }) {
 
   return (
     <>
+      <div className="product-kinds">
+        {[true, false].map((kind) => (
+          <button key={String(kind)} type="button" className={limited === kind ? 'is-on' : ''} disabled={busy} onClick={() => setLimited(kind)}>
+            {kind ? 'Produits limités' : 'Produits normaux'} ({products.filter((p) => !!p.limited === kind).length})
+          </button>
+        ))}
+      </div>
       <form className="admin-form" onSubmit={add}>
         <label className="admin-photo">
           {image ? <img src={image} alt="" /> : <ImageIcon width={34} height={34} />}
@@ -294,13 +303,13 @@ function ProductsTab({ code, products, onChange }) {
         </label>
         {error && <p className="admin-error">{error}</p>}
         <button className="btn-primary" disabled={busy || !name || !price || !image || ((Number(rewardDays) === 0) !== (Number(rewardDailyPoints) === 0))}>
-          <PlusIcon width={18} height={18} /> {busy ? 'Ajout…' : 'Ajouter le produit'}
+          <PlusIcon width={18} height={18} /> {busy ? 'Ajout…' : limited ? 'Ajouter le produit limité' : 'Ajouter le produit'}
         </button>
       </form>
 
-      <h3 className="admin-sub">Produits en ligne ({products.length})</h3>
+      <h3 className="admin-sub">{limited ? 'Produits limités' : 'Produits normaux'} en ligne ({shown.length})</h3>
       <div className="admin-list">
-        {products.map((p) => (
+        {shown.map((p) => (
           <div className={`admin-item${p.available === false ? ' is-off' : ''}`} key={p.id}>
             <img src={p.image} alt="" />
             <span className="row-text">
