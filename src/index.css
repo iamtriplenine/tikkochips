@@ -2110,3 +2110,13 @@ input, textarea, select { font-size: 16px; }
 .product-kinds { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
 .product-kinds button { padding: 10px 6px; border: 1px solid var(--line); border-radius: 14px; background: transparent; color: inherit; font: inherit; font-size: 0.85rem; cursor: pointer; }
 .product-kinds button.is-on { background: #e11d48; border-color: #e11d48; color: #fff; font-weight: 600; }
+
+/* TIKKO-ALERTE-V1 */
+.admin-alert { position: fixed; inset: 0; z-index: 1800; display: flex; background: rgba(0,0,0,0.85); }
+.admin-alert-box { width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 32px 24px; background: #b91c1c; color: #fff; text-align: center; animation: alert-drop 0.35s ease-out; }
+.admin-alert-box h2, .admin-alert-box p { margin: 0; }
+.admin-alert-box button { width: 100%; max-width: 320px; }
+.admin-alert-box .btn-ghost { color: #fff; border: 1px solid #fff; }
+.admin-alert-icon { font-size: 4rem; }
+.sheet-backdrop.alert-code { z-index: 1900; }
+@keyframes alert-drop { from { transform: translateY(-100%); } to { transform: none; } }

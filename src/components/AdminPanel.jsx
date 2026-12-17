@@ -85,7 +85,7 @@ export function compressImage(file, max = 700) {
   })
 }
 
-export function CodePrompt({ onClose, onSuccess }) {
+export function CodePrompt({ onClose, onSuccess, className = '' }) {
   const [code, setCode] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -106,7 +106,7 @@ export function CodePrompt({ onClose, onSuccess }) {
 
   // Rendu directement dans <body> : rien du site ne peut le décaler ou passer devant
   return createPortal(
-    <div className="sheet-backdrop" onClick={onClose}>
+    <div className={`sheet-backdrop ${className}`} onClick={onClose}>
       <form className="sheet glass code-sheet" onClick={(e) => e.stopPropagation()} onSubmit={submit}>
         <h2 className="section-title">Code administrateur</h2>
         <input
@@ -1056,8 +1056,8 @@ function GiftTelegram({ code }) {
   )
 }
 
-export default function AdminPanel({ code, products, onChange, onClose }) {
-  const [tab, setTab] = useState('stats')
+export default function AdminPanel({ code, products, onChange, onClose, initialTab = 'stats' }) {
+  const [tab, setTab] = useState(initialTab)
 
   // Bloque le défilement de la page derrière le panel
   useEffect(() => {

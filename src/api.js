@@ -64,6 +64,7 @@ async function adminCall(path, code, body = {}) {
   if (!res.ok) throw new Error(data.error || 'Une erreur est survenue.')
   return data
 }
+export const adminAlerts = () => adminCall('/alerts', '') // TIKKO-ALERTE-V1
 export const adminCheck = (code) => adminCall('/check', code)
 export const adminAddProduct = (code, body) => adminCall('/products', code, body)
 export const adminDeleteProduct = (code, id) => adminCall('/products/delete', code, { id })
