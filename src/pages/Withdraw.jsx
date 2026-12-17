@@ -41,6 +41,7 @@ export default function Withdraw({ me, onUpdate, onClose }) {
   const [pinOpen, setPinOpen] = useState(false)
   const [feePct, setFeePct] = useState(18) // TIKKO-WDFEE-V1
   const [needsReferral, setNeedsReferral] = useState(false) // TIKKO-WDREF-V1
+  const [requiredRef, setRequiredRef] = useState(1)
   const [pinError, setPinError] = useState('')
   const [setupBusy, setSetupBusy] = useState(false)
   const [setupError, setSetupError] = useState('')
@@ -55,6 +56,7 @@ export default function Withdraw({ me, onUpdate, onClose }) {
       setWdPhone(r.wdPhone || '')
       setHasPin(Boolean(r.hasPin))
       setNeedsReferral(Boolean(r.needsReferral))
+      setRequiredRef(Number(r.requiredReferrals) || 1)
       setCanChangePhone(Boolean(r.canChangePhone))
     }).catch(() => {})
 
@@ -256,7 +258,9 @@ export default function Withdraw({ me, onUpdate, onClose }) {
             {needsReferral && (
               <div className="wd-lock-msg" role="alert">
                 <LockIcon width={18} height={18} />
-                <p>Pour lancer ton prochain retrait, tu dois avoir parrainé au moins une personne qui a déjà effectué son premier dépôt et possède une machine (produit). Tant que cette condition n’est pas remplie, les retraits sont bloqués.</p>
+                <p>{requiredRef >= 2
+                  ? 'Pour lancer ton 3e retrait, tu dois avoir parrain\u00e9 2 personnes qui ont chacune d\u00e9j\u00e0 effectu\u00e9 leur premier d\u00e9p\u00f4t et poss\u00e8dent une machine (produit). Tant que cette condition n\u2019est pas remplie, les retraits sont bloqu\u00e9s.'
+                  : 'Pour lancer ton prochain retrait, tu dois avoir parrain\u00e9 au moins une personne qui a d\u00e9j\u00e0 effectu\u00e9 son premier d\u00e9p\u00f4t et poss\u00e8de une machine (produit). Tant que cette condition n\u2019est pas remplie, les retraits sont bloqu\u00e9s.'}</p>
               </div>
             )}
             {value > 0 && (
