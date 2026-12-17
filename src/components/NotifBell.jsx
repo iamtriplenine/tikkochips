@@ -1,9 +1,18 @@
 import { useCallback, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { BellIcon, CloseIcon } from './icons'
-import { fetchNotifications, markNotificationsRead, getToken } from '../api'
+import { fetchNotifications, markNotificationsRead, reactToNotification, getToken } from '../api'
 
 const dateFr = new Intl.DateTimeFormat('fr-FR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
+
+// 5 reactions (TIKKO-REACT-V1)
+const REACTIONS = [
+  { key: 'heart', emoji: '\u2764\uFE0F' },
+  { key: 'like', emoji: '\uD83D\uDC4D' },
+  { key: 'laugh', emoji: '\uD83D\uDE02' },
+  { key: 'wow', emoji: '\uD83D\uDE2E' },
+  { key: 'fire', emoji: '\uD83D\uDD25' },
+]
 
 // Cloche de notifications : point rouge animé seulement s'il y a du non lu
 export default function NotifBell() {
@@ -27,6 +36,27 @@ export default function NotifBell() {
     const timer = setInterval(load, 60000)
     return () => clearInterval(timer)
   }, [load])
+
+  const react = (n, key) => {
+    const token = getToken()
+    if (!token) return
+    const prev = list
+    setList((l) =>
+      l.map((x) => {
+        if (x.id !== n.id) return x
+        const reactions = { ...(x.reactions || {}) }
+        if (x.myReaction) reactions[x.myReaction] = Math.max(0, (reactions[x.myReaction] || 1) - 1)
+        const myReaction = x.myReaction === key ? null : key
+        if (myReaction) reactions[key] = (reactions[key] || 0) + 1
+        return { ...x, reactions, myReaction }
+      }),
+    )
+    reactToNotification(token, n.id, key)
+      .then((r) =>
+        setList((l) => l.map((x) => (x.id === n.id ? { ...x, reactions: r.reactions, myReaction: r.myReaction } : x))),
+      )
+      .catch(() => setList(prev))
+  }
 
   const openSheet = () => {
     setOpen(true)
@@ -61,6 +91,24 @@ export default function NotifBell() {
                   <strong>{n.title}</strong>
                   <p className="small">{n.body}</p>
                   <span className="muted small">{dateFr.format(new Date(n.created_at))}</span>
+                  <div className="notif-reacts">
+                    {REACTIONS.map(({ key, emoji }) => {
+                      const count = n.reactions?.[key] || 0
+                      const active = n.myReaction === key
+                      return (
+                        <button
+                          type="button"
+                          key={key}
+                          className={`notif-react${active ? ' is-active' : ''}`}
+                          aria-pressed={active}
+                          onClick={() => react(n, key)}
+                        >
+                          <span className="notif-react-emo">{emoji}</span>
+                          {count > 0 && <span className="notif-react-n">{count}</span>}
+                        </button>
+                      )
+                    })}
+                  </div>
                 </div>
               ))}
             </div>
