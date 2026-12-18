@@ -11,6 +11,7 @@ import {
   adminUserDetail,
   adminResetWdPin,
   adminDeleteUser,
+  notifImageUrl,
   adminSetBadge,
   adminTransferBalance,
   adminDeleteOrder,
@@ -582,6 +583,7 @@ function UserDetail({ code, id, onClose, onDeleted }) {
 function NotifsTab({ code }) {
   const [list, setList] = useState(null)
   const [target, setTarget] = useState('all')
+  const [image, setImage] = useState('')
   const [phone, setPhone] = useState('')
   const [title, setTitle] = useState('')
   const [text, setText] = useState('')
@@ -605,9 +607,10 @@ function NotifsTab({ code }) {
     setOk('')
     setBusy(true)
     try {
-      await adminSendNotification(code, { title, body: text, phone: target === 'one' ? phone : '' })
+      await adminSendNotification(code, { title, body: text, phone: target === 'one' ? phone : '', image })
       setTitle('')
       setText('')
+      setImage('')
       setOk(target === 'one' ? 'Notification envoyée à cette personne.' : 'Notification envoyée à tout le monde.')
       await reload()
     } catch (err) {
@@ -638,6 +641,21 @@ function NotifsTab({ code }) {
         )}
         <input className="field" maxLength={80} placeholder="Titre" value={title} onChange={(e) => setTitle(e.target.value)} />
         <textarea className="field" rows={4} maxLength={500} placeholder="Message" value={text} onChange={(e) => setText(e.target.value)} />
+        <label className="btn-ghost notif-pick">
+          {image ? 'Changer l’image' : 'Ajouter une image (facultatif)'}
+          <input type="file" accept="image/*" hidden onChange={async (e) => {
+            const f = e.target.files?.[0]
+            e.target.value = ''
+            if (!f) return
+            try { setImage(await compressImage(f, 900)) } catch (err) { setError(err.message) }
+          }} />
+        </label>
+        {image && (
+          <div className="notif-preview">
+            <img src={image} alt="" />
+            <button type="button" className="btn-danger" onClick={() => setImage('')}>Retirer l’image</button>
+          </div>
+        )}
         {error && <p className="admin-error">{error}</p>}
         {ok && <p className="small">{ok}</p>}
         <button className="btn-primary" disabled={busy || !title.trim() || !text.trim() || (target === 'one' && !phone.trim())}>
@@ -652,6 +670,7 @@ function NotifsTab({ code }) {
           <div className="admin-item" key={n.id}>
             <span className="row-text">
               <strong>{n.title}</strong>
+              {n.image_url && <img className="notif-thumb" src={notifImageUrl(n.image_url)} alt="" loading="lazy" />}
               <span className="muted small">{n.body}</span>
               <span className="muted small">
                 {n.user_id ? `À : ${n.user_name} (${n.user_contact})` : 'À : tout le monde'} · {dateFr.format(new Date(n.created_at))}

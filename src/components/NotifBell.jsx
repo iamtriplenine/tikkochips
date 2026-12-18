@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { BellIcon, CloseIcon } from './icons'
-import { fetchNotifications, markNotificationsRead, reactToNotification, getToken } from '../api'
+import { fetchNotifications, markNotificationsRead, reactToNotification, getToken, notifImageUrl } from '../api'
 
 const dateFr = new Intl.DateTimeFormat('fr-FR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
 
@@ -88,6 +88,7 @@ export default function NotifBell() {
               {list.length === 0 && <p className="muted small">Aucune notification pour le moment.</p>}
               {list.map((n) => (
                 <div className="notif-item" key={n.id}>
+                  {n.image_url && <img className="notif-img" src={notifImageUrl(n.image_url)} alt="" loading="lazy" />}
                   <strong>{n.title}</strong>
                   <p className="small">{n.body}</p>
                   <span className="muted small">{dateFr.format(new Date(n.created_at))}</span>

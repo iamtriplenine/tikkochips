@@ -2238,3 +2238,14 @@ input, textarea, select { font-size: 16px; }
 .rk-wrap .userAvatar { bottom: auto; top: 84px; left: 20px; }
 .rk-wrap .userName { position: absolute; top: 81px; left: 54px; margin: 0; font-size: 17px; line-height: 28px; max-width: calc(100% - 180px); }
 .rk-wrap .splitLine { top: 122px; width: 67%; }
+
+/* TIKKO-NOTIFIMG-V1 */
+.notif-img { display: block; width: 100%; max-height: 240px; object-fit: cover; border-radius: 14px; margin-bottom: 8px; }
+.notif-pick { display: block; text-align: center; cursor: pointer; padding: 12px; }
+.notif-preview { display: flex; flex-direction: column; gap: 8px; align-items: stretch; }
+.notif-preview img { width: 100%; max-height: 200px; object-fit: cover; border-radius: 12px; }
+.notif-thumb { display: block; width: 100%; max-height: 140px; object-fit: cover; border-radius: 10px; margin: 6px 0; }
+/* Cartes de classement : deux nombres (total / avec depot) */
+.rk-wrap .rk-two { display: flex; gap: 14px; margin-left: 60px; }
+.rk-wrap .rk-stat .gradesBoxLabel { margin-left: 0; letter-spacing: 1px; font-size: 11px; white-space: nowrap; }
+.rk-wrap .rk-stat .gradesBoxNum { margin-left: 0; }

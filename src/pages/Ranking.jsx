@@ -6,7 +6,7 @@ import { CloseIcon } from '../components/icons'
 const SUFFIX = { 1: 'st', 2: 'nd', 3: 'rd' }
 
 // Carte de classement : code Uiverse (sohoning), utilisee pour la 1re, 2e et 3e place
-function RankCard({ pos, name, score }) {
+function RankCard({ pos, name, score, total }) {
   const [open, setOpen] = useState(false)
   return (
     <div className={`cards rank-${pos}${open ? ' open' : ''}`} onClick={() => setOpen((v) => !v)}>
@@ -47,8 +47,8 @@ function RankCard({ pos, name, score }) {
             <path d="M591.1 805H450.7c-6.7 0-12.2-5.5-12.2-12.2V254.9c0-6.7 5.5-12.2 12.2-12.2h140.4c6.7 0 12.2 5.5 12.2 12.2v537.9c0 6.7-5.5 12.2-12.2 12.2z" fill="#f2be45"></path>
             <path d="M804.4 805H663.9c-6.7 0-12.2-5.5-12.2-12.2v-281c0-6.7 5.5-12.2 12.2-12.2h140.4c6.7 0 12.2 5.5 12.2 12.2v281c0.1 6.7-5.4 12.2-12.1 12.2z" fill="#ea9518"></path>
           </svg>
-          <p className="gradesBoxLabel">FILLEULS</p>
-          <p className="gradesBoxNum">{score}</p>
+          <div className="rk-two"><div className="rk-stat"><p className="gradesBoxLabel">TOTAL</p><p className="gradesBoxNum">{total}</p></div><div className="rk-stat"><p className="gradesBoxLabel">AVEC DÉPÔT</p>
+          <p className="gradesBoxNum">{score}</p></div></div>
         </div>
       </div>
     </div>
@@ -97,7 +97,7 @@ export default function Ranking({ onClose }) {
 
         <div className="rk-wrap">
           {podium.map((r) => (
-            <RankCard key={r.pos} pos={r.pos} name={r.name} score={r.active} />
+            <RankCard key={r.pos} pos={r.pos} name={r.name} score={r.active} total={r.referred} />
           ))}
         </div>
 
@@ -107,7 +107,7 @@ export default function Ranking({ onClose }) {
               <div className={`rk-row${r.isMe ? ' is-me' : ''}`} key={r.pos}>
                 <span className="rk-pos">{r.pos}</span>
                 <strong className="rk-name">{r.name}</strong>
-                <span className="rk-score">{r.active} filleul{r.active > 1 ? 's' : ''}</span>
+                <span className="rk-score">{r.active} avec dépôt · {r.referred} au total</span>
               </div>
             ))}
           </div>
@@ -116,7 +116,7 @@ export default function Ranking({ onClose }) {
         {data && (
           <p className="rk-me small">
             {me
-              ? <>Ta position : <strong>{me.pos}{me.pos === 1 ? 'er' : 'e'}</strong> · {me.active} filleul{me.active > 1 ? 's' : ''} avec dépôt validé</>
+              ? <>Ta position : <strong>{me.pos}{me.pos === 1 ? 'er' : 'e'}</strong> · {me.active} avec dépôt validé sur {me.referred} parrainé{me.referred > 1 ? 's' : ''}</>
               : 'Tu n’es pas encore classé : parraine des personnes qui font un dépôt validé.'}
           </p>
         )}
