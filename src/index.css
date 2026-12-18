@@ -2228,3 +2228,13 @@ input, textarea, select { font-size: 16px; }
 .rk-score { flex: none; font-size: .78rem; color: var(--muted); }
 .rk-me { margin: 16px 0 0; text-align: center; color: var(--muted); }
 .rk-me strong { color: var(--cream); }
+
+/* TIKKO-RANK2-V1 : cartes pleine largeur, pseudo au-dessus du trait dore */
+.rk-wrap { align-items: stretch; width: 100%; }
+.rk-wrap .cards { width: 100%; }
+.rk-wrap .outlinePage, .rk-wrap .detailPage { width: 100%; }
+.rk-wrap .ranking_number { font-size: 72px; line-height: 72px; top: 4px; }
+.rk-wrap .ranking_word { font-size: 36px; }
+.rk-wrap .userAvatar { bottom: auto; top: 84px; left: 20px; }
+.rk-wrap .userName { position: absolute; top: 81px; left: 54px; margin: 0; font-size: 17px; line-height: 28px; max-width: calc(100% - 180px); }
+.rk-wrap .splitLine { top: 122px; width: 67%; }
