@@ -43,16 +43,18 @@ export default function AdminAlert({ onPanelClose }) {
 
   const dep = data?.deposits
   const wd = data?.withdrawals
+  const sp = data?.support
   const newDep = !!dep?.count && dep.last > (seen.deposits || 0)
   const newWd = !!wd?.count && wd.last > (seen.withdrawals || 0)
-  const show = newDep || newWd
+  const newSp = !!sp?.count && sp.last > (seen.support || 0)
+  const show = newDep || newWd || newSp
 
   useEffect(() => {
     if (show) navigator.vibrate?.([300, 150, 300])
-  }, [show, dep?.last, wd?.last])
+  }, [show, dep?.last, wd?.last, sp?.last])
 
   const dismiss = () => {
-    const next = { deposits: dep?.last || seen.deposits || 0, withdrawals: wd?.last || seen.withdrawals || 0 }
+    const next = { deposits: dep?.last || seen.deposits || 0, withdrawals: wd?.last || seen.withdrawals || 0, support: sp?.last || seen.support || 0 }
     setSeen(next)
     try {
       localStorage.setItem(KEY, JSON.stringify(next))
@@ -63,7 +65,7 @@ export default function AdminAlert({ onPanelClose }) {
 
   const open = (value) => {
     setAskCode(false)
-    setTarget(newDep || !wd?.count ? 'deposits' : 'withdrawals')
+    setTarget(newDep ? 'deposits' : newWd ? 'withdrawals' : newSp ? 'support' : dep?.count ? 'deposits' : 'withdrawals')
     dismiss()
     fetchProducts()
       .then((r) => setProducts(r.products || []))
@@ -82,6 +84,7 @@ export default function AdminAlert({ onPanelClose }) {
               <h2>Demande à valider !</h2>
               {!!dep?.count && <p><strong>{dep.count}</strong> dépôt(s) en attente</p>}
               {!!wd?.count && <p><strong>{wd.count}</strong> retrait(s) en attente</p>}
+              {!!sp?.count && <p><strong>{sp.count}</strong> message(s) d’assistance non lu(s)</p>}
               <button type="button" className="btn-primary" onClick={() => setAskCode(true)}>
                 Aller voir
               </button>
