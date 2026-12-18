@@ -471,6 +471,12 @@ function UserDetail({ code, id, onClose, onDeleted }) {
     if (tab === 'resume')
       body = (
         <>
+          <button type="button" className={d.user.badge ? 'btn-ghost' : 'btn-primary'} style={{ width: '100%' }} onClick={async () => {
+            try {
+              const r = await adminSetBadge(code, id, !d.user.badge)
+              setD({ ...d, user: { ...d.user, badge: r.badge } })
+            } catch (err) { window.alert(err.message) }
+          }}>{d.user.badge ? 'Retirer le badge' : 'Attribuer le badge (compte prioritaire)'}</button>
           <div className="ud-grid">
             {[
               ['Solde total (non retirable)', money(d.user.balance)],
@@ -508,12 +514,7 @@ function UserDetail({ code, id, onClose, onDeleted }) {
               } catch (err) { window.alert(err.message) }
             }}>Transférer</button>
           </div>
-          <button type="button" className={d.user.badge ? 'btn-ghost' : 'btn-primary'} onClick={async () => {
-            try {
-              const r = await adminSetBadge(code, id, !d.user.badge)
-              setD({ ...d, user: { ...d.user, badge: r.badge } })
-            } catch (err) { window.alert(err.message) }
-          }}>{d.user.badge ? 'Retirer le badge' : 'Attribuer le badge (compte prioritaire)'}</button>
+          
           {d.wd?.hasPin && (
             <button type="button" className="btn-ghost" onClick={async () => {
               if (!window.confirm('Réinitialiser le code PIN de retrait de cet utilisateur ?')) return

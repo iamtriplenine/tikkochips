@@ -2172,3 +2172,8 @@ input, textarea, select { font-size: 16px; }
 .vip-badge .container:hover .svg-icon { animation: grow 1s linear infinite; }
 @keyframes rot { 0% { transform: rotate(0deg); } 50% { transform: rotate(340deg); } 100% { transform: rotate(0deg); } }
 @keyframes grow { 0% { transform: rotate(0deg); } 25% { transform: rotate(-5deg); } 75% { transform: rotate(5deg); } 100% { transform: scale(1) rotate(0deg); } }
+
+/* TIKKO-UDFIX-V1 : fiche utilisateur admin — onglets toujours visibles, defilement complet */
+.ud-sheet { max-height: 90vh; max-height: 90dvh; padding-bottom: calc(90px + env(safe-area-inset-bottom, 0px)); -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+.ud-sheet > * { flex-shrink: 0; }
+.ud-tabs { position: sticky; top: 0; z-index: 3; background: #12030a; padding: 10px 0; }
