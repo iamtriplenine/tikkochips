@@ -19,6 +19,7 @@ export default function NotifBell() {
   const [list, setList] = useState([])
   const [unread, setUnread] = useState(0)
   const [open, setOpen] = useState(false)
+  const [multi, setMulti] = useState(false) // TIKKO-MULTIREACT-V1
 
   const load = useCallback(() => {
     const token = getToken()
@@ -27,6 +28,7 @@ export default function NotifBell() {
       .then((r) => {
         setList(r.notifications || [])
         setUnread(r.unread || 0)
+        setMulti(Boolean(r.multi))
       })
       .catch(() => {})
   }, [])
@@ -40,6 +42,11 @@ export default function NotifBell() {
   const react = (n, key) => {
     const token = getToken()
     if (!token) return
+    if (multi) {
+      setList((l) => l.map((x) => (x.id === n.id ? { ...x, reactions: { ...(x.reactions || {}), [key]: ((x.reactions || {})[key] || 0) + 1 } } : x)))
+      reactToNotification(token, n.id, key).catch(() => load())
+      return
+    }
     const prev = list
     setList((l) =>
       l.map((x) => {
