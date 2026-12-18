@@ -6,8 +6,9 @@ import AdminPanel, { CodePrompt } from '../components/AdminPanel'
 import Recharge from './Recharge'
 import Withdraw from './Withdraw'
 import Gift from './Gift' // TIKKO-GIFTS-V1
+import Ranking from './Ranking' // TIKKO-RANK-V1
 import TelegramToast from '../components/TelegramToast' // TIKKO-TGTOAST-V1
-import { RechargeIcon, WithdrawIcon, GiftIcon } from '../components/icons'
+import { RechargeIcon, WithdrawIcon, GiftIcon, TrophyIcon } from '../components/icons'
 import { USER } from '../data'
 import { fetchProducts, fetchOrders, buyProduct, getToken } from '../api'
 import { CURRENCY } from '../config'
@@ -18,6 +19,7 @@ const ACTIONS = [
   { id: 'gains', label: 'Recharger', Icon: RechargeIcon },
   { id: 'investi', label: 'Retrait', Icon: WithdrawIcon },
   { id: 'rendement', label: 'Cadeaux', Icon: GiftIcon },
+  { id: 'classement', label: 'Classement', Icon: TrophyIcon },
 ]
 
 function useCountUp(target, ms = 1000) {
@@ -55,6 +57,7 @@ export default function Home({ me, onUpdate }) {
   const [showRecharge, setShowRecharge] = useState(false)
   const [showWithdraw, setShowWithdraw] = useState(false)
   const [showGift, setShowGift] = useState(false)
+  const [showRanking, setShowRanking] = useState(false)
   const [adminCode, setAdminCode] = useState('')
   const pressTimer = useRef(null)
   const [owned, setOwned] = useState({})
@@ -155,7 +158,7 @@ export default function Home({ me, onUpdate }) {
             type="button"
             className="stat stat-action"
             key={id}
-            onClick={id === 'gains' ? () => setShowRecharge(true) : id === 'investi' ? () => setShowWithdraw(true) : id === 'rendement' ? () => setShowGift(true) : undefined}
+            onClick={id === 'gains' ? () => setShowRecharge(true) : id === 'investi' ? () => setShowWithdraw(true) : id === 'rendement' ? () => setShowGift(true) : id === 'classement' ? () => setShowRanking(true) : undefined}
           >
             <span className={`stat-bubble stat-${id}`}>
               <Icon width={26} height={26} />
@@ -231,6 +234,7 @@ export default function Home({ me, onUpdate }) {
       {showWithdraw && <Withdraw me={me} onUpdate={onUpdate} onClose={() => setShowWithdraw(false)} />}
       {showRecharge && <Recharge onClose={() => setShowRecharge(false)} />}
       {showGift && <Gift onUpdate={onUpdate} onClose={() => setShowGift(false)} />}
+      {showRanking && <Ranking onClose={() => setShowRanking(false)} />}
       {askCode && (
         <CodePrompt
           onClose={() => setAskCode(false)}

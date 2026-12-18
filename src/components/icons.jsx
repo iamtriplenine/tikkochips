@@ -147,6 +147,16 @@ export const WithdrawIcon = make(
     <path d="M5 19.5h14" />
   </>,
 )
+export const TrophyIcon = make(
+  <>
+    <path d="M8 4h8v5a4 4 0 0 1-8 0V4z" />
+    <path d="M8 6H5v1a3 3 0 0 0 3 3" />
+    <path d="M16 6h3v1a3 3 0 0 1-3 3" />
+    <path d="M12 13v4" />
+    <path d="M10 17h4v3h-4z" />
+    <path d="M8.5 20h7" />
+  </>,
+)
 export const GiftIcon = make(
   <>
     <rect x="4" y="9" width="16" height="11" rx="2" />

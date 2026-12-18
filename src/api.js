@@ -71,6 +71,7 @@ export const adminDeleteProduct = (code, id) => adminCall('/products/delete', co
 export const adminToggleProduct = (code, id, available) => adminCall('/products/toggle', code, { id, available })
 
 export const fetchTeam = (token) => call('/team', null, token)
+export const fetchRanking = (token) => call('/ranking', null, token) // TIKKO-RANK-V1
 export const fetchEarnings = (token) => call('/earnings', null, token)
 export const adminStats = (code) => adminCall('/stats', code)
 export const adminUsers = (code) => adminCall('/users', code)
