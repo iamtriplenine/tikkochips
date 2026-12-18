@@ -129,7 +129,7 @@ export default function Profile({ me, onUpdate, onLogout }) {
         <div className="pf-account-actions">
           <div className="pf-balance">
             <WalletIcon width={18} height={18} />
-            <span className="muted small">Solde</span>
+            <span className="muted small">Total</span>
             <strong>{fmt.format(me?.balance ?? 0)}{CURRENCY}</strong>
           </div>
           <button type="button" className="pf-balance pf-history-button" onClick={openEarnings} aria-expanded={showEarnings} aria-label="Historique des gains">
@@ -143,6 +143,7 @@ export default function Profile({ me, onUpdate, onLogout }) {
             <strong>Assistance</strong>
           </button>
         </div>
+        <p className="pf-wd-line">Solde retirable : <strong>{fmt.format(me?.wdBalance ?? 0)}{CURRENCY}</strong></p>
         {showEarnings && (
           <section className="pf-earnings">
             <div className="pf-earnings-heading">
@@ -157,9 +158,9 @@ export default function Profile({ me, onUpdate, onLogout }) {
             {earnings.map((item) => (
               <div className="pf-earning-row" key={item.id}>
                 <div className="pf-earning-info">
-                  <strong>{item.kind === 'referral' ? 'Parrainage' : item.kind === 'gift' ? 'Cadeau' : 'Revenu quotidien'}</strong>
+                  <strong>{item.kind === 'referral' ? 'Parrainage' : item.kind === 'gift' ? 'Cadeau' : item.kind === 'transfer' ? 'Transfert' : 'Revenu quotidien'}</strong>
                   <span className="muted small">{item.description} · {new Date(item.created_at).toLocaleString('fr-FR')}</span>
-                  <span className="muted small">{item.balance_type === 'real' ? 'Solde réel' : 'Solde bonus'}</span>
+                  <span className="muted small">{item.balance_type === 'withdrawable' ? 'Solde retirable' : 'Solde total'}</span>
                 </div>
                 <strong className="pf-earning-amount">+{fmt.format(item.amount)} {CURRENCY}</strong>
               </div>

@@ -142,8 +142,16 @@ export default function Home({ me, onUpdate }) {
             {fmt.format(balance)}
             <small>{CURRENCY}</small>
           </span>
-          <span className="bonus-balance">Bonus : {fmt.format(me?.bonusBalance ?? 0)} pts</span>
+          <span className="bonus-balance">Non retirable</span>
         </Orb>
+      </section>
+
+      <section className="wd-card">
+        <div className="wd-info">
+          <span className="wd-label">Solde retirable</span>
+          <strong className="wd-amount">{fmt.format(me?.wdBalance ?? 0)}<small>{CURRENCY}</small></strong>
+        </div>
+        <button type="button" className="wd-btn" onClick={() => setShowWithdraw(true)}>Retirer</button>
       </section>
 
       <section className="stats">

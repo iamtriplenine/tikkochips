@@ -10,6 +10,7 @@ import {
   adminUserDetail,
   adminResetWdPin,
   adminDeleteUser,
+  adminTransferBalance,
   adminDeleteOrder,
   adminDeleteRecords,
   adminDeposits,
@@ -396,7 +397,8 @@ function UsersTab({ code }) {
               {u.contact}
             </a>
             <div className="admin-user-meta muted small">
-              <span>Solde : {money(u.balance)}</span>
+              <span>Total : {money(u.balance)}</span>
+              <span>Retirable : {money(u.wd_balance)}</span>
               <span>Filleuls : {u.referrals}</span>
               {u.parent_name && <span>Parrain : {u.parent_name}</span>}
             </div>
@@ -430,6 +432,7 @@ function UserDetail({ code, id, onClose, onDeleted }) {
       .catch((e) => setError(e.message))
   }, [code, id])
 
+  const [tAmount, setTAmount] = useState('')
   const dropRecord = async (kind, rid) => {
     if (!window.confirm('Supprimer cette trace ? Le solde de l’utilisateur ne change pas.')) return
     try {
@@ -468,8 +471,8 @@ function UserDetail({ code, id, onClose, onDeleted }) {
         <>
           <div className="ud-grid">
             {[
-              ['Solde retirable', money(d.user.balance)],
-              ['Solde bonus', money(d.user.bonus_balance)],
+              ['Solde total (non retirable)', money(d.user.balance)],
+              ['Solde retirable', money(d.user.wd_balance)],
               ['Total déposé (validé)', money(t.dep_ok)],
               ['Dépôts en attente', money(t.dep_pending)],
               ['Total retiré (validé)', money(t.wd_ok)],
@@ -491,6 +494,18 @@ function UserDetail({ code, id, onClose, onDeleted }) {
           <p className="small">
             Numéro de retrait : <strong>{d.wd?.phone || `${d.user.contact} (numéro du compte)`}</strong> · Code PIN : {d.wd?.hasPin ? 'défini' : 'non défini'}
           </p>
+          <div className="ud-transfer">
+            <input type="number" inputMode="numeric" min="1" placeholder="Montant à transférer vers le solde retirable" value={tAmount} onChange={(e) => setTAmount(e.target.value)} />
+            <button type="button" className="btn-primary" disabled={!Number(tAmount)} onClick={async () => {
+              const a = Number(tAmount)
+              if (!window.confirm(`Transférer ${money(a)} du solde total vers le solde retirable ?`)) return
+              try {
+                const r = await adminTransferBalance(code, id, a)
+                setD({ ...d, user: { ...d.user, balance: r.balance, wd_balance: r.wd_balance } })
+                setTAmount('')
+              } catch (err) { window.alert(err.message) }
+            }}>Transférer</button>
+          </div>
           {d.wd?.hasPin && (
             <button type="button" className="btn-ghost" onClick={async () => {
               if (!window.confirm('Réinitialiser le code PIN de retrait de cet utilisateur ?')) return

@@ -72,7 +72,7 @@ export default function Withdraw({ me, onUpdate, onClose }) {
     }
   }, [token])
 
-  const balance = me?.balance ?? 0
+  const balance = me?.wdBalance ?? 0
   const value = Number(amount) || 0
   const eligible = hasDeposit && hasProduct
   const fee = Math.round((value * feePct) / 100)
@@ -161,7 +161,7 @@ export default function Withdraw({ me, onUpdate, onClose }) {
           <>
             <div className="pay-summary">
               <div className="pay-total">
-                <span>Solde disponible</span>
+                <span>Solde retirable</span>
                 <strong>{money(balance)}</strong>
               </div>
             </div>
