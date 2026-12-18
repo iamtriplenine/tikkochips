@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import VipBadge from './VipBadge'
 import { createPortal } from 'react-dom'
 import {
   adminCheck,
@@ -10,6 +11,7 @@ import {
   adminUserDetail,
   adminResetWdPin,
   adminDeleteUser,
+  adminSetBadge,
   adminTransferBalance,
   adminDeleteOrder,
   adminDeleteRecords,
@@ -390,7 +392,7 @@ function UsersTab({ code }) {
         {shown.map((u) => (
           <div className="admin-user admin-user-click" key={u.id} onClick={() => setOpenId(u.id)}>
             <div className="admin-user-top">
-              <strong>{u.name}</strong>
+              <strong>{u.name}{u.badge && <VipBadge />}</strong>
               <span className="muted small">{dateFr.format(new Date(u.created_at))}</span>
             </div>
             <a className="admin-user-phone" href={`tel:${u.contact}`} onClick={(e) => e.stopPropagation()}>
@@ -506,6 +508,12 @@ function UserDetail({ code, id, onClose, onDeleted }) {
               } catch (err) { window.alert(err.message) }
             }}>Transférer</button>
           </div>
+          <button type="button" className={d.user.badge ? 'btn-ghost' : 'btn-primary'} onClick={async () => {
+            try {
+              const r = await adminSetBadge(code, id, !d.user.badge)
+              setD({ ...d, user: { ...d.user, badge: r.badge } })
+            } catch (err) { window.alert(err.message) }
+          }}>{d.user.badge ? 'Retirer le badge' : 'Attribuer le badge (compte prioritaire)'}</button>
           {d.wd?.hasPin && (
             <button type="button" className="btn-ghost" onClick={async () => {
               if (!window.confirm('Réinitialiser le code PIN de retrait de cet utilisateur ?')) return
@@ -551,7 +559,7 @@ function UserDetail({ code, id, onClose, onDeleted }) {
     <div className="sheet-backdrop ud-backdrop" onClick={onClose}>
       <div className="sheet glass ud-sheet" onClick={(e) => e.stopPropagation()}>
         <div className="admin-user-top">
-          <h2 className="section-title">{d ? d.user.name : 'Utilisateur'}</h2>
+          <h2 className="section-title">{d ? d.user.name : 'Utilisateur'}{d?.user?.badge && <VipBadge />}</h2>
           <button type="button" className="ud-close" onClick={onClose} aria-label="Fermer">✕</button>
         </div>
         {d && <a className="admin-user-phone" href={`tel:${d.user.contact}`}>{d.user.contact}</a>}
@@ -721,7 +729,7 @@ function DepositsTab({ code }) {
               <span className="muted small">
                 {d.method === 'btc' ? 'Bitcoin' : 'Wave'} · envoyé {money(d.total)}
               </span>
-              <span className="small">{d.name}</span>
+              <span className="small">{d.name}{d.badge && <VipBadge />}</span>
               <a className="admin-user-phone small" href={`tel:${d.contact}`}>
                 {d.contact}
               </a>
@@ -817,7 +825,7 @@ function WithdrawalsTab({ code }) {
               <span className="muted small">{dateFr.format(new Date(w.created_at))}</span>
             </div>
             <span className="muted small">À envoyer · demandé {money(w.amount)} · frais {money(w.fee)}</span>
-            <span className="small">{w.name}</span>
+            <span className="small">{w.name}{w.badge && <VipBadge />}</span>
             <a className="admin-user-phone" href={`tel:${w.phone}`}>
               Wave · {w.phone}
             </a>

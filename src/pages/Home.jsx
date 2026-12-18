@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import VipBadge from '../components/VipBadge'
 import Orb from '../components/Orb'
 import NotifBell from '../components/NotifBell'
 import AdminPanel, { CodePrompt } from '../components/AdminPanel'
@@ -130,7 +131,7 @@ export default function Home({ me, onUpdate }) {
             onPointerLeave={endPress}
             onPointerCancel={endPress}
             onContextMenu={(e) => e.preventDefault()}
-          >{me?.name ?? USER.name}</h1>
+          >{me?.name ?? USER.name}{me?.badge && <VipBadge />}</h1>
         </div>
         <NotifBell />
       </header>

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import VipBadge from '../components/VipBadge'
 import { changePassword, fetchEarnings, getToken, uploadAvatar } from '../api'
 import { compressImage } from '../components/AdminPanel'
 import SupportChat from '../components/SupportChat' // TIKKO-SUPPORT-V1
@@ -123,7 +124,7 @@ export default function Profile({ me, onUpdate, onLogout }) {
           <input type="file" accept="image/*" hidden onChange={pickPhoto} disabled={photoBusy} />
         </label>
         {photoMsg && <p className="form-msg">{photoMsg}</p>}
-        <strong className="pf-name">{me?.name ?? '…'}</strong>
+        <strong className="pf-name">{me?.name ?? '…'}{me?.badge && <VipBadge />}</strong>
         <span className="muted small">{me?.contact ?? ''}</span>
 
         <div className="pf-account-actions">
