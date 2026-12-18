@@ -135,23 +135,17 @@ export default function Home({ me, onUpdate }) {
         <NotifBell />
       </header>
 
-      <section className="orb-wrap">
-        <Orb size={290} inner={88}>
-          <span className="orb-label">Solde total</span>
-          <span className="orb-amount">
-            {fmt.format(balance)}
-            <small>{CURRENCY}</small>
-          </span>
-          <span className="bonus-balance">Non retirable</span>
-        </Orb>
-      </section>
-
-      <section className="wd-card">
-        <div className="wd-info">
-          <span className="wd-label">Solde retirable</span>
-          <strong className="wd-amount">{fmt.format(me?.wdBalance ?? 0)}<small>{CURRENCY}</small></strong>
+      <section className="bal-row">
+        <div className="bal-box">
+          <span className="bal-label">Solde total</span>
+          <strong className="bal-amount">{fmt.format(balance)}<small>{CURRENCY}</small></strong>
+          <span className="bal-tag">En vérification</span>
         </div>
-        <button type="button" className="wd-btn" onClick={() => setShowWithdraw(true)}>Retirer</button>
+        <div className="bal-box bal-box-wd">
+          <span className="bal-label">Solde retirable</span>
+          <strong className="bal-amount">{fmt.format(me?.wdBalance ?? 0)}<small>{CURRENCY}</small></strong>
+          <button type="button" className="bal-btn" onClick={() => setShowWithdraw(true)}>Retirer</button>
+        </div>
       </section>
 
       <section className="stats">

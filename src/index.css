@@ -2137,3 +2137,13 @@ input, textarea, select { font-size: 16px; }
 .ud-transfer { display: flex; gap: 8px; margin: 10px 0; }
 .ud-transfer input { flex: 1; min-width: 0; background: #0d0a1f; border: 1px solid rgba(255,255,255,.18); color: #fff; border-radius: 10px; padding: 10px 12px; font-size: 16px; }
 .ud-transfer .btn-primary { white-space: nowrap; }
+
+/* TIKKO-BALROW-V1 */
+.bal-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 20px 0 22px; }
+.bal-box { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 16px 14px; border-radius: 18px; background: var(--glass); border: 1px solid rgba(255,255,255,.12); }
+.bal-box-wd { background: linear-gradient(135deg, rgba(255,45,58,.2), rgba(255,141,63,.14)); }
+.bal-label { font-size: .74rem; color: var(--muted); }
+.bal-amount { font-size: clamp(1.05rem, 5vw, 1.4rem); font-weight: 700; color: var(--cream); overflow-wrap: anywhere; line-height: 1.2; }
+.bal-amount small { font-size: .65rem; margin-left: 3px; color: var(--muted); font-weight: 500; }
+.bal-tag { align-self: flex-start; padding: 4px 10px; border-radius: 999px; font-size: .7rem; font-weight: 600; color: var(--orange); background: rgba(255,141,63,.14); }
+.bal-btn { align-self: flex-start; border: 0; border-radius: 999px; padding: 7px 18px; font: inherit; font-size: .8rem; font-weight: 600; color: #fff; background: linear-gradient(135deg, var(--red), var(--orange)); cursor: pointer; }
