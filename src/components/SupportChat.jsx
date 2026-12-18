@@ -4,10 +4,12 @@ import { createPortal } from 'react-dom'
 import { fetchSupport, sendSupport, getToken } from '../api'
 import { CloseIcon } from './icons'
 import { SupportMessages } from './AdminSupport'
+import { AttachImage } from './imageTools'
 
 export default function SupportChat({ onClose }) {
   const [messages, setMessages] = useState([])
   const [text, setText] = useState('')
+  const [image, setImage] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
@@ -21,12 +23,13 @@ export default function SupportChat({ onClose }) {
 
   const send = async (e) => {
     e.preventDefault()
-    if (!text.trim()) return
+    if (!text.trim() && !image) return
     setBusy(true); setError('')
     try {
-      const r = await sendSupport(getToken(), text)
+      const r = await sendSupport(getToken(), text, image)
       setMessages(r.messages || [])
       setText('')
+      setImage('')
     } catch (err) { setError(err.message) }
     setBusy(false)
   }
@@ -40,9 +43,10 @@ export default function SupportChat({ onClose }) {
         </div>
         <SupportMessages messages={messages} mine="user" empty="Écris ton message, l'équipe te répondra ici." />
         {error && <p className="admin-error">{error}</p>}
+        <AttachImage image={image} onChange={setImage} onError={setError} />
         <div className="sp-send">
           <textarea className="field" rows={2} maxLength={1000} value={text} onChange={(e) => setText(e.target.value)} placeholder="Ton message…" />
-          <button className="btn-primary" disabled={busy || !text.trim()}>{busy ? '…' : 'Envoyer'}</button>
+          <button className="btn-primary" disabled={busy || (!text.trim() && !image)}>{busy ? '…' : 'Envoyer'}</button>
         </div>
       </form>
     </div>,

@@ -87,7 +87,7 @@ export default function NotifBell() {
               </div>
               {list.length === 0 && <p className="muted small">Aucune notification pour le moment.</p>}
               {list.map((n) => (
-                <div className="notif-item" key={n.id}>
+                <div className={`notif-item${n.color ? ` notif-${n.color}` : ''}`} key={n.id}>
                   {n.image_url && <img className="notif-img" src={notifImageUrl(n.image_url)} alt="" loading="lazy" />}
                   <strong>{n.title}</strong>
                   <p className="small">{n.body}</p>

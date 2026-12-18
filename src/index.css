@@ -2249,3 +2249,24 @@ input, textarea, select { font-size: 16px; }
 .rk-wrap .rk-two { display: flex; gap: 14px; margin-left: 60px; }
 .rk-wrap .rk-stat .gradesBoxLabel { margin-left: 0; letter-spacing: 1px; font-size: 11px; white-space: nowrap; }
 .rk-wrap .rk-stat .gradesBoxNum { margin-left: 0; }
+
+/* TIKKO-SUPPORTIMG-V1 : images dans l'assistance */
+.sp-img { display: block; max-width: 100%; max-height: 260px; border-radius: 10px; margin-bottom: 6px; }
+.sp-attach-row { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+.sp-attach { display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--glass); font-size: .8rem; cursor: pointer; }
+.sp-preview { position: relative; display: inline-block; }
+.sp-preview img { display: block; width: 48px; height: 48px; object-fit: cover; border-radius: 10px; }
+.sp-preview button { position: absolute; top: -6px; right: -6px; width: 20px; height: 20px; border-radius: 50%; border: 0; background: #e23a4c; color: #fff; font-size: 14px; line-height: 20px; padding: 0; cursor: pointer; }
+/* TIKKO-NOTIFCOLOR-V1 : couleur de fond des notifications */
+.notif-item.notif-green { background: rgba(34,197,94,.20); border-color: rgba(34,197,94,.6); }
+.notif-item.notif-red { background: rgba(239,68,68,.22); border-color: rgba(239,68,68,.6); }
+.notif-item.notif-blue { background: rgba(59,130,246,.22); border-color: rgba(59,130,246,.6); }
+.notif-item.notif-orange { background: rgba(249,115,22,.22); border-color: rgba(249,115,22,.6); }
+.notif-item.notif-purple { background: rgba(168,85,247,.22); border-color: rgba(168,85,247,.6); }
+.notif-item.notif-yellow { background: rgba(234,179,8,.22); border-color: rgba(234,179,8,.6); }
+.notif-colors { display: flex; flex-wrap: wrap; gap: 10px; padding: 4px 0; }
+.notif-color { width: 34px; height: 34px; border-radius: 50%; border: 2px solid rgba(255,255,255,.25); cursor: pointer; padding: 0; }
+.notif-color.on { border-color: #fff; box-shadow: 0 0 0 2px rgba(255,255,255,.35); }
+.nc-none { background: linear-gradient(135deg, #2a1f3a 50%, #4a3a5e 50%); }
+.nc-green { background: #22c55e; } .nc-red { background: #ef4444; } .nc-blue { background: #3b82f6; }
+.nc-orange { background: #f97316; } .nc-purple { background: #a855f7; } .nc-yellow { background: #eab308; }

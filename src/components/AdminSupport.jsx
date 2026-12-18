@@ -1,7 +1,8 @@
 // Onglet Assistance du panel admin — TIKKO-SUPPORT-V1
 import { useEffect, useRef, useState } from 'react'
-import { adminSupportThreads, adminSupportThread, adminSupportReply } from '../api'
+import { adminSupportThreads, adminSupportThread, adminSupportReply, mediaUrl } from '../api'
 import { ChevronIcon } from './icons'
+import { AttachImage } from './imageTools'
 
 const when = new Intl.DateTimeFormat('fr-FR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
 
@@ -15,7 +16,8 @@ export function SupportMessages({ messages, mine, empty }) {
         const isMine = mine === 'admin' ? m.from_admin : !m.from_admin
         return (
           <div key={m.id} className={`sp-msg${isMine ? ' is-mine' : ''}`}>
-            <p>{m.body}</p>
+            {m.image_url && <img className="sp-img" src={mediaUrl(m.image_url)} alt="" loading="lazy" />}
+            {m.body && <p>{m.body}</p>}
             <span>{when.format(new Date(m.created_at))}</span>
           </div>
         )
@@ -30,6 +32,7 @@ export default function AdminSupport({ code }) {
   const [open, setOpen] = useState(null)
   const [messages, setMessages] = useState([])
   const [text, setText] = useState('')
+  const [image, setImage] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
@@ -46,12 +49,13 @@ export default function AdminSupport({ code }) {
 
   const reply = async (e) => {
     e.preventDefault()
-    if (!text.trim() || !open) return
+    if ((!text.trim() && !image) || !open) return
     setBusy(true); setError('')
     try {
-      const r = await adminSupportReply(code, open.id, text)
+      const r = await adminSupportReply(code, open.id, text, image)
       setMessages(r.messages || [])
       setText('')
+      setImage('')
     } catch (err) { setError(err.message) }
     setBusy(false)
   }
@@ -65,9 +69,10 @@ export default function AdminSupport({ code }) {
         <h3 className="admin-sub">{open.name} <span className="muted small">{open.contact}</span></h3>
         <SupportMessages messages={messages} mine="admin" empty="Aucun message." />
         {error && <p className="admin-error">{error}</p>}
+        <AttachImage image={image} onChange={setImage} onError={setError} />
         <form className="sp-send" onSubmit={reply}>
           <textarea className="field" rows={2} maxLength={1000} value={text} onChange={(e) => setText(e.target.value)} placeholder="Ta réponse…" />
-          <button className="btn-primary" disabled={busy || !text.trim()}>{busy ? '…' : 'Répondre'}</button>
+          <button className="btn-primary" disabled={busy || (!text.trim() && !image)}>{busy ? '…' : 'Répondre'}</button>
         </form>
       </section>
     )

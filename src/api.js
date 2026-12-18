@@ -160,8 +160,9 @@ export const adminDeleteNotification = (code, id) => adminCall('/notifications/d
 
 // ---------- Assistance : TIKKO-SUPPORT-V1 ----------
 export const fetchSupport = (token) => call('/support', null, token)
-export const sendSupport = (token, text) => call('/support', { text }, token)
+export const sendSupport = (token, text, image) => call('/support', { text, image }, token)
+export const mediaUrl = (path) => (path ? `${API_URL}${path}` : '') // TIKKO-SUPPORTIMG-V1
 export const adminSupportThreads = (code) => adminCall('/support/threads', code)
 export const adminSupportThread = (code, userId) => adminCall('/support/thread', code, { userId })
-export const adminSupportReply = (code, userId, text) => adminCall('/support/reply', code, { userId, text })
+export const adminSupportReply = (code, userId, text, image) => adminCall('/support/reply', code, { userId, text, image })
 export const reactToNotification = (token, id, emoji) => call('/notifications/react', { id, emoji }, token)

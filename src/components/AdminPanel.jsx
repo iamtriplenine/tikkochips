@@ -580,9 +580,20 @@ function UserDetail({ code, id, onClose, onDeleted }) {
 }
 
 /* ---------- Onglet Notifications ---------- */
+const NOTIF_COLORS = [
+  { id: '', label: 'Par défaut' },
+  { id: 'green', label: 'Vert' },
+  { id: 'red', label: 'Rouge' },
+  { id: 'blue', label: 'Bleu' },
+  { id: 'orange', label: 'Orange' },
+  { id: 'purple', label: 'Violet' },
+  { id: 'yellow', label: 'Jaune' },
+]
+
 function NotifsTab({ code }) {
   const [list, setList] = useState(null)
   const [target, setTarget] = useState('all')
+  const [color, setColor] = useState('')
   const [image, setImage] = useState('')
   const [phone, setPhone] = useState('')
   const [title, setTitle] = useState('')
@@ -607,10 +618,11 @@ function NotifsTab({ code }) {
     setOk('')
     setBusy(true)
     try {
-      await adminSendNotification(code, { title, body: text, phone: target === 'one' ? phone : '', image })
+      await adminSendNotification(code, { title, body: text, phone: target === 'one' ? phone : '', image, color })
       setTitle('')
       setText('')
       setImage('')
+      setColor('')
       setOk(target === 'one' ? 'Notification envoyée à cette personne.' : 'Notification envoyée à tout le monde.')
       await reload()
     } catch (err) {
@@ -641,6 +653,11 @@ function NotifsTab({ code }) {
         )}
         <input className="field" maxLength={80} placeholder="Titre" value={title} onChange={(e) => setTitle(e.target.value)} />
         <textarea className="field" rows={4} maxLength={500} placeholder="Message" value={text} onChange={(e) => setText(e.target.value)} />
+        <div className="notif-colors" role="radiogroup" aria-label="Couleur de la notification">
+          {NOTIF_COLORS.map((c) => (
+            <button type="button" key={c.id || 'none'} className={`notif-color nc-${c.id || 'none'}${color === c.id ? ' on' : ''}`} aria-label={c.label} title={c.label} onClick={() => setColor(c.id)} />
+          ))}
+        </div>
         <label className="btn-ghost notif-pick">
           {image ? 'Changer l’image' : 'Ajouter une image (facultatif)'}
           <input type="file" accept="image/*" hidden onChange={async (e) => {
