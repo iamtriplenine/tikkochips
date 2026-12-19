@@ -132,7 +132,7 @@ export const adminDeleteOrder = (code, id) => adminCall('/orders/delete', code, 
 export const adminDeleteUser = (code, id) => adminCall('/users/delete', code, { id }) // TIKKO-DELUSER-V1
 export const adminResetWdPin = (code, id) => adminCall('/users/reset-wd-pin', code, { id })
 export const adminSetBadge = (code, id, badge) => adminCall('/users/badge', code, { id, badge }) // TIKKO-BADGE-V1
-export const adminTransferBalance = (code, id, amount) => adminCall('/users/transfer', code, { id, amount }) // TIKKO-WDBAL-V1
+export const adminTransferBalance = (code, id, amount, direction) => adminCall('/users/transfer', code, { id, amount, direction }) // TIKKO-WDBAL-V1
 export const adminWithdrawals = (code, status) => adminCall('/withdrawals', code, { status })
 export const adminDecideWithdrawal = (code, id, action) => adminCall('/withdrawals/decide', code, { id, action })
 

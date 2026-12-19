@@ -143,7 +143,7 @@ export default function Home({ me, onUpdate }) {
         <div className="bal-box">
           <span className="bal-label">Solde total</span>
           <strong className="bal-amount">{fmt.format(balance)}<small>{CURRENCY}</small></strong>
-          <span className="bal-tag">En vérification</span>
+          <span className="bal-tag"><span className="bal-spin" aria-hidden="true" />En vérification</span>
         </div>
         <div className="bal-box bal-box-wd">
           <span className="bal-label">Solde retirable</span>

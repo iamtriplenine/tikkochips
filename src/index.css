@@ -2270,3 +2270,8 @@ input, textarea, select { font-size: 16px; }
 .nc-none { background: linear-gradient(135deg, #2a1f3a 50%, #4a3a5e 50%); }
 .nc-green { background: #22c55e; } .nc-red { background: #ef4444; } .nc-blue { background: #3b82f6; }
 .nc-orange { background: #f97316; } .nc-purple { background: #a855f7; } .nc-yellow { background: #eab308; }
+
+/* TIKKO-ALLWD-V1 : animation sur le tag En verification */
+.bal-tag { display: inline-flex; align-items: center; gap: 6px; }
+.bal-spin { width: 10px; height: 10px; border-radius: 50%; border: 2px solid rgba(255,141,63,.3); border-top-color: var(--orange); animation: bal-spin 0.9s linear infinite; flex: none; }
+@keyframes bal-spin { to { transform: rotate(360deg); } }

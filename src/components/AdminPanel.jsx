@@ -504,7 +504,7 @@ function UserDetail({ code, id, onClose, onDeleted }) {
             Numéro de retrait : <strong>{d.wd?.phone || `${d.user.contact} (numéro du compte)`}</strong> · Code PIN : {d.wd?.hasPin ? 'défini' : 'non défini'}
           </p>
           <div className="ud-transfer">
-            <input type="number" inputMode="numeric" min="1" placeholder="Montant à transférer vers le solde retirable" value={tAmount} onChange={(e) => setTAmount(e.target.value)} />
+            <input type="number" inputMode="numeric" min="1" placeholder="Montant à transférer" value={tAmount} onChange={(e) => setTAmount(e.target.value)} />
             <button type="button" className="btn-primary" disabled={!Number(tAmount)} onClick={async () => {
               const a = Number(tAmount)
               if (!window.confirm(`Transférer ${money(a)} du solde total vers le solde retirable ?`)) return
@@ -514,6 +514,15 @@ function UserDetail({ code, id, onClose, onDeleted }) {
                 setTAmount('')
               } catch (err) { window.alert(err.message) }
             }}>Transférer</button>
+            <button type="button" className="btn-ghost" disabled={!Number(tAmount)} onClick={async () => {
+              const a = Number(tAmount)
+              if (!window.confirm(`Remettre ${money(a)} du solde retirable en vérification ?`)) return
+              try {
+                const r = await adminTransferBalance(code, id, a, 'back')
+                setD({ ...d, user: { ...d.user, balance: r.balance, wd_balance: r.wd_balance } })
+                setTAmount('')
+              } catch (err) { window.alert(err.message) }
+            }}>Remettre en vérification</button>
           </div>
           
           {d.wd?.hasPin && (
