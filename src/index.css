@@ -2275,3 +2275,32 @@ input, textarea, select { font-size: 16px; }
 .bal-tag { display: inline-flex; align-items: center; gap: 6px; }
 .bal-spin { width: 10px; height: 10px; border-radius: 50%; border: 2px solid rgba(255,141,63,.3); border-top-color: var(--orange); animation: bal-spin 0.9s linear infinite; flex: none; }
 @keyframes bal-spin { to { transform: rotate(360deg); } }
+
+/* TIKKO-UDV2-V1 : onglet Resume du detail utilisateur (panel admin) */
+.ud2-ident { display: flex; flex-wrap: wrap; gap: 6px; }
+.ud2-chip { padding: 5px 10px; border-radius: 999px; font-size: 12px; background: var(--glass); border: 1px solid var(--line); }
+.ud2-title { display: flex; align-items: center; gap: 10px; margin: 20px 0 8px; font-size: 12px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); }
+.ud2-title::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+.ud2-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ud2-stat { --c: 255, 255, 255; display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 12px 14px; border-radius: 16px; border: 1px solid rgba(var(--c), .38); background: linear-gradient(135deg, rgba(var(--c), .18), rgba(var(--c), .04)); }
+.ud2-stat-l { font-size: 11px; line-height: 1.25; color: rgba(255, 255, 255, .72); }
+.ud2-stat-v { font-size: 17px; color: rgb(var(--c)); overflow-wrap: anywhere; }
+.ud2-stat.bal-v { --c: 255, 141, 63; }
+.ud2-stat.bal-w { --c: 52, 211, 153; }
+.ud2-stat.wd-ok { --c: 52, 211, 153; box-shadow: 0 0 0 1px rgba(52, 211, 153, .25), 0 6px 20px rgba(52, 211, 153, .12); }
+.ud2-stat.wd-pend { --c: 250, 204, 21; }
+.ud2-stat.dep-ok { --c: 96, 165, 250; }
+.ud2-stat.dep-pend { --c: 250, 204, 21; }
+.ud2-stat.act { --c: 196, 181, 253; }
+.ud2-stat.bal-v .ud2-stat-v, .ud2-stat.bal-w .ud2-stat-v, .ud2-stat.wd-ok .ud2-stat-v { font-size: 20px; }
+.ud2-box { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; padding: 12px; border-radius: 16px; border: 1px solid var(--line); background: var(--glass); }
+.ud2-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+.ud2-pill { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+.ud2-pill.ok { color: #6ee7b7; background: rgba(52, 211, 153, .14); border: 1px solid rgba(52, 211, 153, .4); }
+.ud2-pill.ko { color: #fda4af; background: rgba(255, 45, 58, .14); border: 1px solid rgba(255, 45, 58, .4); }
+.ud2-info { display: flex; flex-direction: column; gap: 2px; }
+.ud2-actions { display: flex; flex-direction: column; gap: 8px; }
+.ud2-actions .ud-transfer { margin: 0; }
+.ud2-actions > button, .ud2-box > button, .ud2-danger > button { width: 100%; }
+.ud2-danger { display: flex; flex-direction: column; gap: 8px; margin-top: 18px; padding: 14px; border-radius: 16px; border: 1px solid rgba(255, 45, 58, .55); background: rgba(255, 45, 58, .08); }
+.ud2-danger strong { color: #ff8a93; }

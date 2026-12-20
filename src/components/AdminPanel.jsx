@@ -472,51 +472,31 @@ function UserDetail({ code, id, onClose, onDeleted }) {
   if (error) body = <p className="admin-error">{error}</p>
   else if (d) {
     const t = d.totals
-    if (tab === 'resume')
+    if (tab === 'resume') {
+      const ico = (p) => (
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={p} /></svg>
+      )
+      const pill = (good, label) => <span className={`ud2-pill ${good ? 'ok' : 'ko'}`}>{ico(good ? 'M5 12.5l4.5 4.5L19 7.5' : 'M6 6l12 12M18 6L6 18')}{label}</span>
+      const stat = (cls, label, value) => (
+        <div className={`ud2-stat ${cls}`} key={label}>
+          <span className="ud2-stat-l">{label}</span>
+          <strong className="ud2-stat-v">{value}</strong>
+        </div>
+      )
       body = (
         <>
-          <button type="button" className={d.user.badge ? 'btn-ghost' : 'btn-primary'} style={{ width: '100%' }} onClick={async () => {
-            try {
-              const r = await adminSetBadge(code, id, !d.user.badge)
-              setD({ ...d, user: { ...d.user, badge: r.badge } })
-            } catch (err) { window.alert(err.message) }
-          }}>{d.user.badge ? 'Retirer le badge' : 'Attribuer le badge (compte prioritaire)'}</button>
-          <button type="button" className="btn-ghost" style={{ width: '100%' }} onClick={async () => {
-            if (!window.confirm(`Déconnecter la session de ${d.user.name} ?`)) return
-            try { await adminLogoutUser(code, id); window.alert('Session déconnectée.') } catch (err) { window.alert(err.message) }
-          }}>Déconnecter la session</button>
-          <div className="ud-transfer">
-            <input type="text" autoComplete="off" placeholder="Nouveau mot de passe (8 caractères minimum)" value={newPwd} onChange={(e) => setNewPwd(e.target.value)} />
-            <button type="button" className="btn-primary" disabled={newPwd.length < 8} onClick={async () => {
-              if (!window.confirm(`Changer le mot de passe de ${d.user.name} ? Sa session sera aussi déconnectée.`)) return
-              try { await adminSetPassword(code, id, newPwd); setNewPwd(''); window.alert('Mot de passe changé. Donne-le au client.') } catch (err) { window.alert(err.message) }
-            }}>Changer le mot de passe</button>
+          <div className="ud2-ident">
+            <span className="ud2-chip">{d.user.contact}</span>
+            <span className="ud2-chip">Inscrit le {dateFr.format(new Date(d.user.created_at))}</span>
+            {d.user.parent_name && <span className="ud2-chip">Parrain : {d.user.parent_name}</span>}
+            {d.user.ref_code && <span className="ud2-chip">Code : {d.user.ref_code}</span>}
           </div>
-          <div className="ud-grid">
-            {[
-              ['Solde total (non retirable)', money(d.user.balance)],
-              ['Solde retirable', money(d.user.wd_balance)],
-              ['Total déposé (validé)', money(t.dep_ok)],
-              ['Dépôts en attente', money(t.dep_pending)],
-              ['Total retiré (validé)', money(t.wd_ok)],
-              ['Retraits en attente', money(t.wd_pending)],
-              ['Produits achetés', `${t.orders_n} (${money(t.spent)})`],
-              ['Revenus gagnés', money(t.earned)],
-              ['Commissions parrainage', money(t.commissions)],
-              ['Filleuls', t.referrals_n],
-            ].map(([k, v]) => (
-              <div className="ud-card" key={k}>
-                <span className="muted small">{k}</span>
-                <strong>{v}</strong>
-              </div>
-            ))}
+
+          <h3 className="ud2-title">Soldes</h3>
+          <div className="ud2-grid">
+            {stat('bal-v', 'Solde total · en vérification', money(d.user.balance))}
+            {stat('bal-w', 'Solde retirable', money(d.user.wd_balance))}
           </div>
-          <p className="small">
-            Retrait autorisé : dépôt validé {d.canWithdraw.hasDeposit ? '✅' : '❌'} · produit acheté {d.canWithdraw.hasProduct ? '✅' : '❌'}
-          </p>
-          <p className="small">
-            Numéro de retrait : <strong>{d.wd?.phone || `${d.user.contact} (numéro du compte)`}</strong> · Code PIN : {d.wd?.hasPin ? 'défini' : 'non défini'}
-          </p>
           <div className="ud-transfer">
             <input type="number" inputMode="numeric" min="1" placeholder="Montant à transférer" value={tAmount} onChange={(e) => setTAmount(e.target.value)} />
             <button type="button" className="btn-primary" disabled={!Number(tAmount)} onClick={async () => {
@@ -538,24 +518,76 @@ function UserDetail({ code, id, onClose, onDeleted }) {
               } catch (err) { window.alert(err.message) }
             }}>Remettre en vérification</button>
           </div>
-          
-          {d.wd?.hasPin && (
+
+          <h3 className="ud2-title">Retraits</h3>
+          <div className="ud2-grid">
+            {stat('wd-ok', 'Total retiré (validé)', money(t.wd_ok))}
+            {stat('wd-pend', 'Retraits en attente', money(t.wd_pending))}
+          </div>
+          <div className="ud2-box">
+            <div className="ud2-pills">
+              {pill(d.canWithdraw.hasDeposit, 'Dépôt validé')}
+              {pill(d.canWithdraw.hasProduct, 'Produit acheté')}
+              {pill(d.wd?.hasPin, d.wd?.hasPin ? 'Code PIN défini' : 'Code PIN non défini')}
+            </div>
+            <div className="ud2-info">
+              <span className="muted small">Numéro de retrait</span>
+              <strong>{d.wd?.phone || `${d.user.contact} (numéro du compte)`}</strong>
+            </div>
+            {d.wd?.hasPin && (
+              <button type="button" className="btn-ghost" onClick={async () => {
+                if (!window.confirm('Réinitialiser le code PIN de retrait de cet utilisateur ?')) return
+                try { await adminResetWdPin(code, id); setD({ ...d, wd: { ...d.wd, hasPin: false } }) } catch (e) { setError(e.message) }
+              }}>Réinitialiser le code PIN</button>
+            )}
+          </div>
+
+          <h3 className="ud2-title">Dépôts</h3>
+          <div className="ud2-grid">
+            {stat('dep-ok', 'Total déposé (validé)', money(t.dep_ok))}
+            {stat('dep-pend', 'Dépôts en attente', money(t.dep_pending))}
+          </div>
+
+          <h3 className="ud2-title">Activité</h3>
+          <div className="ud2-grid">
+            {stat('act', 'Produits achetés', `${t.orders_n} (${money(t.spent)})`)}
+            {stat('act', 'Revenus gagnés', money(t.earned))}
+            {stat('act', 'Commissions parrainage', money(t.commissions))}
+            {stat('act', 'Filleuls', t.referrals_n)}
+          </div>
+
+          <h3 className="ud2-title">Actions du compte</h3>
+          <div className="ud2-actions">
+            <button type="button" className={d.user.badge ? 'btn-ghost' : 'btn-primary'} onClick={async () => {
+              try {
+                const r = await adminSetBadge(code, id, !d.user.badge)
+                setD({ ...d, user: { ...d.user, badge: r.badge } })
+              } catch (err) { window.alert(err.message) }
+            }}>{d.user.badge ? 'Retirer le badge' : 'Attribuer le badge (compte prioritaire)'}</button>
             <button type="button" className="btn-ghost" onClick={async () => {
-              if (!window.confirm('Réinitialiser le code PIN de retrait de cet utilisateur ?')) return
-              try { await adminResetWdPin(code, id); setD({ ...d, wd: { ...d.wd, hasPin: false } }) } catch (e) { setError(e.message) }
-            }}>Réinitialiser le code PIN</button>
-          )}
-          <button type="button" className="btn-danger" onClick={async () => {
-            if (!window.confirm(`Supprimer définitivement le compte de ${d.user.name} (${d.user.contact}) ?\nSolde, produits, dépôts, retraits et historique seront effacés. Cette action est irréversible.`)) return
-            try { await adminDeleteUser(code, id); onDeleted?.(id) } catch (e) { setError(e.message) }
-          }}>Supprimer ce compte</button>
-          <p className="muted small">
-            Inscrit le {dateFr.format(new Date(d.user.created_at))}
-            {d.user.parent_name ? ` · Parrain : ${d.user.parent_name}` : ''}
-            {d.user.ref_code ? ` · Code : ${d.user.ref_code}` : ''}
-          </p>
+              if (!window.confirm(`Déconnecter la session de ${d.user.name} ?`)) return
+              try { await adminLogoutUser(code, id); window.alert('Session déconnectée.') } catch (err) { window.alert(err.message) }
+            }}>Déconnecter la session</button>
+            <div className="ud-transfer">
+              <input type="text" autoComplete="off" placeholder="Nouveau mot de passe (8 caractères minimum)" value={newPwd} onChange={(e) => setNewPwd(e.target.value)} />
+              <button type="button" className="btn-primary" disabled={newPwd.length < 8} onClick={async () => {
+                if (!window.confirm(`Changer le mot de passe de ${d.user.name} ? Sa session sera aussi déconnectée.`)) return
+                try { await adminSetPassword(code, id, newPwd); setNewPwd(''); window.alert('Mot de passe changé. Donne-le au client.') } catch (err) { window.alert(err.message) }
+              }}>Changer le mot de passe</button>
+            </div>
+          </div>
+
+          <div className="ud2-danger">
+            <strong>Zone dangereuse</strong>
+            <span className="muted small">Solde, produits, dépôts, retraits et historique seront effacés. Irréversible.</span>
+            <button type="button" className="btn-danger" onClick={async () => {
+              if (!window.confirm(`Supprimer définitivement le compte de ${d.user.name} (${d.user.contact}) ?\nSolde, produits, dépôts, retraits et historique seront effacés. Cette action est irréversible.`)) return
+              try { await adminDeleteUser(code, id); onDeleted?.(id) } catch (e) { setError(e.message) }
+            }}>Supprimer ce compte</button>
+          </div>
         </>
       )
+    }
     if (tab === 'deposits')
       body = d.deposits.length ? <>{clearBtn('deposits')}{d.deposits.map((x) => row(x.id, money(x.amount), ST[x.status] || x.status, `${x.method} · frais ${money(x.fee)} · ${dateFr.format(new Date(x.created_at))}`, 'deposits'))}</> : empty
     if (tab === 'withdrawals')
