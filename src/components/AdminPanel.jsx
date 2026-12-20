@@ -13,6 +13,8 @@ import {
   adminDeleteUser,
   notifImageUrl,
   adminSetBadge,
+  adminLogoutUser,
+  adminSetPassword,
   adminTransferBalance,
   adminDeleteOrder,
   adminDeleteRecords,
@@ -435,6 +437,7 @@ function UserDetail({ code, id, onClose, onDeleted }) {
       .catch((e) => setError(e.message))
   }, [code, id])
 
+  const [newPwd, setNewPwd] = useState('')
   const [tAmount, setTAmount] = useState('')
   const dropRecord = async (kind, rid) => {
     if (!window.confirm('Supprimer cette trace ? Le solde de l’utilisateur ne change pas.')) return
@@ -478,6 +481,17 @@ function UserDetail({ code, id, onClose, onDeleted }) {
               setD({ ...d, user: { ...d.user, badge: r.badge } })
             } catch (err) { window.alert(err.message) }
           }}>{d.user.badge ? 'Retirer le badge' : 'Attribuer le badge (compte prioritaire)'}</button>
+          <button type="button" className="btn-ghost" style={{ width: '100%' }} onClick={async () => {
+            if (!window.confirm(`Déconnecter la session de ${d.user.name} ?`)) return
+            try { await adminLogoutUser(code, id); window.alert('Session déconnectée.') } catch (err) { window.alert(err.message) }
+          }}>Déconnecter la session</button>
+          <div className="ud-transfer">
+            <input type="text" autoComplete="off" placeholder="Nouveau mot de passe (8 caractères minimum)" value={newPwd} onChange={(e) => setNewPwd(e.target.value)} />
+            <button type="button" className="btn-primary" disabled={newPwd.length < 8} onClick={async () => {
+              if (!window.confirm(`Changer le mot de passe de ${d.user.name} ? Sa session sera aussi déconnectée.`)) return
+              try { await adminSetPassword(code, id, newPwd); setNewPwd(''); window.alert('Mot de passe changé. Donne-le au client.') } catch (err) { window.alert(err.message) }
+            }}>Changer le mot de passe</button>
+          </div>
           <div className="ud-grid">
             {[
               ['Solde total (non retirable)', money(d.user.balance)],
