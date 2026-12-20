@@ -169,6 +169,36 @@ function StatsTab({ code }) {
         ))}
       </div>
 
+      {data.sessions && (
+        <>
+          <h3 className="admin-sub">Sessions déconnectées</h3>
+          <div className="admin-kpis">
+            <div className="admin-kpi ss-off"><strong>{fmt.format(data.sessions.off)}</strong><span className="muted small">Déconnectés, pas encore revenus</span></div>
+            <div className="admin-kpi ss-back"><strong>{fmt.format(data.sessions.back)}</strong><span className="muted small">Reconnectés après déconnexion</span></div>
+          </div>
+          {data.sessions.back_list.length > 0 && <p className="muted small">Reconnectés via la page de connexion :</p>}
+          {data.sessions.back_list.map((x) => (
+            <div className="ud-row" key={x.id}>
+              <div>
+                <strong>{x.name}</strong>
+                <div className="muted small">{x.contact}</div>
+              </div>
+              <span className="small">Déconnecté {dateFr.format(new Date(x.logged_out_at))}<br />Reconnecté {dateFr.format(new Date(x.relogin_at))}</span>
+            </div>
+          ))}
+          {data.sessions.off_list.length > 0 && <p className="muted small">Toujours déconnectés :</p>}
+          {data.sessions.off_list.map((x) => (
+            <div className="ud-row" key={x.id}>
+              <div>
+                <strong>{x.name}</strong>
+                <div className="muted small">{x.contact}</div>
+              </div>
+              <span className="small">Déconnecté {dateFr.format(new Date(x.logged_out_at))}</span>
+            </div>
+          ))}
+        </>
+      )}
+
       <h3 className="admin-sub">Visites des 7 derniers jours</h3>
       <div className="admin-bars">
         {data.days.map((d) => (

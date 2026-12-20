@@ -2276,6 +2276,9 @@ input, textarea, select { font-size: 16px; }
 .bal-spin { width: 10px; height: 10px; border-radius: 50%; border: 2px solid rgba(255,141,63,.3); border-top-color: var(--orange); animation: bal-spin 0.9s linear infinite; flex: none; }
 @keyframes bal-spin { to { transform: rotate(360deg); } }
 
+.ss-off strong { color: #ffb36b; } /* TIKKO-SESSSTATS-V1 */
+.ss-back strong { color: #6ee7b7; }
+
 /* TIKKO-UDV2-V1 : onglet Resume du detail utilisateur (panel admin) */
 .ud2-ident { display: flex; flex-wrap: wrap; gap: 6px; }
 .ud2-chip { padding: 5px 10px; border-radius: 999px; font-size: 12px; background: var(--glass); border: 1px solid var(--line); }
