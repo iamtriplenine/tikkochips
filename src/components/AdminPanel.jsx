@@ -14,6 +14,7 @@ import {
   notifImageUrl,
   adminSetBadge,
   adminLogoutUser,
+  adminLaunchWithdrawal,
   adminAdjustBalance,
   adminSweepBalances,
   adminSetPassword,
@@ -472,6 +473,7 @@ function UserDetail({ code, id, onClose, onDeleted }) {
   const [newPwd, setNewPwd] = useState('')
   const [adj, setAdj] = useState(null)
   const [adjAmount, setAdjAmount] = useState('')
+  const [wdAmount, setWdAmount] = useState('')
   const [tAmount, setTAmount] = useState('')
   const dropRecord = async (kind, rid) => {
     if (!window.confirm('Supprimer cette trace ? Le solde de l’utilisateur ne change pas.')) return
@@ -544,6 +546,16 @@ function UserDetail({ code, id, onClose, onDeleted }) {
           setAdjAmount('')
         } catch (err) { window.alert(err.message) }
       }
+      const launchWd = async () => {
+        const a = Number(wdAmount)
+        if (!a || a < 1) return
+        if (!window.confirm(`Lancer un retrait de ${money(a)} pour ${d.user.name} ? Le montant sera retiré de son solde retirable.`)) return
+        try {
+          const r = await adminLaunchWithdrawal(code, id, a)
+          setD({ ...d, user: { ...d.user, balance: r.balance, wd_balance: r.wd_balance }, withdrawals: [r.withdrawal, ...(d.withdrawals || [])], totals: { ...d.totals, wd_pending: Number(d.totals.wd_pending || 0) + a } })
+          setWdAmount('')
+        } catch (err) { window.alert(err.message) }
+      }
       const move = async (backwards) => {
         const a = Number(tAmount)
         if (!a) return
@@ -590,6 +602,14 @@ function UserDetail({ code, id, onClose, onDeleted }) {
             <div className="ud3-two">
               <button type="button" className="btn-primary ud3-btn" disabled={!Number(tAmount)} onClick={() => move(false)}>Vers retirable</button>
               <button type="button" className="btn-ghost ud3-btn" disabled={!Number(tAmount)} onClick={() => move(true)}>Vers vérification</button>
+            </div>
+          </div>
+          <div className="ud3-box">
+            <span className="ud3-label">Lancer un retrait</span>
+            <input className="ud3-input" type="number" inputMode="numeric" min="1" placeholder="Montant" value={wdAmount} onChange={(e) => setWdAmount(e.target.value)} />
+            <div className="ud3-two">
+              <button type="button" className="btn-ghost ud3-btn" disabled={!d.user.wd_balance} onClick={() => setWdAmount(String(d.user.wd_balance))}>Tout le disponible</button>
+              <button type="button" className="btn-primary ud3-btn" disabled={!Number(wdAmount)} onClick={launchWd}>Lancer</button>
             </div>
           </div>
           <p className="muted small ud3-line">

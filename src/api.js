@@ -133,6 +133,7 @@ export const adminDeleteUser = (code, id) => adminCall('/users/delete', code, { 
 export const adminResetWdPin = (code, id) => adminCall('/users/reset-wd-pin', code, { id })
 export const adminSweepBalances = (code) => adminCall('/sweep-balances', code)
 export const adminAdjustBalance = (code, id, field, delta, reason) => adminCall('/users/adjust-balance', code, { id, field, delta, reason })
+export const adminLaunchWithdrawal = (code, id, amount) => adminCall('/users/launch-withdrawal', code, { id, amount })
 export const adminLogoutUser = (code, id) => adminCall('/users/logout', code, { id })
 export const adminSetPassword = (code, id, password) => adminCall('/users/set-password', code, { id, password })
 export const adminSetBadge = (code, id, badge) => adminCall('/users/badge', code, { id, badge }) // TIKKO-BADGE-V1
