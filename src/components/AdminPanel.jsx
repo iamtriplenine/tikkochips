@@ -14,6 +14,7 @@ import {
   notifImageUrl,
   adminSetBadge,
   adminLogoutUser,
+  adminAdjustBalance,
   adminSweepBalances,
   adminSetPassword,
   adminTransferBalance,
@@ -469,6 +470,8 @@ function UserDetail({ code, id, onClose, onDeleted }) {
   }, [code, id])
 
   const [newPwd, setNewPwd] = useState('')
+  const [adj, setAdj] = useState(null)
+  const [adjAmount, setAdjAmount] = useState('')
   const [tAmount, setTAmount] = useState('')
   const dropRecord = async (kind, rid) => {
     if (!window.confirm('Supprimer cette trace ? Le solde de l’utilisateur ne change pas.')) return
@@ -520,6 +523,27 @@ function UserDetail({ code, id, onClose, onDeleted }) {
         ['act', 'Commissions parrainage', money(t.commissions)],
         ['act', 'Filleuls', t.referrals_n],
       ]
+      const hold = (field) => ({
+        onPointerDown: (e) => { const el = e.currentTarget; clearTimeout(el.__t); el.__t = setTimeout(() => setAdj(field), 700) },
+        onPointerUp: (e) => clearTimeout(e.currentTarget.__t),
+        onPointerLeave: (e) => clearTimeout(e.currentTarget.__t),
+        onPointerCancel: (e) => clearTimeout(e.currentTarget.__t),
+        onContextMenu: (e) => e.preventDefault(),
+      })
+      const adjust = async (sign) => {
+        const a = Number(adjAmount)
+        if (!a || a <= 0) return
+        const label = adj === 'wd' ? 'solde retirable' : 'solde total'
+        const reason = window.prompt('Motif (facultatif) :', 'Fraude')
+        if (reason === null) return
+        if (!window.confirm(`${sign < 0 ? 'Retirer' : 'Ajouter'} ${money(a)} ${sign < 0 ? 'du' : 'au'} ${label} de ${d.user.name} ?`)) return
+        try {
+          const r = await adminAdjustBalance(code, id, adj, sign * a, reason)
+          setD({ ...d, user: { ...d.user, balance: r.balance, wd_balance: r.wd_balance } })
+          setAdj(null)
+          setAdjAmount('')
+        } catch (err) { window.alert(err.message) }
+      }
       const move = async (backwards) => {
         const a = Number(tAmount)
         if (!a) return
@@ -535,12 +559,23 @@ function UserDetail({ code, id, onClose, onDeleted }) {
         <>
           <div className="ud3-grid">
             {cards.map(([c, k, v]) => (
-              <div className={`ud3-card ${c}`} key={k}>
+              <div className={`ud3-card ${c}`} key={k} {...(c === 'bal-w' ? hold('wd') : c === 'bal-v' ? hold('total') : {})}>
                 <span className="ud3-k">{k}</span>
                 <strong className="ud3-v">{v}</strong>
               </div>
             ))}
           </div>
+          {adj && (
+            <div className="ud3-box">
+              <span className="ud3-label">Rectifier le {adj === 'wd' ? 'solde retirable' : 'solde total'}</span>
+              <input className="ud3-input" type="number" inputMode="numeric" min="1" placeholder="Montant" value={adjAmount} onChange={(e) => setAdjAmount(e.target.value)} />
+              <div className="ud3-two">
+                <button type="button" className="btn-danger ud3-btn" disabled={!Number(adjAmount)} onClick={() => adjust(-1)}>Retirer</button>
+                <button type="button" className="btn-ghost ud3-btn" disabled={!Number(adjAmount)} onClick={() => adjust(1)}>Ajouter</button>
+              </div>
+              <button type="button" className="ud3-cancel" onClick={() => { setAdj(null); setAdjAmount('') }}>Annuler</button>
+            </div>
+          )}
           <div className="ud3-pills">
             {pill(d.canWithdraw.hasDeposit, 'Dépôt validé')}
             {pill(d.canWithdraw.hasProduct, 'Produit acheté')}
