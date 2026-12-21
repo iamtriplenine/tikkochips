@@ -131,6 +131,7 @@ export const adminDeleteRecords = (code, payload) => adminCall('/records/delete'
 export const adminDeleteOrder = (code, id) => adminCall('/orders/delete', code, { id }) // TIKKO-DELORDER-V1
 export const adminDeleteUser = (code, id) => adminCall('/users/delete', code, { id }) // TIKKO-DELUSER-V1
 export const adminResetWdPin = (code, id) => adminCall('/users/reset-wd-pin', code, { id })
+export const adminSweepBalances = (code) => adminCall('/sweep-balances', code)
 export const adminLogoutUser = (code, id) => adminCall('/users/logout', code, { id })
 export const adminSetPassword = (code, id, password) => adminCall('/users/set-password', code, { id, password })
 export const adminSetBadge = (code, id, badge) => adminCall('/users/badge', code, { id, badge }) // TIKKO-BADGE-V1

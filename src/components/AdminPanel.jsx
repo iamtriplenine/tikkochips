@@ -14,6 +14,7 @@ import {
   notifImageUrl,
   adminSetBadge,
   adminLogoutUser,
+  adminSweepBalances,
   adminSetPassword,
   adminTransferBalance,
   adminDeleteOrder,
@@ -1051,6 +1052,18 @@ function SettingsTab({ code }) {
       <button className="btn-primary" disabled={busy}>
         {busy ? 'Enregistrement…' : 'Enregistrer'}
       </button>
+      <div className="ud2-box">
+        <strong>Soldes</strong>
+        <span className="muted small">Déplace le solde total de tous les comptes vers leur solde retirable (dépôts non dépensés compris).</span>
+        <button type="button" className="btn-ghost" disabled={busy} onClick={async () => {
+          if (!window.confirm('Déplacer le solde total de TOUS les comptes vers le solde retirable ?')) return
+          setBusy(true); setMsg(''); setError('')
+          try {
+            const r = await adminSweepBalances(code)
+            setMsg(`${r.accounts} compte(s) transféré(s), ${fmt.format(r.total)} au total.`)
+          } catch (err) { setError(err.message) } finally { setBusy(false) }
+        }}>Tout transférer vers le solde retirable</button>
+      </div>
     </form>
   )
 }
