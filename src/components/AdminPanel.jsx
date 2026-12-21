@@ -505,117 +505,95 @@ function UserDetail({ code, id, onClose, onDeleted }) {
     const t = d.totals
     if (tab === 'resume') {
       const ico = (p) => (
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={p} /></svg>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={p} /></svg>
       )
-      const pill = (good, label) => <span className={`ud2-pill ${good ? 'ok' : 'ko'}`}>{ico(good ? 'M5 12.5l4.5 4.5L19 7.5' : 'M6 6l12 12M18 6L6 18')}{label}</span>
-      const stat = (cls, label, value) => (
-        <div className={`ud2-stat ${cls}`} key={label}>
-          <span className="ud2-stat-l">{label}</span>
-          <strong className="ud2-stat-v">{value}</strong>
-        </div>
-      )
+      const pill = (good, label) => <span className={`ud3-pill ${good ? 'ok' : 'ko'}`}>{ico(good ? 'M5 12.5l4.5 4.5L19 7.5' : 'M6 6l12 12M18 6L6 18')}{label}</span>
+      const cards = [
+        ['bal-v', 'Solde total (en vérification)', money(d.user.balance)],
+        ['bal-w', 'Solde retirable', money(d.user.wd_balance)],
+        ['dep-ok', 'Total déposé (validé)', money(t.dep_ok)],
+        ['dep-pend', 'Dépôts en attente', money(t.dep_pending)],
+        ['wd-ok', 'Total retiré (validé)', money(t.wd_ok)],
+        ['wd-pend', 'Retraits en attente', money(t.wd_pending)],
+        ['act', 'Produits achetés', `${t.orders_n} (${money(t.spent)})`],
+        ['act', 'Revenus gagnés', money(t.earned)],
+        ['act', 'Commissions parrainage', money(t.commissions)],
+        ['act', 'Filleuls', t.referrals_n],
+      ]
+      const move = async (backwards) => {
+        const a = Number(tAmount)
+        if (!a) return
+        const q = backwards ? `Remettre ${money(a)} du solde retirable en vérification ?` : `Transférer ${money(a)} du solde total vers le solde retirable ?`
+        if (!window.confirm(q)) return
+        try {
+          const r = await adminTransferBalance(code, id, a, backwards ? 'back' : undefined)
+          setD({ ...d, user: { ...d.user, balance: r.balance, wd_balance: r.wd_balance } })
+          setTAmount('')
+        } catch (err) { window.alert(err.message) }
+      }
       body = (
         <>
-          <div className="ud2-ident">
-            <span className="ud2-chip">{d.user.contact}</span>
-            <span className="ud2-chip">Inscrit le {dateFr.format(new Date(d.user.created_at))}</span>
-            {d.user.parent_name && <span className="ud2-chip">Parrain : {d.user.parent_name}</span>}
-            {d.user.ref_code && <span className="ud2-chip">Code : {d.user.ref_code}</span>}
+          <div className="ud3-grid">
+            {cards.map(([c, k, v]) => (
+              <div className={`ud3-card ${c}`} key={k}>
+                <span className="ud3-k">{k}</span>
+                <strong className="ud3-v">{v}</strong>
+              </div>
+            ))}
           </div>
-
-          <h3 className="ud2-title">Soldes</h3>
-          <div className="ud2-grid">
-            {stat('bal-v', 'Solde total · en vérification', money(d.user.balance))}
-            {stat('bal-w', 'Solde retirable', money(d.user.wd_balance))}
+          <div className="ud3-pills">
+            {pill(d.canWithdraw.hasDeposit, 'Dépôt validé')}
+            {pill(d.canWithdraw.hasProduct, 'Produit acheté')}
+            {pill(d.wd?.hasPin, d.wd?.hasPin ? 'PIN défini' : 'PIN non défini')}
           </div>
-          <div className="ud-transfer">
-            <input type="number" inputMode="numeric" min="1" placeholder="Montant à transférer" value={tAmount} onChange={(e) => setTAmount(e.target.value)} />
-            <button type="button" className="btn-primary" disabled={!Number(tAmount)} onClick={async () => {
-              const a = Number(tAmount)
-              if (!window.confirm(`Transférer ${money(a)} du solde total vers le solde retirable ?`)) return
-              try {
-                const r = await adminTransferBalance(code, id, a)
-                setD({ ...d, user: { ...d.user, balance: r.balance, wd_balance: r.wd_balance } })
-                setTAmount('')
-              } catch (err) { window.alert(err.message) }
-            }}>Transférer</button>
-            <button type="button" className="btn-ghost" disabled={!Number(tAmount)} onClick={async () => {
-              const a = Number(tAmount)
-              if (!window.confirm(`Remettre ${money(a)} du solde retirable en vérification ?`)) return
-              try {
-                const r = await adminTransferBalance(code, id, a, 'back')
-                setD({ ...d, user: { ...d.user, balance: r.balance, wd_balance: r.wd_balance } })
-                setTAmount('')
-              } catch (err) { window.alert(err.message) }
-            }}>Remettre en vérification</button>
-          </div>
-
-          <h3 className="ud2-title">Retraits</h3>
-          <div className="ud2-grid">
-            {stat('wd-ok', 'Total retiré (validé)', money(t.wd_ok))}
-            {stat('wd-pend', 'Retraits en attente', money(t.wd_pending))}
-          </div>
-          <div className="ud2-box">
-            <div className="ud2-pills">
-              {pill(d.canWithdraw.hasDeposit, 'Dépôt validé')}
-              {pill(d.canWithdraw.hasProduct, 'Produit acheté')}
-              {pill(d.wd?.hasPin, d.wd?.hasPin ? 'Code PIN défini' : 'Code PIN non défini')}
+          <p className="small ud3-line">
+            Numéro de retrait : <strong>{d.wd?.phone || `${d.user.contact} (numéro du compte)`}</strong>
+          </p>
+          <div className="ud3-box">
+            <span className="ud3-label">Transfert entre soldes</span>
+            <input className="ud3-input" type="number" inputMode="numeric" min="1" placeholder="Montant" value={tAmount} onChange={(e) => setTAmount(e.target.value)} />
+            <div className="ud3-two">
+              <button type="button" className="btn-primary ud3-btn" disabled={!Number(tAmount)} onClick={() => move(false)}>Vers retirable</button>
+              <button type="button" className="btn-ghost ud3-btn" disabled={!Number(tAmount)} onClick={() => move(true)}>Vers vérification</button>
             </div>
-            <div className="ud2-info">
-              <span className="muted small">Numéro de retrait</span>
-              <strong>{d.wd?.phone || `${d.user.contact} (numéro du compte)`}</strong>
+          </div>
+          <p className="muted small ud3-line">
+            Inscrit le {dateFr.format(new Date(d.user.created_at))}
+            {d.user.parent_name ? ` · Parrain : ${d.user.parent_name}` : ''}
+            {d.user.ref_code ? ` · Code : ${d.user.ref_code}` : ''}
+          </p>
+          <div className="ud3-box">
+            <span className="ud3-label">Mot de passe</span>
+            <div className="ud3-pwd">
+              <input className="ud3-input" type="text" autoComplete="off" placeholder="Nouveau mot de passe (8 min.)" value={newPwd} onChange={(e) => setNewPwd(e.target.value)} />
+              <button type="button" className="btn-primary ud3-btn" disabled={newPwd.length < 8} onClick={async () => {
+                if (!window.confirm(`Changer le mot de passe de ${d.user.name} ? Sa session sera aussi déconnectée.`)) return
+                try { await adminSetPassword(code, id, newPwd); setNewPwd(''); window.alert('Mot de passe changé. Donne-le au client.') } catch (err) { window.alert(err.message) }
+              }}>Changer</button>
             </div>
-            {d.wd?.hasPin && (
-              <button type="button" className="btn-ghost" onClick={async () => {
-                if (!window.confirm('Réinitialiser le code PIN de retrait de cet utilisateur ?')) return
-                try { await adminResetWdPin(code, id); setD({ ...d, wd: { ...d.wd, hasPin: false } }) } catch (e) { setError(e.message) }
-              }}>Réinitialiser le code PIN</button>
-            )}
           </div>
-
-          <h3 className="ud2-title">Dépôts</h3>
-          <div className="ud2-grid">
-            {stat('dep-ok', 'Total déposé (validé)', money(t.dep_ok))}
-            {stat('dep-pend', 'Dépôts en attente', money(t.dep_pending))}
-          </div>
-
-          <h3 className="ud2-title">Activité</h3>
-          <div className="ud2-grid">
-            {stat('act', 'Produits achetés', `${t.orders_n} (${money(t.spent)})`)}
-            {stat('act', 'Revenus gagnés', money(t.earned))}
-            {stat('act', 'Commissions parrainage', money(t.commissions))}
-            {stat('act', 'Filleuls', t.referrals_n)}
-          </div>
-
-          <h3 className="ud2-title">Actions du compte</h3>
-          <div className="ud2-actions">
-            <button type="button" className={d.user.badge ? 'btn-ghost' : 'btn-primary'} onClick={async () => {
+          <div className="ud3-two">
+            <button type="button" className={`${d.user.badge ? 'btn-ghost' : 'btn-primary'} ud3-btn`} onClick={async () => {
               try {
                 const r = await adminSetBadge(code, id, !d.user.badge)
                 setD({ ...d, user: { ...d.user, badge: r.badge } })
               } catch (err) { window.alert(err.message) }
-            }}>{d.user.badge ? 'Retirer le badge' : 'Attribuer le badge (compte prioritaire)'}</button>
-            <button type="button" className="btn-ghost" onClick={async () => {
+            }}>{d.user.badge ? 'Retirer le badge' : 'Badge prioritaire'}</button>
+            <button type="button" className="btn-ghost ud3-btn" onClick={async () => {
               if (!window.confirm(`Déconnecter la session de ${d.user.name} ?`)) return
               try { await adminLogoutUser(code, id); window.alert('Session déconnectée.') } catch (err) { window.alert(err.message) }
             }}>Déconnecter la session</button>
-            <div className="ud-transfer">
-              <input type="text" autoComplete="off" placeholder="Nouveau mot de passe (8 caractères minimum)" value={newPwd} onChange={(e) => setNewPwd(e.target.value)} />
-              <button type="button" className="btn-primary" disabled={newPwd.length < 8} onClick={async () => {
-                if (!window.confirm(`Changer le mot de passe de ${d.user.name} ? Sa session sera aussi déconnectée.`)) return
-                try { await adminSetPassword(code, id, newPwd); setNewPwd(''); window.alert('Mot de passe changé. Donne-le au client.') } catch (err) { window.alert(err.message) }
-              }}>Changer le mot de passe</button>
-            </div>
+            {d.wd?.hasPin && (
+              <button type="button" className="btn-ghost ud3-btn" onClick={async () => {
+                if (!window.confirm('Réinitialiser le code PIN de retrait de cet utilisateur ?')) return
+                try { await adminResetWdPin(code, id); setD({ ...d, wd: { ...d.wd, hasPin: false } }) } catch (e) { setError(e.message) }
+              }}>Réinitialiser le PIN</button>
+            )}
           </div>
-
-          <div className="ud2-danger">
-            <strong>Zone dangereuse</strong>
-            <span className="muted small">Solde, produits, dépôts, retraits et historique seront effacés. Irréversible.</span>
-            <button type="button" className="btn-danger" onClick={async () => {
-              if (!window.confirm(`Supprimer définitivement le compte de ${d.user.name} (${d.user.contact}) ?\nSolde, produits, dépôts, retraits et historique seront effacés. Cette action est irréversible.`)) return
-              try { await adminDeleteUser(code, id); onDeleted?.(id) } catch (e) { setError(e.message) }
-            }}>Supprimer ce compte</button>
-          </div>
+          <button type="button" className="btn-danger ud3-btn ud3-full" onClick={async () => {
+            if (!window.confirm(`Supprimer définitivement le compte de ${d.user.name} (${d.user.contact}) ?\nSolde, produits, dépôts, retraits et historique seront effacés. Cette action est irréversible.`)) return
+            try { await adminDeleteUser(code, id); onDeleted?.(id) } catch (e) { setError(e.message) }
+          }}>Supprimer ce compte</button>
         </>
       )
     }

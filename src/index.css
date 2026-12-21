@@ -2307,3 +2307,29 @@ input, textarea, select { font-size: 16px; }
 .ud2-actions > button, .ud2-box > button, .ud2-danger > button { width: 100%; }
 .ud2-danger { display: flex; flex-direction: column; gap: 8px; margin-top: 18px; padding: 14px; border-radius: 16px; border: 1px solid rgba(255, 45, 58, .55); background: rgba(255, 45, 58, .08); }
 .ud2-danger strong { color: #ff8a93; }
+
+/* TIKKO-UDV3-V1 : onglet Resume du detail utilisateur, version compacte */
+.ud3-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.ud3-card { --c: 255, 255, 255; display: flex; flex-direction: column; gap: 1px; min-width: 0; padding: 7px 10px; border-radius: 12px; border: 1px solid rgba(var(--c), .4); background: linear-gradient(135deg, rgba(var(--c), .18), rgba(var(--c), .05)); }
+.ud3-k { font-size: 11px; line-height: 1.2; color: rgba(255, 255, 255, .72); }
+.ud3-v { font-size: 15px; color: rgb(var(--c)); overflow-wrap: anywhere; }
+.ud3-card.bal-v { --c: 255, 141, 63; }
+.ud3-card.bal-w { --c: 52, 211, 153; }
+.ud3-card.dep-ok { --c: 96, 165, 250; }
+.ud3-card.dep-pend { --c: 250, 204, 21; }
+.ud3-card.wd-ok { --c: 52, 211, 153; box-shadow: 0 0 0 1px rgba(52, 211, 153, .35), 0 4px 14px rgba(52, 211, 153, .14); }
+.ud3-card.wd-pend { --c: 250, 204, 21; }
+.ud3-card.act { --c: 196, 181, 253; }
+.ud3-pills { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 4px; }
+.ud3-pill { display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+.ud3-pill.ok { color: #6ee7b7; background: rgba(52, 211, 153, .14); border: 1px solid rgba(52, 211, 153, .4); }
+.ud3-pill.ko { color: #fda4af; background: rgba(255, 45, 58, .14); border: 1px solid rgba(255, 45, 58, .4); }
+.ud3-line { margin: 4px 0; }
+.ud3-box { display: flex; flex-direction: column; gap: 8px; margin: 10px 0; padding: 10px; border: 1px solid var(--line); border-radius: 14px; background: var(--glass); }
+.ud3-label { font-size: 11px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
+.ud3-input { width: 100%; box-sizing: border-box; min-width: 0; background: #0d0a1f; border: 1px solid rgba(255, 255, 255, .18); color: #fff; border-radius: 10px; padding: 10px 12px; font-size: 16px; }
+.ud3-two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 8px 0; }
+.ud3-box .ud3-two { margin: 0; }
+.ud3-pwd { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+.ud3-btn { padding: 10px 12px; font-size: 13px; white-space: nowrap; min-width: 0; width: auto; }
+.ud3-full { width: 100%; margin-top: 4px; }
