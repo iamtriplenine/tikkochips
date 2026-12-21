@@ -15,7 +15,48 @@ const REACTIONS = [
 ]
 
 // Cloche de notifications : point rouge animé seulement s'il y a du non lu
-export default function NotifBell() {
+const nf = new Intl.NumberFormat('fr-FR')
+const money = (v) => `${nf.format(v || 0)} FCFA`
+
+// Carte structurée d'une notification de dépôt / retrait (TIKKO-TXNOTIF-V1)
+function TxCard({ n, onOpen }) {
+  const m = n.meta || {}
+  const ok = m.status === 'approved'
+  const isWd = n.kind === 'withdrawal'
+  const rows = [[isWd ? 'Montant demandé' : 'Montant', money(m.amount)]]
+  if (isWd) {
+    rows.push(['Frais', money(m.fee)])
+    if (ok) rows.push(['Montant envoyé', money(m.net)])
+    if (m.phone) rows.push(['Numéro', m.phone])
+  } else {
+    if (m.method) rows.push(['Moyen', String(m.method).charAt(0).toUpperCase() + String(m.method).slice(1)])
+    if (m.fee) rows.push(['Frais', money(m.fee)])
+  }
+  if (m.ref) rows.push(['Référence', `#${m.ref}`])
+  rows.push(['Statut', ok ? 'Validé' : 'Refusé'])
+  return (
+    <div className="tx-card">
+      <div className="tx-head">
+        <span className={`tx-ico ${ok ? 'ok' : 'ko'}`}>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={ok ? 'M5 12.5l4.5 4.5L19 7.5' : 'M6 6l12 12M18 6L6 18'} /></svg>
+        </span>
+        <div>
+          <strong>{n.title}</strong>
+          <p className="small">{n.body}</p>
+        </div>
+      </div>
+      <dl className="tx-rows">
+        {rows.map(([k, v]) => (
+          <div key={k}><dt>{k}</dt><dd>{v}</dd></div>
+        ))}
+      </dl>
+      <button type="button" className="tx-btn" onClick={() => onOpen(n.action)}>{isWd ? 'Voir mes retraits' : 'Voir mes recharges'}</button>
+    </div>
+  )
+}
+
+export default function NotifBell({ onAction }) {
+
   const [list, setList] = useState([])
   const [unread, setUnread] = useState(0)
   const [open, setOpen] = useState(false)
@@ -94,10 +135,16 @@ export default function NotifBell() {
               </div>
               {list.length === 0 && <p className="muted small">Aucune notification pour le moment.</p>}
               {list.map((n) => (
-                <div className={`notif-item${n.color ? ` notif-${n.color}` : ''}`} key={n.id}>
+                <div className={`notif-item${n.color ? ` notif-${n.color}` : ''}${n.kind ? ' is-tx' : ''}`} key={n.id}>
                   {n.image_url && <img className="notif-img" src={notifImageUrl(n.image_url)} alt="" loading="lazy" />}
-                  <strong>{n.title}</strong>
-                  <p className="small">{n.body}</p>
+                  {n.kind ? (
+                    <TxCard n={n} onOpen={(a) => { setOpen(false); onAction?.(a) }} />
+                  ) : (
+                    <>
+                      <strong>{n.title}</strong>
+                      <p className="small">{n.body}</p>
+                    </>
+                  )}
                   <span className="muted small">{dateFr.format(new Date(n.created_at))}</span>
                   <div className="notif-reacts">
                     {REACTIONS.map(({ key, emoji }) => {

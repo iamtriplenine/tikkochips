@@ -136,7 +136,7 @@ export default function Home({ me, onUpdate }) {
             onContextMenu={(e) => e.preventDefault()}
           >{me?.name ?? USER.name}{me?.badge && <VipBadge />}</h1>
         </div>
-        <NotifBell />
+        <NotifBell onAction={(a) => (a === 'withdrawals' ? setShowWithdraw(true) : setShowRecharge(true))} />
       </header>
 
       <section className="bal-row">

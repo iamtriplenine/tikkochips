@@ -2337,3 +2337,18 @@ input, textarea, select { font-size: 16px; }
 .ud3-pwd { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
 .ud3-btn { padding: 10px 12px; font-size: 13px; white-space: nowrap; min-width: 0; width: auto; }
 .ud3-full { width: 100%; margin-top: 4px; }
+
+/* TIKKO-TXNOTIF-V1 : notifications de depot / retrait */
+.notif-item.is-tx .notif-reacts { display: none; }
+.tx-card { display: flex; flex-direction: column; gap: 10px; }
+.tx-head { display: flex; gap: 10px; align-items: flex-start; }
+.tx-head p { margin: 2px 0 0; }
+.tx-ico { flex: none; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; }
+.tx-ico.ok { background: rgba(52, 211, 153, .2); color: #6ee7b7; border: 1px solid rgba(52, 211, 153, .5); }
+.tx-ico.ko { background: rgba(255, 45, 58, .2); color: #fda4af; border: 1px solid rgba(255, 45, 58, .5); }
+.tx-rows { margin: 0; display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: rgba(0, 0, 0, .18); }
+.tx-rows > div { display: flex; justify-content: space-between; gap: 10px; padding: 7px 10px; border-bottom: 1px solid var(--line); font-size: 13px; }
+.tx-rows > div:last-child { border-bottom: 0; }
+.tx-rows dt { margin: 0; color: var(--muted); }
+.tx-rows dd { margin: 0; font-weight: 700; text-align: right; overflow-wrap: anywhere; }
+.tx-btn { align-self: stretch; padding: 9px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--glass); color: inherit; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
