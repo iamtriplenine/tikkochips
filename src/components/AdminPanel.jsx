@@ -16,6 +16,7 @@ import {
   adminToggleProduct,
   adminStats,
   adminUsers,
+  adminOnline,
   adminUserDetail,
   adminResetWdPin,
   adminDeleteUser,
@@ -414,6 +415,8 @@ function UsersTab({ code }) {
   const [error, setError] = useState('')
   const [q, setQ] = useState('')
   const [openId, setOpenId] = useState(null)
+  const [onlineIds, setOnlineIds] = useState([]) // TIKKO-ONLINETOP-V1
+  const known = useRef(new Set())
 
   useEffect(() => {
     adminUsers(code)
@@ -421,13 +424,33 @@ function UsersTab({ code }) {
       .catch((e) => setError(e.message))
   }, [code])
 
+  // TIKKO-ONLINETOP-V1 : presence actualisee toutes les 5 secondes
+  useEffect(() => {
+    const load = () => adminOnline(code).then((r) => {
+      const ids = (r.list || []).map((u) => u.id)
+      setOnlineIds(ids)
+      // membre connecte absent de la liste : on la recharge une seule fois pour lui
+      const missing = ids.filter((id) => !known.current.has(id))
+      if (missing.length && known.current.size) {
+        missing.forEach((id) => known.current.add(id))
+        adminUsers(code).then((x) => setUsers(x.users)).catch(() => {})
+      }
+    }).catch(() => {})
+    load()
+    const timer = setInterval(load, 5000)
+    return () => clearInterval(timer)
+  }, [code])
+
   if (error) return <p className="admin-error">{error}</p>
   if (!users) return <p className="muted small">Chargement…</p>
 
   const needle = q.trim().toLowerCase()
-  const shown = needle
+  users.forEach((u) => known.current.add(u.id))
+  const live = new Set(onlineIds)
+  const shown = (needle
     ? users.filter((u) => `${u.name} ${u.contact}`.toLowerCase().includes(needle))
-    : users
+    : [...users]
+  ).sort((a, b) => live.has(b.id) - live.has(a.id) || b.id - a.id) // en ligne en haut, puis ordre habituel
 
   return (
     <>
@@ -437,7 +460,7 @@ function UsersTab({ code }) {
         {shown.map((u) => (
           <div className="admin-user admin-user-click" key={u.id} onClick={() => setOpenId(u.id)}>
             <div className="admin-user-top">
-              <strong>{u.name}{u.badge && <VipBadge />}</strong>
+              <strong>{live.has(u.id) && <span className="online-dot" role="img" aria-label="En ligne" />}{u.name}{u.badge && <VipBadge />}</strong>
               <span className="muted small">{dateFr.format(new Date(u.created_at))}</span>
             </div>
             <a className="admin-user-phone" href={`tel:${u.contact}`} onClick={(e) => e.stopPropagation()}>
