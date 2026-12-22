@@ -1,3 +1,4 @@
+import { enablePush } from '../push' // TIKKO-ADMINALERT-V1
 // Fenêtre d'assistance côté utilisateur — TIKKO-SUPPORT-V1
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -24,6 +25,7 @@ export default function SupportChat({ onClose }) {
   const send = async (e) => {
     e.preventDefault()
     if (!text.trim() && !image) return
+    enablePush()
     setBusy(true); setError('')
     try {
       const r = await sendSupport(getToken(), text, image)

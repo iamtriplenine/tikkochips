@@ -1,3 +1,4 @@
+import AdminPushSwitch from './AdminPushSwitch' // TIKKO-ADMINALERT-V1
 import Cleanup from './AdminCleanup' // TIKKO-CLEANUP-V1
 import UserPicker from './UserPicker' // TIKKO-PICKER-V1
 import GiftSender from './AdminGiftSend' // TIKKO-GIFTSEND-V1
@@ -1351,6 +1352,7 @@ export default function AdminPanel({ code, products, onChange, onClose, initialT
       </header>
 
       <div className="admin-body">
+        <AdminPushSwitch />
         {tab === 'stats' && <StatsTab code={code} />}
         {tab === 'products' && <ProductsTab code={code} products={products} onChange={onChange} />}
         {tab === 'users' && <Cleanup code={code}><UsersTab code={code} /></Cleanup>}
