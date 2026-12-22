@@ -1,3 +1,4 @@
+import UserPush from './AdminUserPush' // TIKKO-USERFOLD-V1
 import AdminPushSwitch from './AdminPushSwitch' // TIKKO-ADMINALERT-V1
 import Cleanup from './AdminCleanup' // TIKKO-CLEANUP-V1
 import UserPicker from './UserPicker' // TIKKO-PICKER-V1
@@ -605,29 +606,34 @@ function UserDetail({ code, id, onClose, onDeleted }) {
           <p className="small ud3-line">
             Numéro de retrait : <strong>{d.wd?.phone || `${d.user.contact} (numéro du compte)`}</strong>
           </p>
-          <div className="ud3-box">
-            <span className="ud3-label">Transfert entre soldes</span>
+          <details className="ud3-box">
+            <summary className="ud3-label" style={{ display: 'list-item', cursor: 'pointer', margin: 0 }}>Transfert entre soldes</summary>
+            <div style={{ display: 'grid', gap: 8, marginTop: 10 }}>
             <input className="ud3-input" type="number" inputMode="numeric" min="1" placeholder="Montant" value={tAmount} onChange={(e) => setTAmount(e.target.value)} />
             <div className="ud3-two">
               <button type="button" className="btn-primary ud3-btn" disabled={!Number(tAmount)} onClick={() => move(false)}>Vers retirable</button>
               <button type="button" className="btn-ghost ud3-btn" disabled={!Number(tAmount)} onClick={() => move(true)}>Vers vérification</button>
             </div>
-          </div>
-          <div className="ud3-box">
-            <span className="ud3-label">Lancer un retrait</span>
+            </div>
+          </details>
+          <details className="ud3-box">
+            <summary className="ud3-label" style={{ display: 'list-item', cursor: 'pointer', margin: 0 }}>Lancer un retrait</summary>
+            <div style={{ display: 'grid', gap: 8, marginTop: 10 }}>
             <input className="ud3-input" type="number" inputMode="numeric" min="1" placeholder="Montant" value={wdAmount} onChange={(e) => setWdAmount(e.target.value)} />
             <div className="ud3-two">
               <button type="button" className="btn-ghost ud3-btn" disabled={!d.user.wd_balance} onClick={() => setWdAmount(String(d.user.wd_balance))}>Tout le disponible</button>
               <button type="button" className="btn-primary ud3-btn" disabled={!Number(wdAmount)} onClick={launchWd}>Lancer</button>
             </div>
-          </div>
+            </div>
+          </details>
           <p className="muted small ud3-line">
             Inscrit le {dateFr.format(new Date(d.user.created_at))}
             {d.user.parent_name ? ` · Parrain : ${d.user.parent_name}` : ''}
             {d.user.ref_code ? ` · Code : ${d.user.ref_code}` : ''}
           </p>
-          <div className="ud3-box">
-            <span className="ud3-label">Mot de passe</span>
+          <details className="ud3-box">
+            <summary className="ud3-label" style={{ display: 'list-item', cursor: 'pointer', margin: 0 }}>Mot de passe</summary>
+            <div style={{ display: 'grid', gap: 8, marginTop: 10 }}>
             <div className="ud3-pwd">
               <input className="ud3-input" type="text" autoComplete="off" placeholder="Nouveau mot de passe (8 min.)" value={newPwd} onChange={(e) => setNewPwd(e.target.value)} />
               <button type="button" className="btn-primary ud3-btn" disabled={newPwd.length < 8} onClick={async () => {
@@ -635,7 +641,17 @@ function UserDetail({ code, id, onClose, onDeleted }) {
                 try { await adminSetPassword(code, id, newPwd); setNewPwd(''); window.alert('Mot de passe changé. Donne-le au client.') } catch (err) { window.alert(err.message) }
               }}>Changer</button>
             </div>
-          </div>
+            </div>
+          </details>
+          <details className="ud3-box">
+            <summary className="ud3-label" style={{ display: 'list-item', cursor: 'pointer', margin: 0 }}>Notification push</summary>
+            <div style={{ display: 'grid', gap: 8, marginTop: 10 }}>
+              <UserPush code={code} contact={d.user.contact} />
+            </div>
+          </details>
+          <details className="ud3-box">
+            <summary className="ud3-label" style={{ display: 'list-item', cursor: 'pointer', margin: 0 }}>Autres actions</summary>
+            <div style={{ display: 'grid', gap: 8, marginTop: 10 }}>
           <div className="ud3-two">
             <button type="button" className={`${d.user.badge ? 'btn-ghost' : 'btn-primary'} ud3-btn`} onClick={async () => {
               try {
@@ -658,6 +674,8 @@ function UserDetail({ code, id, onClose, onDeleted }) {
             if (!window.confirm(`Supprimer définitivement le compte de ${d.user.name} (${d.user.contact}) ?\nSolde, produits, dépôts, retraits et historique seront effacés. Cette action est irréversible.`)) return
             try { await adminDeleteUser(code, id); onDeleted?.(id) } catch (e) { setError(e.message) }
           }}>Supprimer ce compte</button>
+            </div>
+          </details>
         </>
       )
     }
