@@ -1,3 +1,4 @@
+import Cleanup from './AdminCleanup' // TIKKO-CLEANUP-V1
 import UserPicker from './UserPicker' // TIKKO-PICKER-V1
 import GiftSender from './AdminGiftSend' // TIKKO-GIFTSEND-V1
 import OnlineNow from './AdminOnline' // TIKKO-ONLINE-V1
@@ -1352,7 +1353,7 @@ export default function AdminPanel({ code, products, onChange, onClose, initialT
       <div className="admin-body">
         {tab === 'stats' && <StatsTab code={code} />}
         {tab === 'products' && <ProductsTab code={code} products={products} onChange={onChange} />}
-        {tab === 'users' && <UsersTab code={code} />}
+        {tab === 'users' && <Cleanup code={code}><UsersTab code={code} /></Cleanup>}
         {tab === 'deposits' && <DepositsTab code={code} />}
         {tab === 'withdrawals' && <WithdrawalsTab code={code} />}
         {tab === 'gifts' && (<><GiftsTab code={code} /><GiftTelegram code={code} /></>)}

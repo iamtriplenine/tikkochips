@@ -177,3 +177,4 @@ export const adminOnline = (code) => adminCall('/online', code) // TIKKO-ONLINE-
 export const adminGiftNotif = (code) => adminCall('/gifts/notif', code) // TIKKO-GIFTSEND-V1
 export const adminGiftNotify = (code, body) => adminCall('/gifts/notify', code, body)
 export const adminPickUsers = (code) => adminCall('/users/pick', code) // TIKKO-PICKER-V1
+export const adminCleanup = (code, body) => adminCall('/users/cleanup', code, body) // TIKKO-CLEANUP-V1
