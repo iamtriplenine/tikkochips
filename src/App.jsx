@@ -1,3 +1,4 @@
+import { syncPush, forgetPush } from './push'
 import { useEffect, useState } from 'react'
 import Signup from './pages/Signup'
 import Home from './pages/Home'
@@ -12,11 +13,13 @@ import { fetchMe, getToken, setToken, startTracking } from './api'
 export default function App() {
   useEffect(() => startTracking(), [])
   const [token, setTokenState] = useState(getToken)
+  useEffect(() => { if (token) syncPush() }, [token]) // TIKKO-WEBPUSH-V1
   const [me, setMe] = useState(null)
   const [tab, setTab] = useState('home')
   const [version, setVersion] = useState(0)
 
   const logout = () => {
+    forgetPush(getToken())
     setToken(null)
     setMe(null)
     setTokenState(null)
