@@ -172,6 +172,8 @@ export const adminSupportThreads = (code) => adminCall('/support/threads', code)
 export const adminSupportThread = (code, userId) => adminCall('/support/thread', code, { userId })
 export const adminSupportReply = (code, userId, text, image) => adminCall('/support/reply', code, { userId, text, image })
 export const reactToNotification = (token, id, emoji) => call('/notifications/react', { id, emoji }, token)
+export const adminPushTemplates = (code) => adminCall('/push/templates', code) // TIKKO-PUSHTPL-V1
+export const adminDeletePushTemplate = (code, id) => adminCall('/push/templates/delete', code, { id })
 export const adminSendPush = (code, body) => adminCall('/push/send', code, body) // TIKKO-PUSHADMIN-V1
 export const adminOnline = (code) => adminCall('/online', code) // TIKKO-ONLINE-V1
 export const adminGiftNotif = (code) => adminCall('/gifts/notif', code) // TIKKO-GIFTSEND-V1
