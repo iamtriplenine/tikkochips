@@ -6,7 +6,7 @@ import UserPicker from './UserPicker' // TIKKO-PICKER-V1
 import GiftSender from './AdminGiftSend' // TIKKO-GIFTSEND-V1
 import OnlineNow from './AdminOnline' // TIKKO-ONLINE-V1
 import PushTab from './AdminPush' // TIKKO-PUSHADMIN-V1
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useRef } from 'react'
 import VipBadge from './VipBadge'
 import { createPortal } from 'react-dom'
 import {
@@ -69,15 +69,13 @@ const money = (n) => `${fmt.format(n || 0)}${CURRENCY}`
 const dateFr = new Intl.DateTimeFormat('fr-FR', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
 
 // Onglets du panel : ajouter une entrée ici pour une nouvelle fonction
+// TIKKO-ADMINGROUPS-V1 : onglets regroupes, avec sections
 const TABS = [
-  { id: 'stats', label: 'Stats', Icon: ChartIcon },
+  { id: 'people', label: 'Utilisateurs', Icon: TeamIcon, subs: [['users', 'Utilisateurs'], ['stats', 'Stats']] },
   { id: 'products', label: 'Produits', Icon: BoxIcon },
-  { id: 'users', label: 'Utilisateurs', Icon: TeamIcon },
-  { id: 'deposits', label: 'Dépôts', Icon: WalletIcon },
-  { id: 'withdrawals', label: 'Retraits', Icon: WithdrawIcon },
+  { id: 'money', label: 'Transactions', Icon: WalletIcon, subs: [['deposits', 'Dépôts'], ['withdrawals', 'Retraits']] },
   { id: 'gifts', label: 'Cadeaux', Icon: GiftIcon },
-  { id: 'notifs', label: 'Notifications', Icon: BellIcon },
-  { id: 'push', label: 'Push', Icon: BellIcon },
+  { id: 'messages', label: 'Push', Icon: BellIcon, subs: [['push', 'Push seul'], ['notifs', 'Notification']] },
   { id: 'support', label: 'Assistance', Icon: ChatIcon },
   { id: 'settings', label: 'Paiement', Icon: SettingsIcon },
 ]
@@ -1337,6 +1335,8 @@ function GiftTelegram({ code }) {
 
 export default function AdminPanel({ code, products, onChange, onClose, initialTab = 'stats' }) {
   const [tab, setTab] = useState(initialTab)
+  const swipe = useRef(null)
+  const subs = TABS.find((t) => t.subs?.some(([k]) => k === tab))?.subs
 
   // Bloque le défilement de la page derrière le panel
   useEffect(() => {
@@ -1357,12 +1357,12 @@ export default function AdminPanel({ code, products, onChange, onClose, initialT
           </button>
         </div>
         <nav className="admin-tabs">
-          {TABS.map(({ id, label, Icon }) => (
+          {TABS.map(({ id, label, Icon, subs }) => (
             <button
               type="button"
               key={id}
-              className={`admin-tab${tab === id ? ' is-active' : ''}`}
-              onClick={() => setTab(id)}
+              className={`admin-tab${(subs ? subs.some(([k]) => k === tab) : tab === id) ? ' is-active' : ''}`}
+              onClick={() => { if (!subs) setTab(id); else if (!subs.some(([k]) => k === tab)) setTab(subs[0][0]) }}
             >
               <Icon width={18} height={18} />
               <span>{label}</span>
@@ -1371,7 +1371,26 @@ export default function AdminPanel({ code, products, onChange, onClose, initialT
         </nav>
       </header>
 
-      <div className="admin-body">
+      <div
+        className="admin-body"
+        onTouchStart={(e) => {
+          const skip = !subs || e.target.closest('input, textarea, select')
+          swipe.current = skip ? null : { x: e.touches[0].clientX, y: e.touches[0].clientY }
+        }}
+        onTouchEnd={(e) => {
+          if (!swipe.current || !subs) return
+          const dx = e.changedTouches[0].clientX - swipe.current.x
+          const dy = e.changedTouches[0].clientY - swipe.current.y
+          if (Math.abs(dx) > 70 && Math.abs(dx) > 2 * Math.abs(dy)) setTab(subs[dx < 0 ? 1 : 0][0])
+        }}
+      >
+        {subs && (
+          <div className="ud-tabs" style={{ marginBottom: 12 }}>
+            {subs.map(([k, label]) => (
+              <button type="button" key={k} style={{ flex: 1 }} className={`ud-tab${tab === k ? ' on' : ''}`} onClick={() => setTab(k)}>{label}</button>
+            ))}
+          </div>
+        )}
         <AdminPushSwitch />
         {tab === 'stats' && <StatsTab code={code} />}
         {tab === 'products' && <ProductsTab code={code} products={products} onChange={onChange} />}
