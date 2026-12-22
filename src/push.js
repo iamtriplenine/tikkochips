@@ -48,20 +48,35 @@ export async function syncPush() {
   }
 }
 
-// A appeler depuis un clic (ex. ouverture du retrait) : demande l'autorisation une fois par session, puis abonne l'appareil.
-export async function enablePush() {
+// A appeler depuis un clic : demande l'autorisation si besoin (une fois par session, sauf force), puis abonne l'appareil.
+// La demande d'autorisation est lancee de facon synchrone dans le clic (obligatoire sur iPhone).
+export async function enablePush(options = {}) {
   try {
     const token = getToken()
     if (!token || !supported() || Notification.permission === 'denied') return
     if (Notification.permission === 'default') {
-      if (sessionStorage.getItem('tikko_push_asked')) return
-      sessionStorage.setItem('tikko_push_asked', '1')
+      if (!options.force) {
+        if (sessionStorage.getItem('tikko_push_asked')) return
+        sessionStorage.setItem('tikko_push_asked', '1')
+      }
       const result = await Notification.requestPermission()
       if (result !== 'granted') return
     }
     await subscribeAndLink(token)
   } catch {
     /* ignore */
+  }
+}
+
+// Clic sur "Confirmer" le retrait : on demande l'autorisation des notifications et on relie l'appareil AVANT
+// la creation du retrait, pour que la notification "demande enregistree" puisse partir. Attente maximale limitee.
+export async function prepareWithdrawalPush() {
+  try {
+    if (!supported()) return
+    const wait = Notification.permission === 'granted' ? 4000 : 20000
+    await Promise.race([enablePush({ force: true }), new Promise((resolve) => setTimeout(resolve, wait))])
+  } catch {
+    /* ne jamais bloquer le retrait */
   }
 }
 
