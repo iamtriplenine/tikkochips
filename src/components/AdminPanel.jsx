@@ -1,3 +1,4 @@
+import PushTab from './AdminPush' // TIKKO-PUSHADMIN-V1
 import { useEffect, useState } from 'react'
 import VipBadge from './VipBadge'
 import { createPortal } from 'react-dom'
@@ -69,6 +70,7 @@ const TABS = [
   { id: 'withdrawals', label: 'Retraits', Icon: WithdrawIcon },
   { id: 'gifts', label: 'Cadeaux', Icon: GiftIcon },
   { id: 'notifs', label: 'Notifications', Icon: BellIcon },
+  { id: 'push', label: 'Push', Icon: BellIcon },
   { id: 'support', label: 'Assistance', Icon: ChatIcon },
   { id: 'settings', label: 'Paiement', Icon: SettingsIcon },
 ]
@@ -1351,6 +1353,7 @@ export default function AdminPanel({ code, products, onChange, onClose, initialT
         {tab === 'withdrawals' && <WithdrawalsTab code={code} />}
         {tab === 'gifts' && (<><GiftsTab code={code} /><GiftTelegram code={code} /></>)}
         {tab === 'notifs' && <NotifsTab code={code} />}
+        {tab === 'push' && <PushTab code={code} />}
         {tab === 'support' && <AdminSupport code={code} />}
         {tab === 'settings' && <SettingsTab code={code} />}
       </div>
