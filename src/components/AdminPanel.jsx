@@ -1,3 +1,4 @@
+import PushStatusCard from './AdminPushStatus' // TIKKO-PUSHASK-V1
 import UserPush from './AdminUserPush' // TIKKO-USERFOLD-V1
 import AdminPushSwitch from './AdminPushSwitch' // TIKKO-ADMINALERT-V1
 import Cleanup from './AdminCleanup' // TIKKO-CLEANUP-V1
@@ -586,6 +587,7 @@ function UserDetail({ code, id, onClose, onDeleted }) {
                 <strong className="ud3-v">{v}</strong>
               </div>
             ))}
+            <PushStatusCard code={code} userId={id} />
           </div>
           {adj && (
             <div className="ud3-box">

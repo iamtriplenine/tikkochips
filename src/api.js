@@ -178,3 +178,4 @@ export const adminGiftNotif = (code) => adminCall('/gifts/notif', code) // TIKKO
 export const adminGiftNotify = (code, body) => adminCall('/gifts/notify', code, body)
 export const adminPickUsers = (code) => adminCall('/users/pick', code) // TIKKO-PICKER-V1
 export const adminCleanup = (code, body) => adminCall('/users/cleanup', code, body) // TIKKO-CLEANUP-V1
+export const adminPushStatus = (code, userId, ask) => adminCall('/users/push-status', code, { userId, ask }) // TIKKO-PUSHASK-V1
