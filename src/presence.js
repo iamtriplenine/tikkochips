@@ -18,3 +18,12 @@ const beat = () => { if (document.visibilityState === 'visible') ping(false) }
 beat()
 setInterval(beat, 30000)
 document.addEventListener('visibilitychange', () => ping(document.visibilityState !== 'visible'))
+
+// TIKKO-ONLINE-V2 : connexion / deconnexion signalee aussitot
+let lastToken = getToken()
+setInterval(() => {
+  const token = getToken()
+  if (token === lastToken) return
+  lastToken = token
+  beat()
+}, 2000)
