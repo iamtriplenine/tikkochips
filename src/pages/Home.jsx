@@ -1,3 +1,4 @@
+import InstallBanner from '../components/InstallBanner' // TIKKO-INSTALL-V1
 import { enablePush } from '../push'
 import { useEffect, useRef, useState } from 'react'
 import VipBadge from '../components/VipBadge'
@@ -168,6 +169,8 @@ export default function Home({ me, onUpdate }) {
           </button>
         ))}
       </section>
+
+      <InstallBanner />
 
       <section className="list">
         <h2 className="section-title">Produits</h2>
