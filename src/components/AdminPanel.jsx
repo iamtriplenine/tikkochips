@@ -1,3 +1,4 @@
+import OnlineNow from './AdminOnline' // TIKKO-ONLINE-V1
 import PushTab from './AdminPush' // TIKKO-PUSHADMIN-V1
 import { useEffect, useState } from 'react'
 import VipBadge from './VipBadge'
@@ -166,6 +167,7 @@ function StatsTab({ code }) {
 
   return (
     <>
+      <OnlineNow code={code} />
       <div className="admin-kpis">
         {cards.map(([label, value]) => (
           <div className="admin-kpi" key={label}>

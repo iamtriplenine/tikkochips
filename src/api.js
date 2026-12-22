@@ -173,3 +173,4 @@ export const adminSupportThread = (code, userId) => adminCall('/support/thread',
 export const adminSupportReply = (code, userId, text, image) => adminCall('/support/reply', code, { userId, text, image })
 export const reactToNotification = (token, id, emoji) => call('/notifications/react', { id, emoji }, token)
 export const adminSendPush = (code, body) => adminCall('/push/send', code, body) // TIKKO-PUSHADMIN-V1
+export const adminOnline = (code) => adminCall('/online', code) // TIKKO-ONLINE-V1
