@@ -42,7 +42,7 @@ function TxCard({ n, onOpen }) {
         </span>
         <div>
           <strong>{n.title}</strong>
-          <p className="small">{n.body}</p>
+          <p className="small" style={{ whiteSpace: 'pre-line' }}>{n.body}</p>
         </div>
       </div>
       <dl className="tx-rows">
@@ -142,7 +142,7 @@ export default function NotifBell({ onAction }) {
                   ) : (
                     <>
                       <strong>{n.title}</strong>
-                      <p className="small">{n.body}</p>
+                      <p className="small" style={{ whiteSpace: 'pre-line' }}>{n.body}</p>
                     </>
                   )}
                   <span className="muted small">{dateFr.format(new Date(n.created_at))}</span>

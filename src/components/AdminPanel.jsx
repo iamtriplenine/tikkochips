@@ -1,3 +1,4 @@
+import GiftSender from './AdminGiftSend' // TIKKO-GIFTSEND-V1
 import OnlineNow from './AdminOnline' // TIKKO-ONLINE-V1
 import PushTab from './AdminPush' // TIKKO-PUSHADMIN-V1
 import { useEffect, useState } from 'react'
@@ -1258,8 +1259,7 @@ function GiftsTab({ code }) {
         })}
       </div>
 
-      <h3 className="admin-sub">Programmer une notification avec le code</h3>
-      <NotifsTab code={code} embedded />
+      <GiftSender code={code} compress={compressImage} onGifts={setGifts} />
     </>
   )
 }
