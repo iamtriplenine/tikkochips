@@ -1,3 +1,4 @@
+import { enablePush } from '../push'
 import { useEffect, useRef, useState } from 'react'
 import VipBadge from '../components/VipBadge'
 import Orb from '../components/Orb'
@@ -148,7 +149,7 @@ export default function Home({ me, onUpdate }) {
         <div className="bal-box bal-box-wd">
           <span className="bal-label">Solde retirable</span>
           <strong className="bal-amount">{fmt.format(me?.wdBalance ?? 0)}<small>{CURRENCY}</small></strong>
-          <button type="button" className="bal-btn" onClick={() => setShowWithdraw(true)}>Retirer</button>
+          <button type="button" className="bal-btn" onClick={() => { enablePush(); setShowWithdraw(true) }}>Retirer</button>
         </div>
       </section>
 
@@ -158,7 +159,7 @@ export default function Home({ me, onUpdate }) {
             type="button"
             className="stat stat-action"
             key={id}
-            onClick={id === 'gains' ? () => setShowRecharge(true) : id === 'investi' ? () => setShowWithdraw(true) : id === 'rendement' ? () => setShowGift(true) : id === 'classement' ? () => setShowRanking(true) : undefined}
+            onClick={id === 'gains' ? () => setShowRecharge(true) : id === 'investi' ? () => { enablePush(); setShowWithdraw(true) } : id === 'rendement' ? () => setShowGift(true) : id === 'classement' ? () => setShowRanking(true) : undefined}
           >
             <span className={`stat-bubble stat-${id}`}>
               <Icon width={26} height={26} />
