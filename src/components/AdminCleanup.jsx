@@ -3,7 +3,7 @@ import { adminCleanup } from '../api'
 
 export default function Cleanup({ code, children }) {
   const [open, setOpen] = useState(false)
-  const [hours, setHours] = useState('24')
+  const [hours, setHours] = useState('0')
   const [found, setFound] = useState(null)
   const [saved, setSaved] = useState(0)
   const [word, setWord] = useState('')
@@ -37,7 +37,7 @@ export default function Cleanup({ code, children }) {
       <button type="button" className="btn-ghost" onClick={() => setOpen(!open)}>🧹 Nettoyer les comptes inactifs {open ? '▲' : '▼'}</button>
       {open && (
         <div className="admin-form">
-          <p className="muted small">Comptes sans dépôt (ni en attente) et sans filleul. Les comptes avec produit, badge ou solde retirable sont épargnés.</p>
+          <p className="muted small">Comptes qui n’ont jamais fait de dépôt et n’ont parrainé personne, quel que soit leur solde.</p>
           <label className="admin-label">
             <span className="muted small">Épargner les inscrits depuis moins de (heures, 0 = aucun)</span>
             <input className="field" inputMode="numeric" value={hours} onChange={(e) => { setHours(e.target.value.replace(/\D/g, '')); setFound(null) }} />
