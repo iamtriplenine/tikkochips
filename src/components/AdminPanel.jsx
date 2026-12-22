@@ -869,7 +869,7 @@ function NotifsTab({ code, embedded }) {
         </>
       )}
     </>
-  )}
+  )
 }
 
 /* ---------- Onglet Dépôts : validation manuelle ---------- */
