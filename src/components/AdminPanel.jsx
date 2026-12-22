@@ -1,3 +1,4 @@
+import UserPicker from './UserPicker' // TIKKO-PICKER-V1
 import GiftSender from './AdminGiftSend' // TIKKO-GIFTSEND-V1
 import OnlineNow from './AdminOnline' // TIKKO-ONLINE-V1
 import PushTab from './AdminPush' // TIKKO-PUSHADMIN-V1
@@ -724,7 +725,7 @@ function NotifsTab({ code, embedded }) {
   const [target, setTarget] = useState('all')
   const [color, setColor] = useState('')
   const [image, setImage] = useState('')
-  const [phone, setPhone] = useState('')
+  const [picked, setPicked] = useState([])
   const [title, setTitle] = useState('')
   const [text, setText] = useState('')
   const [error, setError] = useState('')
@@ -747,12 +748,13 @@ function NotifsTab({ code, embedded }) {
     setOk('')
     setBusy(true)
     try {
-      await adminSendNotification(code, { title, body: text, phone: target === 'one' ? phone : '', image, color, ...(when === 'later' ? { delay_minutes: Math.max(1, Math.round(Number(delayValue) * (delayUnit === 'h' ? 60 : 1))) } : {}) })
+      await adminSendNotification(code, { title, body: text, phone: target === 'one' ? 'selection' : '', phones: target === 'one' ? picked.map((u) => u.contact) : [], image, color, ...(when === 'later' ? { delay_minutes: Math.max(1, Math.round(Number(delayValue) * (delayUnit === 'h' ? 60 : 1))) } : {}) })
       setTitle('')
       setText('')
       setImage('')
       setColor('')
-      setOk(when === 'later' ? 'Notification programmée.' : target === 'one' ? 'Notification envoyée à cette personne.' : 'Notification envoyée à tout le monde.')
+      setPicked([])
+      setOk(when === 'later' ? 'Notification programmée.' : target === 'one' ? `Notification envoyée à ${picked.length} personne(s).` : 'Notification envoyée à tout le monde.')
       setWhen('now')
       setDelayValue('')
       await reload()
@@ -777,10 +779,10 @@ function NotifsTab({ code, embedded }) {
       <form className="admin-form" onSubmit={send}>
         <div className="ud-tabs">
           <button type="button" className={`ud-tab${target === 'all' ? ' on' : ''}`} onClick={() => setTarget('all')}>Tout le monde</button>
-          <button type="button" className={`ud-tab${target === 'one' ? ' on' : ''}`} onClick={() => setTarget('one')}>Une personne</button>
+          <button type="button" className={`ud-tab${target === 'one' ? ' on' : ''}`} onClick={() => setTarget('one')}>Certaines personnes</button>
         </div>
         {target === 'one' && (
-          <input className="field" inputMode="tel" placeholder="Numéro de téléphone du client" value={phone} onChange={(e) => setPhone(e.target.value)} />
+          <UserPicker code={code} picked={picked} onChange={setPicked} />
         )}
         <input className="field" maxLength={80} placeholder="Titre" value={title} onChange={(e) => setTitle(e.target.value)} />
         <textarea className="field" rows={4} maxLength={500} placeholder="Message" value={text} onChange={(e) => setText(e.target.value)} />
@@ -821,7 +823,7 @@ function NotifsTab({ code, embedded }) {
           </div>
         )}
         {ok && <p className="small">{ok}</p>}
-        <button className="btn-primary" disabled={busy || !title.trim() || !text.trim() || (target === 'one' && !phone.trim()) || (when === 'later' && !(Number(delayValue) > 0))}>
+        <button className="btn-primary" disabled={busy || !title.trim() || !text.trim() || (target === 'one' && !picked.length) || (when === 'later' && !(Number(delayValue) > 0))}>
           {busy ? 'Envoi…' : when === 'later' ? 'Programmer la notification' : 'Envoyer la notification'}
         </button>
       </form>
