@@ -4,12 +4,17 @@ import { getToken } from './api'
 
 const id = Math.random().toString(36).slice(2) + Date.now().toString(36)
 
+// TIKKO-INSTALLED-V1 : application ouverte depuis l'ecran d'accueil ?
+let justInstalled = false
+const installed = () => justInstalled || window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true
+window.addEventListener('appinstalled', () => { justInstalled = true; ping(false) })
+
 function ping(leave) {
   const token = getToken()
   fetch(`${API_URL}/api/tikko/ping`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-    body: JSON.stringify({ id, leave }),
+    body: JSON.stringify({ id, leave, standalone: installed() }),
     keepalive: true,
   }).catch(() => {})
 }
