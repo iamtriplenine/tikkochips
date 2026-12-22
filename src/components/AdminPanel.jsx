@@ -14,6 +14,7 @@ import {
   notifImageUrl,
   adminSetBadge,
   adminLogoutUser,
+  adminDeleteScheduledNotification,
   adminLaunchWithdrawal,
   adminAdjustBalance,
   adminSweepBalances,
@@ -709,8 +710,12 @@ const NOTIF_COLORS = [
   { id: 'yellow', label: 'Jaune' },
 ]
 
-function NotifsTab({ code }) {
+function NotifsTab({ code, embedded }) {
   const [list, setList] = useState(null)
+  const [when, setWhen] = useState('now')
+  const [delayValue, setDelayValue] = useState('')
+  const [delayUnit, setDelayUnit] = useState('min')
+  const [sched, setSched] = useState([])
   const [target, setTarget] = useState('all')
   const [color, setColor] = useState('')
   const [image, setImage] = useState('')
@@ -723,7 +728,7 @@ function NotifsTab({ code }) {
 
   const reload = () =>
     adminNotifications(code)
-      .then((r) => setList(r.notifications || []))
+      .then((r) => { setList(r.notifications || []); setSched(r.scheduled || []) })
       .catch((e) => setError(e.message))
 
   useEffect(() => {
@@ -737,12 +742,14 @@ function NotifsTab({ code }) {
     setOk('')
     setBusy(true)
     try {
-      await adminSendNotification(code, { title, body: text, phone: target === 'one' ? phone : '', image, color })
+      await adminSendNotification(code, { title, body: text, phone: target === 'one' ? phone : '', image, color, ...(when === 'later' ? { delay_minutes: Math.max(1, Math.round(Number(delayValue) * (delayUnit === 'h' ? 60 : 1))) } : {}) })
       setTitle('')
       setText('')
       setImage('')
       setColor('')
-      setOk(target === 'one' ? 'Notification envoyée à cette personne.' : 'Notification envoyée à tout le monde.')
+      setOk(when === 'later' ? 'Notification programmée.' : target === 'one' ? 'Notification envoyée à cette personne.' : 'Notification envoyée à tout le monde.')
+      setWhen('now')
+      setDelayValue('')
       await reload()
     } catch (err) {
       setError(err.message)
@@ -793,12 +800,53 @@ function NotifsTab({ code }) {
           </div>
         )}
         {error && <p className="admin-error">{error}</p>}
+        <div className="ud-tabs">
+          <button type="button" className={`ud-tab${when === 'now' ? ' on' : ''}`} onClick={() => setWhen('now')}>Envoyer maintenant</button>
+          <button type="button" className={`ud-tab${when === 'later' ? ' on' : ''}`} onClick={() => setWhen('later')}>Programmer</button>
+        </div>
+        {when === 'later' && (
+          <div className="notif-delay">
+            <span className="muted small">Envoyer dans</span>
+            <input className="field" type="number" inputMode="numeric" min="1" placeholder="Durée" value={delayValue} onChange={(e) => setDelayValue(e.target.value)} />
+            <select className="field" value={delayUnit} onChange={(e) => setDelayUnit(e.target.value)}>
+              <option value="min">minutes</option>
+              <option value="h">heures</option>
+            </select>
+            {Number(delayValue) > 0 && <span className="muted small">Envoi prévu : {dateFr.format(new Date(Date.now() + Number(delayValue) * (delayUnit === 'h' ? 3600000 : 60000)))}</span>}
+          </div>
+        )}
         {ok && <p className="small">{ok}</p>}
-        <button className="btn-primary" disabled={busy || !title.trim() || !text.trim() || (target === 'one' && !phone.trim())}>
-          {busy ? 'Envoi…' : 'Envoyer la notification'}
+        <button className="btn-primary" disabled={busy || !title.trim() || !text.trim() || (target === 'one' && !phone.trim()) || (when === 'later' && !(Number(delayValue) > 0))}>
+          {busy ? 'Envoi…' : when === 'later' ? 'Programmer la notification' : 'Envoyer la notification'}
         </button>
       </form>
 
+      {sched.length > 0 && (
+        <>
+          <h3 className="admin-sub">Programmées ({sched.length})</h3>
+          <div className="admin-list">
+            {sched.map((n) => (
+              <div className="admin-item" key={n.id}>
+                <span className="row-text">
+                  <strong>{n.title}</strong>
+                  <span className="muted small">{n.body}</span>
+                  <span className="muted small">
+                    {n.user_id ? `À : ${n.user_name} (${n.user_contact})` : 'À : tout le monde'} · envoi le {dateFr.format(new Date(n.send_at))}{n.has_image ? ' · avec image' : ''}
+                  </span>
+                </span>
+                <button type="button" className="icon-btn" aria-label="Annuler l’envoi" onClick={async () => {
+                  try { await adminDeleteScheduledNotification(code, n.id); await reload() } catch (err) { setError(err.message) }
+                }}>
+                  <TrashIcon width={18} height={18} />
+                </button>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+
+      {!embedded && (
+        <>
       <h3 className="admin-sub">Envoyées ({list ? list.length : '…'})</h3>
       <div className="admin-list">
         {list && list.length === 0 && <p className="muted small">Aucune notification envoyée.</p>}
@@ -818,8 +866,10 @@ function NotifsTab({ code }) {
           </div>
         ))}
       </div>
+        </>
+      )}
     </>
-  )
+  )}
 }
 
 /* ---------- Onglet Dépôts : validation manuelle ---------- */
@@ -1203,6 +1253,9 @@ function GiftsTab({ code }) {
           )
         })}
       </div>
+
+      <h3 className="admin-sub">Programmer une notification avec le code</h3>
+      <NotifsTab code={code} embedded />
     </>
   )
 }

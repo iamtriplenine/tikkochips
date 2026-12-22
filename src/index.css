@@ -2352,3 +2352,7 @@ input, textarea, select { font-size: 16px; }
 .tx-rows dt { margin: 0; color: var(--muted); }
 .tx-rows dd { margin: 0; font-weight: 700; text-align: right; overflow-wrap: anywhere; }
 .tx-btn { align-self: stretch; padding: 9px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--glass); color: inherit; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+
+/* TIKKO-NOTIFSCHED-V1 : programmation d'une notification */
+.notif-delay { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.notif-delay .field { flex: 1; min-width: 110px; }

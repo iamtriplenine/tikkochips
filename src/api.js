@@ -161,6 +161,7 @@ export const markNotificationsRead = (token) => call('/notifications/read', {}, 
 export const adminNotifications = (code) => adminCall('/notifications', code)
 export const adminSendNotification = (code, body) => adminCall('/notifications/send', code, body)
 export const notifImageUrl = (path) => (path ? `${API_URL}${path}` : '') // TIKKO-NOTIFIMG-V1
+export const adminDeleteScheduledNotification = (code, id) => adminCall('/notifications/scheduled/delete', code, { id })
 export const adminDeleteNotification = (code, id) => adminCall('/notifications/delete', code, { id })
 
 // ---------- Assistance : TIKKO-SUPPORT-V1 ----------
