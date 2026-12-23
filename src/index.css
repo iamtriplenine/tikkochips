@@ -2379,3 +2379,16 @@ input, textarea, select { font-size: 16px; }
   background: #22c55e;
   box-shadow: 0 0 8px #22c55e;
 }
+
+/* TIKKO-VOICE-V1 */
+.sp-voice { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.sp-voice .sp-attach { color: var(--text); }
+.sp-voice audio { width: 100%; height: 40px; }
+.sp-rec { font-size: .85rem; font-weight: 700; color: #ff5964; }
+.sp-audio { display: block; width: 230px; max-width: 100%; height: 40px; }
+.sp-reply { display: block; margin: 4px 0 0 auto; border: 0; background: none; padding: 2px 0; color: var(--text); opacity: .7; font-size: .72rem; font-weight: 700; cursor: pointer; }
+.sp-quote { display: block; width: 100%; margin-bottom: 6px; padding: 6px 8px; border: 0; border-left: 3px solid #ff5964; border-radius: 8px; background: rgba(0, 0, 0, .25); color: var(--text); font-size: .76rem; text-align: left; max-height: 3.6em; overflow: hidden; cursor: pointer; }
+.sp-quote b { display: block; }
+.sp-replybar { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-left: 3px solid #ff5964; border-radius: 8px; background: rgba(255, 255, 255, .06); font-size: .8rem; }
+.sp-replybar span { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.sp-replybar button { border: 0; background: none; color: var(--text); font-size: 18px; cursor: pointer; }

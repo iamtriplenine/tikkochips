@@ -166,11 +166,11 @@ export const adminDeleteNotification = (code, id) => adminCall('/notifications/d
 
 // ---------- Assistance : TIKKO-SUPPORT-V1 ----------
 export const fetchSupport = (token) => call('/support', null, token)
-export const sendSupport = (token, text, image) => call('/support', { text, image }, token)
+export const sendSupport = (token, text, image, audio, replyTo) => call('/support', { text, image, audio, replyTo }, token) // TIKKO-VOICE-V1
 export const mediaUrl = (path) => (path ? `${API_URL}${path}` : '') // TIKKO-SUPPORTIMG-V1
 export const adminSupportThreads = (code) => adminCall('/support/threads', code)
 export const adminSupportThread = (code, userId) => adminCall('/support/thread', code, { userId })
-export const adminSupportReply = (code, userId, text, image) => adminCall('/support/reply', code, { userId, text, image })
+export const adminSupportReply = (code, userId, text, image, audio, replyTo) => adminCall('/support/reply', code, { userId, text, image, audio, replyTo })
 export const reactToNotification = (token, id, emoji) => call('/notifications/react', { id, emoji }, token)
 export const adminPushTemplates = (code) => adminCall('/push/templates', code) // TIKKO-PUSHTPL-V1
 export const adminDeletePushTemplate = (code, id) => adminCall('/push/templates/delete', code, { id })
