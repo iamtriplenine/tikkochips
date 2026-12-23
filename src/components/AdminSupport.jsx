@@ -1,6 +1,6 @@
 // Onglet Assistance du panel admin — TIKKO-SUPPORT-V1
 import { useEffect, useRef, useState } from 'react'
-import { adminSupportThreads, adminSupportThread, adminSupportReply, mediaUrl } from '../api'
+import { adminSupportThreads, adminSupportThread, adminSupportReply, adminSupportDelete, mediaUrl } from '../api' // TIKKO-MSGDEL-V1
 import { ChevronIcon } from './icons'
 import { AttachImage } from './imageTools'
 import VoiceNote from './VoiceNote' // TIKKO-VOICE-V1
@@ -19,7 +19,7 @@ export function ReplyBar({ message, onCancel }) {
   )
 }
 
-export function SupportMessages({ messages, mine, empty, onReply }) {
+export function SupportMessages({ messages, mine, empty, onReply, onDelete }) {
   const end = useRef(null)
   useEffect(() => { end.current?.scrollIntoView({ block: 'end' }) }, [messages.length])
   return (
@@ -39,7 +39,10 @@ export function SupportMessages({ messages, mine, empty, onReply }) {
             {m.image_url && <img className="sp-img" src={mediaUrl(m.image_url)} alt="" loading="lazy" />}
             {m.body && <p>{m.body}</p>}
             <span>{when.format(new Date(m.created_at))}</span>
-            {onReply && <button type="button" className="sp-reply" onClick={() => onReply(m)}>Répondre</button>}
+            <div className="sp-actions">
+              {onDelete && (mine === 'admin' || isMine) && <button type="button" className="sp-reply" onClick={() => onDelete(m)}>Supprimer</button>}
+              {onReply && <button type="button" className="sp-reply" onClick={() => onReply(m)}>Répondre</button>}
+            </div>
           </div>
         )
       })}
@@ -70,6 +73,16 @@ export default function AdminSupport({ code }) {
     return () => { alive = false; clearInterval(t) }
   }, [code, open])
 
+  const remove = async (m) => {
+    if (!open || !window.confirm('Supprimer ce message pour toi et pour le client ?')) return
+    setError('')
+    try {
+      const r = await adminSupportDelete(code, open.id, m.id)
+      setMessages(r.messages || [])
+      setReplyTo((x) => (x?.id === m.id ? null : x))
+    } catch (err) { setError(err.message) }
+  }
+
   const reply = async (e) => {
     e.preventDefault()
     if ((!text.trim() && !image && !audio) || !open) return
@@ -92,7 +105,7 @@ export default function AdminSupport({ code }) {
           <ChevronIcon width={16} height={16} style={{ transform: 'rotate(180deg)' }} /> Conversations
         </button>
         <h3 className="admin-sub">{open.name} <span className="muted small">{open.contact}</span></h3>
-        <SupportMessages onReply={setReplyTo} messages={messages} mine="admin" empty="Aucun message." />
+        <SupportMessages onDelete={remove} onReply={setReplyTo} messages={messages} mine="admin" empty="Aucun message." />
         {error && <p className="admin-error">{error}</p>}
         <ReplyBar message={replyTo} onCancel={() => setReplyTo(null)} />
         <AttachImage image={image} onChange={setImage} onError={setError} />

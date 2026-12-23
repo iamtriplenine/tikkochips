@@ -2,7 +2,7 @@ import { enablePush } from '../push' // TIKKO-ADMINALERT-V1
 // Fenêtre d'assistance côté utilisateur — TIKKO-SUPPORT-V1
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { fetchSupport, sendSupport, getToken } from '../api'
+import { fetchSupport, sendSupport, deleteSupport, getToken } from '../api' // TIKKO-MSGDEL-V1
 import { CloseIcon } from './icons'
 import { SupportMessages, ReplyBar } from './AdminSupport'
 import { AttachImage } from './imageTools'
@@ -24,6 +24,16 @@ export default function SupportChat({ onClose }) {
     const t = setInterval(load, 8000)
     return () => { alive = false; clearInterval(t) }
   }, [])
+
+  const remove = async (m) => {
+    if (!window.confirm('Supprimer ce message ?')) return
+    setError('')
+    try {
+      const r = await deleteSupport(getToken(), m.id)
+      setMessages(r.messages || [])
+      setReplyTo((x) => (x?.id === m.id ? null : x))
+    } catch (err) { setError(err.message) }
+  }
 
   const send = async (e) => {
     e.preventDefault()
@@ -48,7 +58,7 @@ export default function SupportChat({ onClose }) {
           <h2 className="section-title">Assistance</h2>
           <button type="button" className="sp-x" onClick={onClose} aria-label="Fermer"><CloseIcon width={16} height={16} /></button>
         </div>
-        <SupportMessages onReply={setReplyTo} messages={messages} mine="user" empty="Écris ton message, l'équipe te répondra ici." />
+        <SupportMessages onDelete={remove} onReply={setReplyTo} messages={messages} mine="user" empty="Écris ton message, l'équipe te répondra ici." />
         {error && <p className="admin-error">{error}</p>}
         <ReplyBar message={replyTo} onCancel={() => setReplyTo(null)} />
         <AttachImage image={image} onChange={setImage} onError={setError} />

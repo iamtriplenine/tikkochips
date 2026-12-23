@@ -165,6 +165,8 @@ export const adminDeleteScheduledNotification = (code, id) => adminCall('/notifi
 export const adminDeleteNotification = (code, id) => adminCall('/notifications/delete', code, { id })
 
 // ---------- Assistance : TIKKO-SUPPORT-V1 ----------
+export const deleteSupport = (token, id) => call('/support/delete', { id }, token) // TIKKO-MSGDEL-V1
+export const adminSupportDelete = (code, userId, id) => adminCall('/support/delete', code, { userId, id })
 export const fetchSupport = (token) => call('/support', null, token)
 export const sendSupport = (token, text, image, audio, replyTo) => call('/support', { text, image, audio, replyTo }, token) // TIKKO-VOICE-V1
 export const mediaUrl = (path) => (path ? `${API_URL}${path}` : '') // TIKKO-SUPPORTIMG-V1
