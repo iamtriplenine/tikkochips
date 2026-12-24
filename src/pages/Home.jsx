@@ -63,6 +63,26 @@ export default function Home({ me, onUpdate }) {
   const [adminCode, setAdminCode] = useState('')
   const pressTimer = useRef(null)
   const [owned, setOwned] = useState({})
+  // TIKKO-TABS-V1 : onglet affiché (normaux au départ) et glissement au doigt
+  const [tab, setTab] = useState('normal')
+  const [slide, setSlide] = useState('')
+  const touch = useRef(null)
+  const showTab = (next) => {
+    if (next === tab) return
+    setSlide(next === 'limited' ? ' from-right' : ' from-left')
+    setTab(next)
+  }
+  const swipeStart = (e) => { touch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY } }
+  const swipeEnd = (e) => {
+    if (!touch.current) return
+    const dx = e.changedTouches[0].clientX - touch.current.x
+    const dy = e.changedTouches[0].clientY - touch.current.y
+    touch.current = null
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) showTab(dx < 0 ? 'limited' : 'normal')
+  }
+  const items = products
+    .filter((p) => !!p.limited === (tab === 'limited'))
+    .sort((x, y) => Number(x.price) - Number(y.price))
   const [confirmId, setConfirmId] = useState(null)
   const [buyingId, setBuyingId] = useState(null)
   const [notice, setNotice] = useState(null)
@@ -172,21 +192,19 @@ export default function Home({ me, onUpdate }) {
 
       <InstallBanner />
 
-      {!loaded || products.length === 0 ? (
-        <section className="list">
-          <h2 className="section-title">Produits</h2>
-          <p className="muted small">{!loaded ? 'Chargement…' : 'Aucun produit pour le moment.'}</p>
-        </section>
-      ) : (
-        // TIKKO-SECTIONS-V1 : une section par type, triée par prix ; une section vide est masquée
-        [
-          { key: 'limited', title: 'Produits limités', items: products.filter((p) => p.limited) },
-          { key: 'normal', title: 'Produits normaux', items: products.filter((p) => !p.limited) },
-        ].map(({ key, title, items }) => items.length > 0 && (
-          <section className="list" key={key}>
-            <h2 className="section-title">{title}</h2>
+      <section className="list product-tabs" onTouchStart={swipeStart} onTouchEnd={swipeEnd}>
+        <div className="product-kinds">
+          <button type="button" className={tab === 'normal' ? 'is-on' : ''} aria-pressed={tab === 'normal'} onClick={() => showTab('normal')}>Produits normaux</button>
+          <button type="button" className={tab === 'limited' ? 'is-on' : ''} aria-pressed={tab === 'limited'} onClick={() => showTab('limited')}>Produits limités</button>
+        </div>
+        <div className={`product-pane${slide}`} key={tab}>
+          {!loaded ? (
+            <p className="muted small">Chargement…</p>
+          ) : items.length === 0 ? (
+            <p className="muted small">{tab === 'limited' ? 'Aucun produit limité pour le moment.' : 'Aucun produit pour le moment.'}</p>
+          ) : (
           <div className="product-grid">
-            {[...items].sort((x, y) => Number(x.price) - Number(y.price)).map((p) => (
+            {items.map((p) => (
               <article className={`product-card${p.available === false ? ' is-unavailable' : ''}`} key={p.id}>
                 {p.limited && <span className="limited-badge">Produit limité</span>}
                 <img src={p.image} alt={p.name} loading="lazy" />
@@ -237,9 +255,9 @@ export default function Home({ me, onUpdate }) {
               </article>
             ))}
           </div>
-          </section>
-        ))
-      )}
+          )}
+        </div>
+      </section>
 
       {notice && <div className={`toast ${notice.ok ? 'is-ok' : 'is-ko'}`}>{notice.text}</div>}
       {showWithdraw && <Withdraw me={me} onUpdate={onUpdate} onClose={() => setShowWithdraw(false)} />}

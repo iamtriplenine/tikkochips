@@ -2396,3 +2396,12 @@ input, textarea, select { font-size: 16px; }
 /* TIKKO-MSGDEL-V1 */
 .sp-actions { display: flex; justify-content: flex-end; gap: 14px; }
 .sp-actions .sp-reply { margin: 4px 0 0; }
+
+/* TIKKO-TABS-V1 : onglets produits normaux / limités */
+.product-tabs { overflow-x: clip; touch-action: pan-y; }
+.product-tabs .product-kinds { margin-bottom: 0; }
+.product-pane.from-right { animation: pane-right 0.3s ease both; }
+.product-pane.from-left { animation: pane-left 0.3s ease both; }
+@keyframes pane-right { from { transform: translateX(100%); } to { transform: none; } }
+@keyframes pane-left { from { transform: translateX(-100%); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .product-pane.from-right, .product-pane.from-left { animation: none; } }
