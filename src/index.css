@@ -2405,3 +2405,37 @@ input, textarea, select { font-size: 16px; }
 @keyframes pane-right { from { transform: translateX(100%); } to { transform: none; } }
 @keyframes pane-left { from { transform: translateX(-100%); } to { transform: none; } }
 @media (prefers-reduced-motion: reduce) { .product-pane.from-right, .product-pane.from-left { animation: none; } }
+
+/* TIKKO-FLASH-V1 : bouton et ecran partenaire */
+.stat-partner { background: linear-gradient(145deg, #5ee7ff, #2563eb); color: #fff; }
+.fl-body { flex: 1; overflow-y: auto; padding: 16px 16px calc(32px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 14px; }
+.fl-body > * { flex-shrink: 0; }
+.fl-hero { text-align: center; padding: 24px 18px; border-radius: 28px; color: #fff; background: linear-gradient(150deg, #e11d48, #7c0a22 60%, #3b0413); box-shadow: 0 14px 34px rgba(225, 29, 72, 0.35); }
+.fl-hero svg { color: #ffd45a; filter: drop-shadow(0 0 10px rgba(255, 212, 90, 0.8)); }
+.fl-hero strong { display: block; font-size: 2.1rem; font-weight: 800; margin: 4px 0; }
+.fl-bar { height: 8px; margin: 12px 0 8px; border-radius: 999px; background: rgba(255, 255, 255, 0.18); overflow: hidden; }
+.fl-bar i { display: block; height: 100%; background: #ffd45a; transition: width 0.6s ease; }
+.fl-wallet { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.fl-wallet strong { font-size: 1.35rem; color: #ffd45a; white-space: nowrap; }
+
+/* TIKKO-FLASH-V2 : une seule carte rouge en deux parties */
+.fl-hero { padding: 0; overflow: hidden; }
+.fl-hero svg { color: inherit; filter: none; }
+.fl-top { padding: 24px 18px 18px; }
+.fl-top > svg { color: #ffd45a; filter: drop-shadow(0 0 10px rgba(255, 212, 90, 0.8)); }
+.fl-bottom { display: flex; flex-direction: column; gap: 12px; padding: 18px; border-top: 1px dashed rgba(255, 255, 255, 0.35); background: rgba(0, 0, 0, 0.18); text-align: left; }
+.fl-bottom .fl-wallet strong { display: inline; font-size: 1.35rem; margin: 0; }
+.fl-bottom .ref-link { background: rgba(0, 0, 0, 0.35); border-color: rgba(255, 255, 255, 0.2); }
+.fl-bottom .ref-actions .btn-primary { margin: 0; }
+.fl-bottom .btn-primary:not(.btn-ghost) { background: #ffd45a; color: #3b0413; }
+.fl-bottom .btn-ghost { background: rgba(255, 255, 255, 0.14); border: 1px solid rgba(255, 255, 255, 0.35); color: #fff; }
+.fl-rates { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.fl-rates span { display: flex; flex-direction: column; align-items: center; padding: 8px 4px; border-radius: 14px; background: rgba(255, 255, 255, 0.1); border: 1px solid transparent; font-size: 0.75rem; }
+.fl-rates b { font-size: 1.05rem; }
+.fl-rates .is-next { border-color: #ffd45a; color: #ffd45a; }
+.fl-hero { position: relative; }
+.fl-help { position: absolute; top: 14px; right: 14px; width: 34px; height: 34px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.45); background: rgba(255, 255, 255, 0.16); color: #fff; font-size: 1.1rem; font-weight: 800; cursor: pointer; }
+.fl-help-back { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(0, 0, 0, 0.7); }
+.fl-help-box { width: 100%; max-width: 420px; max-height: 100%; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; padding: 22px; border-radius: 24px; background: #1c0a12; border: 1px solid rgba(255, 255, 255, 0.18); color: #fff; }
+.fl-help-box ol { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; font-size: 0.9rem; line-height: 1.45; }
+.fl-count { position: absolute; top: 22px; left: 14px; font-size: 0.72rem; font-weight: 700; font-variant-numeric: tabular-nums; color: #ffd45a; }

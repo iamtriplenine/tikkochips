@@ -9,13 +9,20 @@ import PhoneField, { buildPhone } from '../components/PhoneField'
 // Compte obligatoire : nom + numéro de téléphone + mot de passe.
 // Bouton "Se connecter" pour ceux qui ont déjà un compte.
 // Code parrain lu dans le lien (?ref=123456) et gardé même si la page est rechargée
+// ?flash=123456 = lien Partenaire. Le dernier lien ouvert gagne.
 function readRef() {
   try {
-    const fromUrl = new URLSearchParams(window.location.search).get('ref')
-    if (fromUrl && /^\d{6}$/.test(fromUrl)) localStorage.setItem('tikko_ref', fromUrl)
-    return localStorage.getItem('tikko_ref') || ''
+    const params = new URLSearchParams(window.location.search)
+    for (const [key, other] of [['ref', 'flash'], ['flash', 'ref']]) {
+      const code = params.get(key)
+      if (code && /^\d{6}$/.test(code)) {
+        localStorage.setItem(`tikko_${key}`, code)
+        localStorage.removeItem(`tikko_${other}`)
+      }
+    }
+    return { ref: localStorage.getItem('tikko_ref') || '', flash: localStorage.getItem('tikko_flash') || '' }
   } catch {
-    return ''
+    return {}
   }
 }
 
@@ -57,7 +64,7 @@ export default function Signup({ onEnter }) {
     setError('')
     try {
       const r = isRegister
-        ? await register({ name, contact, local, password, ref: readRef() })
+        ? await register({ name, contact, local, password, ...readRef() })
         : await login({ contact, local, password })
       onEnter(r.token, r.user)
     } catch (e) {

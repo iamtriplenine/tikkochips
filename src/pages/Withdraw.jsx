@@ -1,3 +1,4 @@
+import { prepareWithdrawalPush } from '../push'
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { createWithdrawal, fetchMyWithdrawals, fetchWithdrawalInfo, saveWithdrawalSetup, getToken } from '../api'
@@ -118,6 +119,7 @@ export default function Withdraw({ me, onUpdate, onClose }) {
     if (!/^\d{4}$/.test(pin)) return setPinError('Saisis ton code PIN à 4 chiffres.')
     setBusy(true); setPinError('')
     try {
+      await prepareWithdrawalPush() // TIKKO-WEBPUSH-V1 : autorisation des notifications + appareil relie avant la creation
       const { user, withdrawal } = await createWithdrawal(token, value, pin)
       onUpdate?.(user)
       setHistory([withdrawal, ...history])

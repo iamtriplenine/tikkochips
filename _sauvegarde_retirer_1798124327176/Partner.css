@@ -1,0 +1,10 @@
+.fl-board { display: flex; flex-direction: column; gap: 10px; }
+.fl-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.fl-tabs button { padding: 12px 6px; border-radius: 14px; border: 1px solid rgba(225, 29, 72, 0.5); background: transparent; color: inherit; font: inherit; font-weight: 700; }
+.fl-tabs button.is-on { background: #e11d48; color: #fff; }
+.fl-row { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 16px; background: rgba(127, 127, 127, 0.14); border: 1px solid transparent; }
+.fl-row.is-me { border-color: #ffd45a; }
+.fl-row > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.fl-row small { display: block; opacity: 0.7; font-size: 0.75rem; }
+.fl-row strong { text-align: right; white-space: nowrap; }
+.fl-pos { width: 28px; flex-shrink: 0; font-weight: 800; text-align: center; }

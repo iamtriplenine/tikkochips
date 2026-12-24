@@ -66,12 +66,15 @@ async function adminCall(path, code, body = {}) {
 }
 export const adminAlerts = () => adminCall('/alerts', '') // TIKKO-ALERTE-V1
 export const adminCheck = (code) => adminCall('/check', code)
+export const adminFlashReset = (code) => adminCall('/flash/reset', code) // TIKKO-FLASH-V3
 export const adminAddProduct = (code, body) => adminCall('/products', code, body)
 export const adminDeleteProduct = (code, id) => adminCall('/products/delete', code, { id })
 export const adminToggleProduct = (code, id, available) => adminCall('/products/toggle', code, { id, available })
 
 export const fetchTeam = (token) => call('/team', null, token)
 export const fetchRanking = (token) => call('/ranking', null, token) // TIKKO-RANK-V1
+export const fetchFlash = (token) => call('/flash', null, token) // TIKKO-FLASH-V1
+export const claimFlash = (token) => call('/flash/claim', {}, token) // TIKKO-FLASH-V5
 export const fetchEarnings = (token) => call('/earnings', null, token)
 export const adminStats = (code) => adminCall('/stats', code)
 export const adminUsers = (code) => adminCall('/users', code)
