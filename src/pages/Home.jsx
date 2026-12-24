@@ -172,15 +172,21 @@ export default function Home({ me, onUpdate }) {
 
       <InstallBanner />
 
-      <section className="list">
-        <h2 className="section-title">Produits</h2>
-        {!loaded ? (
-          <p className="muted small">Chargement…</p>
-        ) : products.length === 0 ? (
-          <p className="muted small">Aucun produit pour le moment.</p>
-        ) : (
+      {!loaded || products.length === 0 ? (
+        <section className="list">
+          <h2 className="section-title">Produits</h2>
+          <p className="muted small">{!loaded ? 'Chargement…' : 'Aucun produit pour le moment.'}</p>
+        </section>
+      ) : (
+        // TIKKO-SECTIONS-V1 : une section par type, triée par prix ; une section vide est masquée
+        [
+          { key: 'limited', title: 'Produits limités', items: products.filter((p) => p.limited) },
+          { key: 'normal', title: 'Produits normaux', items: products.filter((p) => !p.limited) },
+        ].map(({ key, title, items }) => items.length > 0 && (
+          <section className="list" key={key}>
+            <h2 className="section-title">{title}</h2>
           <div className="product-grid">
-            {[...products].sort((x, y) => Number(!!y.limited) - Number(!!x.limited) || Number(x.price) - Number(y.price)).map((p) => (
+            {[...items].sort((x, y) => Number(x.price) - Number(y.price)).map((p) => (
               <article className={`product-card${p.available === false ? ' is-unavailable' : ''}`} key={p.id}>
                 {p.limited && <span className="limited-badge">Produit limité</span>}
                 <img src={p.image} alt={p.name} loading="lazy" />
@@ -231,8 +237,9 @@ export default function Home({ me, onUpdate }) {
               </article>
             ))}
           </div>
-        )}
-      </section>
+          </section>
+        ))
+      )}
 
       {notice && <div className={`toast ${notice.ok ? 'is-ok' : 'is-ko'}`}>{notice.text}</div>}
       {showWithdraw && <Withdraw me={me} onUpdate={onUpdate} onClose={() => setShowWithdraw(false)} />}
