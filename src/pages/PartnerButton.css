@@ -1,0 +1,42 @@
+/* TIKKO-PARTNER-BTN-V1 : le bouton Partenaire ressort des autres */
+.stat-action .stat-bubble.stat-partner {
+  position: relative;
+  background: linear-gradient(150deg, #e11d48, #7c0a22);
+  color: #ffd45a;
+  animation: partner-glow 1.8s ease-in-out infinite;
+}
+/* anneau doré qui tourne autour de la bulle */
+.stat-bubble.stat-partner::before {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: inherit;
+  padding: 3px;
+  background: conic-gradient(from var(--partner-angle), transparent 0 40%, #ffd45a 70%, #fff6d1 80%, transparent 95%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  animation: partner-ring 1.8s linear infinite;
+  pointer-events: none;
+}
+/* l'éclair « frappe » à chaque cycle */
+.stat-bubble.stat-partner svg { animation: partner-strike 1.8s ease-in-out infinite; }
+.stat-action .stat-partner + strong { color: #e11d48; font-weight: 800; }
+
+@property --partner-angle { syntax: '<angle>'; initial-value: 0deg; inherits: false; }
+@keyframes partner-ring { to { --partner-angle: 360deg; } }
+@keyframes partner-glow {
+  0%, 100% { box-shadow: 0 0 6px 0 rgba(225, 29, 72, 0.45); }
+  50% { box-shadow: 0 0 20px 6px rgba(225, 29, 72, 0.65); }
+}
+@keyframes partner-strike {
+  0%, 60%, 100% { transform: none; filter: none; }
+  68% { transform: scale(1.35) rotate(-10deg); filter: drop-shadow(0 0 6px #ffd45a); }
+  76% { transform: scale(0.95) rotate(8deg); }
+  84% { transform: scale(1.15); filter: drop-shadow(0 0 4px #ffd45a); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stat-action .stat-bubble.stat-partner,
+  .stat-bubble.stat-partner::before,
+  .stat-bubble.stat-partner svg { animation: none; }
+}

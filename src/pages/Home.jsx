@@ -11,6 +11,7 @@ import Withdraw from './Withdraw'
 import Gift from './Gift' // TIKKO-GIFTS-V1
 import Ranking from './Ranking' // TIKKO-RANK-V1
 import Partner, { FlashIcon, primeSound } from './Partner' /* TIKKO-FLASH-V7 */ // TIKKO-FLASH-V1
+import './PartnerButton.css' // TIKKO-PARTNER-BTN-V1
 import TelegramToast from '../components/TelegramToast' // TIKKO-TGTOAST-V1
 import { RechargeIcon, GiftIcon, TrophyIcon } from '../components/icons'
 import { USER } from '../data'
