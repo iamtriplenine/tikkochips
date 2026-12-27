@@ -1,0 +1,21 @@
+/* TIKKO-SUPPORT-UI-V2 : assistance style messagerie */
+.sheet.sp-sheet { height: 92vh; height: 92dvh; max-height: 92dvh; gap: 8px; overflow: hidden; }
+.sp-sheet > * { flex-shrink: 0; }
+.sp-sheet .sp-head { padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+.sp-sheet .sp-head .section-title { margin: 0; }
+.sp-sheet .sp-list { flex: 1 1 0; min-height: 0; max-height: none; gap: 10px; }
+.sp-sheet .sp-msg { max-width: 85%; border-radius: 18px 18px 18px 4px; animation: sp-pop .22s ease-out; }
+.sp-sheet .sp-msg.is-mine { border-radius: 18px 18px 4px 18px; background: linear-gradient(145deg, #e23a4c, #9f1239); color: #fff; }
+.sp-sheet .sp-msg.is-mine .sp-reply, .sp-sheet .sp-msg.is-mine .sp-quote { color: #fff; }
+.sp-sheet .sp-attach-row, .sp-sheet .sp-voice { margin: 0; }
+.sp-sheet .sp-send { margin: 0; }
+.sp-sheet .sp-send .field { min-width: 0; border-radius: 22px; max-height: 120px; }
+.sp-sheet .sp-send .btn-primary { width: 48px; height: 48px; padding: 0; border-radius: 50%; display: grid; place-items: center; }
+.sp-sheet .sp-typing { display: flex; gap: 5px; padding: 14px 16px; }
+.sp-typing i { width: 8px; height: 8px; border-radius: 50%; background: currentColor; opacity: .5; animation: sp-dot 1.2s ease-in-out infinite; }
+.sp-typing i:nth-child(2) { animation-delay: .18s; }
+.sp-typing i:nth-child(3) { animation-delay: .36s; }
+.sp-wait { text-align: center; margin: 4px 0; }
+@keyframes sp-dot { 0%, 60%, 100% { transform: none; opacity: .4; } 30% { transform: translateY(-6px); opacity: 1; } }
+@keyframes sp-pop { from { opacity: 0; transform: translateY(8px); } }
+@media (prefers-reduced-motion: reduce) { .sp-sheet .sp-msg, .sp-typing i { animation: none; } }

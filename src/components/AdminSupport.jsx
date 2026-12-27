@@ -19,9 +19,9 @@ export function ReplyBar({ message, onCancel }) {
   )
 }
 
-export function SupportMessages({ messages, mine, empty, onReply, onDelete }) {
+export function SupportMessages({ messages, mine, empty, onReply, onDelete, typing, waiting }) {
   const end = useRef(null)
-  useEffect(() => { end.current?.scrollIntoView({ block: 'end' }) }, [messages.length])
+  useEffect(() => { end.current?.scrollIntoView({ block: 'end' }) }, [messages.length, typing, waiting])
   return (
     <div className="sp-list">
       {!messages.length && <p className="muted small sp-empty">{empty}</p>}
@@ -46,6 +46,10 @@ export function SupportMessages({ messages, mine, empty, onReply, onDelete }) {
           </div>
         )
       })}
+      {typing && ( /* TIKKO-SUPPORT-UI-V2 */
+        <div className="sp-msg sp-typing" role="status" aria-label="En train d'écrire"><i /><i /><i /></div>
+      )}
+      {waiting && <p className="muted small sp-wait">Message bien reçu. L'équipe te répondra ici.</p>}
       <div ref={end} />
     </div>
   )
