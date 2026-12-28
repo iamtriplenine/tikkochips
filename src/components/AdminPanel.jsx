@@ -9,6 +9,7 @@ import PushTab from './AdminPush' // TIKKO-PUSHADMIN-V1
 import { useEffect, useState, useRef } from 'react'
 import VipBadge from './VipBadge'
 import { createPortal } from 'react-dom'
+import './AdminDeposit.css' // TIKKO-DEPSAFE-V1
 import {
   adminCheck,
   adminAddProduct,
@@ -578,6 +579,20 @@ function UserDetail({ code, id, onClose, onDeleted }) {
           setAdjAmount('')
         } catch (err) { window.alert(err.message) }
       }
+      const setBalance = async () => { // TIKKO-DEPSAFE-V1
+        const target = Math.trunc(Number(adjAmount))
+        if (adjAmount === '' || target < 0) return
+        const current = Number(adj === 'wd' ? d.user.wd_balance : d.user.balance)
+        if (target === current) return
+        const label = adj === 'wd' ? 'solde retirable' : 'solde total'
+        if (!window.confirm(`Remplacer le ${label} de ${d.user.name} : ${money(current)} devient ${money(target)} ?`)) return
+        try {
+          const r = await adminAdjustBalance(code, id, adj, target - current, 'Correction du solde')
+          setD({ ...d, user: { ...d.user, balance: r.balance, wd_balance: r.wd_balance } })
+          setAdj(null)
+          setAdjAmount('')
+        } catch (err) { window.alert(err.message) }
+      }
       const launchWd = async () => {
         const a = Number(wdAmount)
         if (!a || a < 1) return
@@ -610,14 +625,19 @@ function UserDetail({ code, id, onClose, onDeleted }) {
             ))}
             <PushStatusCard code={code} userId={id} />
           </div>
+          <div className="ud3-two">
+            <button type="button" className="btn-ghost ud3-btn" onClick={() => setAdj('total')}>Corriger solde total</button>
+            <button type="button" className="btn-ghost ud3-btn" onClick={() => setAdj('wd')}>Corriger solde retirable</button>
+          </div>
           {adj && (
             <div className="ud3-box">
               <span className="ud3-label">Rectifier le {adj === 'wd' ? 'solde retirable' : 'solde total'}</span>
-              <input className="ud3-input" type="number" inputMode="numeric" min="1" placeholder="Montant" value={adjAmount} onChange={(e) => setAdjAmount(e.target.value)} />
+              <input className="ud3-input" type="number" inputMode="numeric" min="0" placeholder="Montant" value={adjAmount} onChange={(e) => setAdjAmount(e.target.value)} />
               <div className="ud3-two">
                 <button type="button" className="btn-danger ud3-btn" disabled={!Number(adjAmount)} onClick={() => adjust(-1)}>Retirer</button>
                 <button type="button" className="btn-ghost ud3-btn" disabled={!Number(adjAmount)} onClick={() => adjust(1)}>Ajouter</button>
               </div>
+              <button type="button" className="btn-primary ud3-btn" disabled={adjAmount === ''} onClick={setBalance}>Mettre ce montant comme nouveau solde</button>
               <button type="button" className="ud3-cancel" onClick={() => { setAdj(null); setAdjAmount('') }}>Annuler</button>
             </div>
           )}
@@ -936,6 +956,27 @@ function DepositsTab({ code }) {
   const [zoom, setZoom] = useState('')
   const [amounts, setAmounts] = useState({})
   const [busyId, setBusyId] = useState(null)
+  // TIKKO-DEPSAFE-V1 : doublons + sticker de validation
+  const [done, setDone] = useState([])
+  const [sticker, setSticker] = useState(null)
+
+  useEffect(() => {
+    adminDeposits(code, 'approved').then((r) => setDone(r.deposits)).catch(() => {})
+  }, [code])
+
+  useEffect(() => {
+    if (!sticker) return
+    const t = setTimeout(() => setSticker(null), 2800)
+    return () => clearTimeout(t)
+  }, [sticker])
+
+  const duplicate = (d) => {
+    const near = (x) => Math.abs(new Date(x.created_at) - new Date(d.created_at)) < 48 * 3600 * 1000
+    const same = (x) => x.id !== d.id && (x.proof === d.proof || (x.contact === d.contact && Number(x.total) === Number(d.total) && near(x)))
+    if (done.some(same)) return 'Attention : une demande identique a DÉJÀ ÉTÉ VALIDÉE.'
+    if (list?.some((x) => x.status === 'pending' && same(x))) return 'Attention : une autre demande identique est en attente.'
+    return ''
+  }
 
   useEffect(() => {
     setList(null)
@@ -945,11 +986,21 @@ function DepositsTab({ code }) {
   }, [code, status])
 
   const decide = async (id, action) => {
+    const d = list.find((x) => x.id === id)
+    const amount = Number(amounts[id]) || Number(d.amount)
+    if (action === 'approve') {
+      const warn = duplicate(d)
+      if (!window.confirm(`${warn ? warn + '\n\n' : ''}Valider ${money(amount)} pour ${d.name} (${d.contact}) ?`)) return
+    }
     setBusyId(id)
     setError('')
     try {
       await adminDecideDeposit(code, id, action, action === 'approve' ? Number(amounts[id]) || undefined : undefined)
       setList((l) => l.filter((d) => d.id !== id))
+      if (action === 'approve') {
+        setDone((l) => [{ ...d, status: 'approved' }, ...l])
+        setSticker({ amount, name: d.name })
+      }
     } catch (err) {
       setError(err.message)
     } finally {
@@ -959,6 +1010,17 @@ function DepositsTab({ code }) {
 
   return (
     <>
+      {sticker && createPortal(
+        <div className="dep-ok" role="status" onClick={() => setSticker(null)}>
+          <div className="dep-ok-card">
+            <svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24" /><path d="M14 27l8 8 16-17" /></svg>
+            <strong>DÉPÔT VALIDÉ</strong>
+            <b>{money(sticker.amount)}</b>
+            <span>{sticker.name}</span>
+          </div>
+        </div>,
+        document.body,
+      )}
       <div className="admin-filters">
         {DEP_FILTERS.map((f) => (
           <button
@@ -991,6 +1053,7 @@ function DepositsTab({ code }) {
               </a>
               <span className="muted small">{dateFr.format(new Date(d.created_at))}</span>
             </div>
+            {d.status === 'pending' && duplicate(d) && <p className="dep-dup">⚠️ {duplicate(d)}</p>}
             {d.status === 'pending' && (
               <label className="admin-deposit-edit small muted">
                 Montant à créditer (modifiable)

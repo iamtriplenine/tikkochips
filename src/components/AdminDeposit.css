@@ -1,0 +1,12 @@
+/* TIKKO-DEPSAFE-V1 */
+.dep-dup { grid-column: 1 / -1; width: 100%; margin: 0; padding: 8px 10px; border-radius: 10px; background: #f59e0b; color: #1f1300; font-size: .82rem; font-weight: 800; }
+.dep-ok { position: fixed; inset: 0; z-index: 3000; display: grid; place-items: center; padding: 24px; background: rgba(0, 0, 0, .75); backdrop-filter: blur(4px); }
+.dep-ok-card { width: min(320px, 100%); padding: 28px 18px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; border-radius: 32px; border: 6px solid #fff; background: linear-gradient(160deg, #22c55e, #15803d); color: #fff; box-shadow: 0 20px 60px rgba(34, 197, 94, .5); transform: rotate(-4deg); animation: dep-stamp .5s cubic-bezier(.2, 1.6, .4, 1); }
+.dep-ok-card svg { width: 110px; height: 110px; fill: none; stroke: #fff; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.dep-ok-card circle { stroke-dasharray: 151; --len: 151; animation: dep-draw .6s .2s ease-out both; }
+.dep-ok-card path { stroke-dasharray: 40; --len: 40; stroke-width: 6; animation: dep-draw .4s .7s ease-out both; }
+.dep-ok-card strong { font-size: 1.6rem; font-weight: 900; }
+.dep-ok-card b { font-size: 1.4rem; }
+@keyframes dep-stamp { from { opacity: 0; transform: scale(2.4) rotate(14deg); } }
+@keyframes dep-draw { from { stroke-dashoffset: var(--len); } }
+@media (prefers-reduced-motion: reduce) { .dep-ok * { animation: none !important; } }
