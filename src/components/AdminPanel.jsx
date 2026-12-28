@@ -1011,8 +1011,8 @@ function DepositsTab({ code }) {
   return (
     <>
       {sticker && createPortal(
-        <div className="dep-ok" role="status" onClick={() => setSticker(null)}>
-          <div className="dep-ok-card">
+        <div className="tk-stamp" role="status" onClick={() => setSticker(null)}>
+          <div className="tk-stamp-card">
             <svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24" /><path d="M14 27l8 8 16-17" /></svg>
             <strong>DÉPÔT VALIDÉ</strong>
             <b>{money(sticker.amount)}</b>
