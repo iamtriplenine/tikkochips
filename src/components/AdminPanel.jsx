@@ -1144,6 +1144,8 @@ function WithdrawalsTab({ code }) {
 /* ---------- Onglet Paiement : numéro Wave + adresse Bitcoin ---------- */
 function SettingsTab({ code }) {
   const [wave, setWave] = useState('')
+  const [mode, setMode] = useState('link') // TIKKO-DEPOTNUM-V1
+  const [number, setNumber] = useState('')
   const [btc, setBtc] = useState('')
   const [referralRate, setReferralRate] = useState('30')
   const [referralRate2, setReferralRate2] = useState('0')
@@ -1157,6 +1159,8 @@ function SettingsTab({ code }) {
     adminSettings(code)
       .then(({ settings }) => {
         setWave(settings.wave_number)
+        setMode(settings.deposit_mode || 'link')
+        setNumber(settings.deposit_number || '')
         setBtc(settings.btc_address)
         setReferralRate(String(settings.referral_rate ?? '30'))
         setReferralRate2(String(settings.referral_rate_2 ?? '0'))
@@ -1172,7 +1176,7 @@ function SettingsTab({ code }) {
     setMsg('')
     setError('')
     try {
-      await adminSettings(code, { wave_number: wave, btc_address: btc, referral_rate: referralRate, referral_rate_2: referralRate2, referral_rate_3: referralRate3, withdrawal_min: withdrawalMin })
+      await adminSettings(code, { deposit_mode: mode, deposit_number: number, wave_number: wave, btc_address: btc, referral_rate: referralRate, referral_rate_2: referralRate2, referral_rate_3: referralRate3, withdrawal_min: withdrawalMin })
       setMsg('Paramètres enregistrés.')
     } catch (err) {
       setError(err.message)
@@ -1183,10 +1187,28 @@ function SettingsTab({ code }) {
 
   return (
     <form className="admin-form" onSubmit={save}>
-      <label className="admin-label">
-        <span className="muted small">Lien de paiement Wave (vide = lien par defaut)</span>
-        <input className="field" inputMode="url" placeholder="https://pay.wave.com/m/..." value={wave} onChange={(e) => setWave(e.target.value)} />
-      </label>
+      <div className="admin-label">
+        <span className="muted small">Moyen de paiement actif</span>
+        <div style={{ display: 'flex', gap: 6, padding: 4, borderRadius: 999, background: '#101011' }}>
+          {[['link', 'Lien Wave'], ['number', 'Numéro']].map(([id, label]) => (
+            <button type="button" key={id} aria-pressed={mode === id} onClick={() => { setMode(id); setMsg('') }}
+              style={{ flex: 1, padding: 11, border: 0, borderRadius: 999, fontWeight: 700, background: mode === id ? 'var(--accent)' : 'transparent', color: mode === id ? '#101011' : '#fff' }}>
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+      {mode === 'link' ? (
+        <label className="admin-label">
+          <span className="muted small">Lien de paiement Wave (vide = lien par defaut)</span>
+          <input className="field" inputMode="url" placeholder="https://pay.wave.com/m/..." value={wave} onChange={(e) => setWave(e.target.value)} />
+        </label>
+      ) : (
+        <label className="admin-label">
+          <span className="muted small">Numéro Wave qui reçoit les dépôts</span>
+          <input className="field" type="tel" inputMode="tel" placeholder="+225 07 07 07 07 07" value={number} onChange={(e) => setNumber(e.target.value)} />
+        </label>
+      )}
       <label className="admin-label">
         <span className="muted small">Adresse Bitcoin</span>
         <input className="field" value={btc} onChange={(e) => setBtc(e.target.value)} />

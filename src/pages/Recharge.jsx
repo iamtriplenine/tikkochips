@@ -52,7 +52,8 @@ export default function Recharge({ onClose }) {
   const total = value + fee
   const adminWave = String(info?.waveNumber || '').trim()
   const waveBase = /^https:\/\/([a-z0-9-]+\.)*wave\.com\//i.test(adminWave) ? adminWave : WAVE_PAY_LINK
-  const target = method === 'wave' ? waveBase : info?.btcAddress
+  const byNumber = method === 'wave' && info?.mode === 'number' // TIKKO-DEPOTNUM-V1
+  const target = byNumber ? info?.depositNumber : method === 'wave' ? waveBase : info?.btcAddress
   const waveUrl = (() => {
     try {
       const u = new URL(waveBase)
@@ -181,7 +182,13 @@ export default function Recharge({ onClose }) {
             <section className="rc-step">
               <b>1</b>
               <div>
-                {method === 'wave' ? (
+                {byNumber ? (
+                  <>
+                    <p>Envoie {money(total)} par Wave à ce numéro, puis fais une capture du dépôt.</p>
+                    <code style={{ fontSize: 24, textAlign: 'center' }}>{target}</code>
+                    <button type="button" className="rc-go" onClick={copy}>{copied ? 'Copié' : 'Copier le numéro'}<b><CopyIcon width={16} height={16} /></b></button>
+                  </>
+                ) : method === 'wave' ? (
                   <>
                     <p>Paie sur Wave, le montant est déjà rempli. Reviens ensuite ici.</p>
                     <a className="rc-go" href={waveUrl} target="_blank" rel="noopener noreferrer">Ouvrir Wave<b>↗</b></a>
