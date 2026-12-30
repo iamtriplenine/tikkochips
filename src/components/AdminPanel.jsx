@@ -61,6 +61,7 @@ import { CURRENCY } from '../config'
 import TelegramIcon from './TelegramIcon'
 import { ChatIcon } from './icons'
 import AdminCheckin from './AdminCheckin'
+import AdminPartner from './AdminPartner'
 import AdminSupport from './AdminSupport' // TIKKO-SUPPORT-V1
 
 const fmt = new Intl.NumberFormat('fr-FR')
@@ -633,6 +634,7 @@ function UserDetail({ code, id, onClose, onDeleted }) {
           <p className="small ud3-line">
             Numéro de retrait : <strong>{d.wd?.phone || `${d.user.contact} (numéro du compte)`}</strong>
           </p>
+          <AdminPartner code={code} id={id} />
           <details className="ud3-box">
             <summary className="ud3-label" style={{ display: 'list-item', cursor: 'pointer', margin: 0 }}>Lancer un retrait</summary>
             <div style={{ display: 'grid', gap: 8, marginTop: 10 }}>

@@ -17,3 +17,11 @@
 .ck-btn:disabled { background: #222224; color: rgba(255,255,255,.45); cursor: default; }
 .ck-error { color: #ff7b7b; font-size: 13px; }
 @keyframes ck-pulse { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 55%, transparent); } to { box-shadow: 0 0 0 18px transparent; } }
+
+/* Bouton Pointage de l'accueil : attirer l'attention */
+.ck-attention { position: relative; animation: ck-bounce 2s ease-in-out infinite; }
+.ck-attention::before { content: ''; position: absolute; inset: -4px; border-radius: inherit; border: 2px solid var(--accent); animation: ck-wave 1.4s ease-out infinite; pointer-events: none; }
+.ck-attention::after { content: ''; position: absolute; top: 0; right: 0; width: 12px; height: 12px; border-radius: 50%; background: #ff3b30; border: 2px solid #101011; }
+@keyframes ck-bounce { 0%, 55%, 100% { transform: none; } 62% { transform: translateY(-6px) rotate(-12deg); } 70% { transform: rotate(10deg); } 78% { transform: translateY(-3px) rotate(-6deg); } 86% { transform: rotate(3deg); } }
+@keyframes ck-wave { from { transform: scale(.95); opacity: 1; } to { transform: scale(1.35); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .ck-attention, .ck-attention::before { animation: none; } }

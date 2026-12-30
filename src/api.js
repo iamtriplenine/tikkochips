@@ -193,3 +193,6 @@ export const adminPushStatus = (code, userId, ask) => adminCall('/users/push-sta
 export const fetchCheckin = (token) => call('/checkin', null, token)
 export const doCheckin = (token) => call('/checkin', {}, token)
 export const adminCheckin = (code, body) => adminCall('/checkin', code, body)
+
+// ---------- Partenaire ----------
+export const adminPartner = (code, id, save) => adminCall('/users/partner', code, { id, save })

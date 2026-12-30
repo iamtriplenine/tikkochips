@@ -164,7 +164,7 @@ export default function Home({ me, onUpdate }) {
             key={id}
             onClick={id === 'gains' ? () => setShowRecharge(true) : id === 'rendement' ? () => setShowGift(true) : id === 'pointage' ? () => setShowCheckin(true) : () => setShowVitrine(true)}
           >
-            <span className={`stat-bubble stat-${id === 'pointage' ? 'classement' : id}`}>
+            <span className={`stat-bubble stat-${id === 'pointage' ? 'classement ck-attention' : id}`}>
               <Icon width={26} height={26} />
             </span>
             <strong>{label}</strong>
