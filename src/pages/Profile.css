@@ -49,3 +49,18 @@ body .pf2 .btn-primary { background: var(--accent, #c6f83a); color: #101011; box
 .pf2-drop button { flex: none; width: 28px; height: 28px; margin-top: 2px; padding: 0; border: 0; border-radius: 50%; background: var(--c); opacity: 0; transform: translateY(-36px) scale(.4); transition: transform .25s, opacity .2s; }
 .pf2-drop.is-open button { opacity: 1; transform: none; transition-delay: calc(var(--i) * 45ms); }
 .pf2-drop button.is-on { box-shadow: 0 0 0 2px #262628, 0 0 0 4px var(--c); }
+
+/* TIKKO-GENRE-V1 : informations et securite en cartes arrondies */
+.pf2 .pf-label { color: #fff; text-transform: none; letter-spacing: 0; font-size: 18px; }
+.pf2 .pf-list { display: flex; flex-direction: column; gap: 10px; background: none; border: 0; box-shadow: none; overflow: visible; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.pf2 .pf-list > li { background: #1a1a1b; border: 0; border-radius: 26px; overflow: hidden; }
+.pf2 .pf-list .pf-row { min-height: 62px; padding: 12px 18px 12px 12px; }
+.pf2 .pf-list .pf-row svg:first-child { box-sizing: border-box; flex: none; width: 40px; height: 40px; padding: 10px; border-radius: 50%; background: var(--accent, #c6f83a); color: #101011; }
+.pf2 .pf-pass .field { border-radius: 999px; padding-inline: 18px; }
+.pf2 .pf-pass .btn-primary { border-radius: 999px; }
+.pf2 .pf-list .pf-gender { flex-wrap: wrap; }
+.pf-gender-pick { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+.pf-gender-pick button { min-height: 46px; border: 1px solid rgba(255,255,255,.1); border-radius: 999px; background: #101011; color: #fff; font: 600 14px var(--font); }
+.pf-gender-pick button.is-on { border-color: var(--accent, #c6f83a); color: var(--accent, #c6f83a); }
+.pf-gender-pick p { grid-column: 1 / -1; margin: 0; text-align: center; font-size: 12px; color: #8b8b90; }
+.pf-gender-pick .pf-gender-ok { grid-column: 1 / -1; border: 0; background: var(--accent, #c6f83a); color: #101011; }

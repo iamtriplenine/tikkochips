@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom'
 import { createWithdrawal, fetchMyWithdrawals, fetchWithdrawalInfo, saveWithdrawalSetup, getToken } from '../api'
 import { BitcoinIcon, CheckIcon, ClockIcon, CloseIcon, LockIcon, PhoneIcon } from '../components/icons'
 import { CURRENCY } from '../config'
+import { PublishProof } from './Vitrine' // TIKKO-VITRINE-V1
 
 const fmt = new Intl.NumberFormat('fr-FR')
 const money = (n) => `${fmt.format(n || 0)}${CURRENCY}`
@@ -23,6 +24,7 @@ const STATUS = {
 export default function Withdraw({ me, onUpdate, onClose }) {
   const token = getToken()
   const [history, setHistory] = useState([])
+  const [proof, setProof] = useState(null)
   const [minWithdrawal, setMinWithdrawal] = useState(1500)
   const [hasProduct, setHasProduct] = useState(false)
   const [hasDeposit, setHasDeposit] = useState(false) // TIKKO-WD-V1
@@ -281,7 +283,7 @@ export default function Withdraw({ me, onUpdate, onClose }) {
               {history.map((w) => {
                 const st = STATUS[w.status] || STATUS.pending
                 return (
-                  <div className="pay-history" key={w.id}>
+                  <div className="pay-history" key={w.id} style={{ flexWrap: 'wrap' }}>
                     <span className={`pay-status ${st.cls}`}>
                       <st.Icon width={18} height={18} />
                     </span>
@@ -290,6 +292,11 @@ export default function Withdraw({ me, onUpdate, onClose }) {
                       <span className="muted small">Wave · frais {feePct} % · {dateFr.format(new Date(w.created_at))}</span>
                     </span>
                     <span className={`pay-badge ${st.cls}`}>{st.label}</span>
+                    {w.status === 'approved' && (
+                      <button type="button" className="vt-publish" disabled={w.posted} onClick={() => setProof(w)}>
+                        {w.posted ? 'Preuve publiée ✓' : 'Publier la preuve'}
+                      </button>
+                    )}
                   </div>
                 )
               })}
@@ -297,6 +304,17 @@ export default function Withdraw({ me, onUpdate, onClose }) {
           </>
         )}
       </div>
+      {proof && (
+        <PublishProof
+          me={me}
+          withdrawal={proof}
+          onClose={() => setProof(null)}
+          onDone={() => {
+            setHistory((list) => list.map((w) => (w.id === proof.id ? { ...w, posted: true } : w)))
+            setProof(null)
+          }}
+        />
+      )}
       {pinOpen && createPortal(
         <div className="tg-overlay wd-pin-overlay is-on">
           <div className="tg-toast wd-pin-modal" role="dialog" aria-modal="true">

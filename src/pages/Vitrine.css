@@ -1,0 +1,21 @@
+/* TIKKO-VITRINE-V1 */
+.vt-screen { position: fixed; inset: 0; z-index: 9000; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding: calc(16px + env(safe-area-inset-top, 0px)) 16px calc(32px + env(safe-area-inset-bottom, 0px)); background: #101011; color: #fff; font-family: var(--font); }
+.vt-screen > * { flex: none; width: 100%; max-width: 480px; margin-inline: auto; box-sizing: border-box; }
+.vt-screen header, .vt-who { display: flex; align-items: center; gap: 10px; }
+.vt-screen h2 { flex: 1; margin: 0; }
+.vt-x { width: 38px; height: 38px; border: 0; border-radius: 50%; background: #1a1a1b; color: #fff; }
+.vt-screen article { padding: 14px; border-radius: 26px; background: #1a1a1b; }
+.vt-who img, .vt-who b { width: 42px; height: 42px; border-radius: 50%; object-fit: cover; display: grid; place-items: center; background: var(--accent); color: #101011; }
+.vt-who p { flex: 1; display: flex; flex-direction: column; margin: 0; }
+.vt-who small, .vt-note { color: #8b8b90; text-align: center; }
+.vt-who button { border: 0; background: none; color: #8b8b90; font-size: 12px; }
+.vt-proof { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 20px 12px; border-radius: 22px; background: var(--accent); color: #101011; text-align: center; }
+.vt-proof i { width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; background: #101011; color: var(--accent); }
+.vt-proof strong { font-size: 32px; }
+.vt-brand { font-weight: 700; }
+.vt-text { padding: 13px 18px; border: 1px solid transparent; border-radius: 999px; background: #1a1a1b; color: #fff; text-align: left; font: 500 14px var(--font); }
+.vt-text.is-on { border-color: var(--accent); }
+.vt-main, .vt-publish { border: 0; border-radius: 999px; background: var(--accent); color: #101011; font: 700 14px var(--font); }
+.vt-main { min-height: 52px; }
+.vt-publish { width: 100%; padding: 11px; margin-top: 8px; }
+.vt-publish:disabled { background: #262628; color: #8b8b90; }

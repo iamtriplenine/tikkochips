@@ -40,11 +40,17 @@ async function call(path, body, token) {
 }
 
 export const register = (body) => call('/register', body)
+export const setGender = (token, gender) => call('/gender', { gender }, token) // TIKKO-GENRE-V1
 export const login = (body) => call('/login', body)
 export const fetchMe = (token) => call('/me', null, token)
 
 export const updateProfile = (token, body) => call('/profile', body, token)
 export const changePassword = (token, body) => call('/password', body, token)
+
+// ---------- Vitrine (TIKKO-VITRINE-V1) ----------
+export const fetchPosts = (token, before) => call(`/posts${before ? `?before=${before}` : ''}`, null, token)
+export const publishPost = (token, body) => call('/posts', body, token)
+export const deletePost = (token, id) => call('/posts/delete', { id }, token)
 
 // ---------- Produits ----------
 export const fetchProducts = () => call('/products')

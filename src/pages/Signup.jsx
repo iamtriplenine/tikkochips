@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import Orb from '../components/Orb'
 import SlideToEnter from '../components/SlideToEnter'
 import { ChipIcon } from '../components/icons'
 import { BRAND } from '../config'
 import { login, register } from '../api'
 import PhoneField, { buildPhone } from '../components/PhoneField'
+import './Signup.css' // TIKKO-GENRE-V1
 
 // Compte obligatoire : nom + numéro de téléphone + mot de passe.
 // Bouton "Se connecter" pour ceux qui ont déjà un compte.
@@ -23,6 +23,7 @@ function readRef() {
 export default function Signup({ onEnter }) {
   const [mode, setMode] = useState('register')
   const [name, setName] = useState('')
+  const [gender, setGender] = useState('')
   const [country, setCountry] = useState('')
   const [phone, setPhone] = useState('')
   const [password, setPassword] = useState('')
@@ -45,6 +46,10 @@ export default function Signup({ onEnter }) {
       fail('Remplis tous les champs.')
       return
     }
+    if (isRegister && !gender) {
+      fail('Choisis ton genre.')
+      return
+    }
     if (!country) {
       fail('Choisis ton pays.')
       return
@@ -58,7 +63,7 @@ export default function Signup({ onEnter }) {
     setError('')
     try {
       const r = isRegister
-        ? await register({ name, contact, local, password, ...readRef() })
+        ? await register({ name, gender, contact, local, password, ...readRef() })
         : await login({ contact, local, password })
       onEnter(r.token, r.user)
     } catch (e) {
@@ -74,19 +79,17 @@ export default function Signup({ onEnter }) {
   }
 
   return (
-    <main className="page signup">
-      <div className="signup-hero">
-        <Orb size={190} inner={66}>
-          <span className="logo-mark">
-            <ChipIcon width={34} height={34} />
-          </span>
-        </Orb>
+    <main className="page signup su">
+      <div className="su-hero">
+        <span className="su-logo">
+          <ChipIcon width={34} height={34} />
+        </span>
         <h1>{BRAND}</h1>
-        <p className="muted">Investis dans le croustillant.</p>
+        <p>Investis dans le croustillant.</p>
       </div>
 
       <form
-        className="glass card form"
+        className="form su-card"
         onSubmit={(e) => {
           e.preventDefault()
           submit()
@@ -106,6 +109,16 @@ export default function Signup({ onEnter }) {
               onChange={(e) => setName(e.target.value)}
             />
           </label>
+        )}
+        {isRegister && (
+          <div className="su-gender" role="radiogroup" aria-label="Genre">
+            {[['M', 'Masculin', '♂'], ['F', 'Féminin', '♀']].map(([id, label, sign]) => (
+              <button type="button" role="radio" key={id} aria-checked={gender === id} className={gender === id ? 'is-on' : ''} onClick={() => setGender(id)}>
+                <b aria-hidden="true">{sign}</b>
+                {label}
+              </button>
+            ))}
+          </div>
         )}
         <div className="phone-label">
           <span>Numéro de téléphone</span>

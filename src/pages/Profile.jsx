@@ -4,7 +4,7 @@ import Recharge from './Recharge'
 import Withdraw from './Withdraw'
 import { ACCENTS } from '../accent'
 import './Profile.css' // TIKKO-PROFIL-V2
-import { changePassword, fetchEarnings, fetchTeam, saveAccent, fetchLevel, getToken, uploadAvatar } from '../api'
+import { changePassword, fetchEarnings, fetchTeam, saveAccent, setGender, fetchLevel, getToken, uploadAvatar } from '../api'
 import { compressImage } from '../components/AdminPanel'
 import SupportChat from '../components/SupportChat' // TIKKO-SUPPORT-V1
 import { ChatIcon } from '../components/icons'
@@ -53,6 +53,22 @@ export default function Profile({ me, onUpdate, onLogout }) {
   const [earningsError, setEarningsError] = useState('')
 
   const member = since(me?.createdAt)
+
+  // TIKKO-GENRE-V1
+  const [choice, setChoice] = useState('')
+  const [genderBusy, setGenderBusy] = useState(false)
+  const [genderError, setGenderError] = useState('')
+  const saveGender = async () => {
+    setGenderBusy(true)
+    setGenderError('')
+    try {
+      const r = await setGender(getToken(), choice)
+      onUpdate(r.user)
+    } catch (err) {
+      setGenderError(err.message)
+    }
+    setGenderBusy(false)
+  }
 
   // TIKKO-PROFIL-V2
   const [sheet, setSheet] = useState(null)
@@ -245,6 +261,33 @@ export default function Profile({ me, onUpdate, onLogout }) {
             {locked && <LockIcon className="pf-lock" width={14} height={14} />}
           </li>
         ))}
+        {me && (
+          <li className="pf-row pf-gender">
+            <UserIcon width={20} height={20} />
+            <span className="pf-row-label">Genre</span>
+            {me.gender ? (
+              <>
+                <strong className="pf-row-value">{me.gender === 'F' ? 'Féminin' : 'Masculin'}</strong>
+                <LockIcon className="pf-lock" width={14} height={14} />
+              </>
+            ) : (
+              <div className="pf-gender-pick">
+                {[['M', '♂ Masculin'], ['F', '♀ Féminin']].map(([id, label]) => (
+                  <button type="button" key={id} className={choice === id ? 'is-on' : ''} onClick={() => setChoice(id)}>{label}</button>
+                ))}
+                {choice && (
+                  <>
+                    <p>Ce choix est définitif.</p>
+                    <button type="button" className="pf-gender-ok" disabled={genderBusy} onClick={saveGender}>
+                      {genderBusy ? 'Enregistrement…' : 'Confirmer'}
+                    </button>
+                  </>
+                )}
+                {genderError && <p role="alert">{genderError}</p>}
+              </div>
+            )}
+          </li>
+        )}
       </ul>
 
       <h2 className="pf-label" id="pf2-security">Sécurité</h2>

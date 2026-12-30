@@ -10,7 +10,8 @@ import Gift from './Gift' // TIKKO-GIFTS-V1
 import Ranking from './Ranking' // TIKKO-RANK-V1
 import './HomeLime.css' // TIKKO-ACCUEIL-LIME-V1
 import TelegramToast from '../components/TelegramToast' // TIKKO-TGTOAST-V1
-import { RechargeIcon, GiftIcon, TrophyIcon } from '../components/icons'
+import Vitrine from './Vitrine' // TIKKO-VITRINE-V1
+import { RechargeIcon, GiftIcon, TrophyIcon, CameraIcon } from '../components/icons'
 import { USER } from '../data'
 import { fetchProducts, fetchOrders, buyProduct, getToken } from '../api'
 import { CURRENCY } from '../config'
@@ -21,6 +22,7 @@ const ACTIONS = [
   { id: 'gains', label: 'Recharger', Icon: RechargeIcon },
   { id: 'rendement', label: 'Cadeaux', Icon: GiftIcon },
   { id: 'classement', label: 'Classement', Icon: TrophyIcon },
+  { id: 'vitrine', label: 'Vitrine', Icon: CameraIcon },
 ]
 
 function useCountUp(target, ms = 1000) {
@@ -59,6 +61,7 @@ export default function Home({ me, onUpdate }) {
   const [showWithdraw, setShowWithdraw] = useState(false)
   const [showGift, setShowGift] = useState(false)
   const [showRanking, setShowRanking] = useState(false)
+  const [showVitrine, setShowVitrine] = useState(false)
   const [adminCode, setAdminCode] = useState('')
   const pressTimer = useRef(null)
   const [owned, setOwned] = useState({})
@@ -152,7 +155,7 @@ export default function Home({ me, onUpdate }) {
             type="button"
             className="stat stat-action"
             key={id}
-            onClick={id === 'gains' ? () => setShowRecharge(true) : id === 'rendement' ? () => setShowGift(true) : id === 'classement' ? () => setShowRanking(true) : undefined}
+            onClick={id === 'gains' ? () => setShowRecharge(true) : id === 'rendement' ? () => setShowGift(true) : id === 'classement' ? () => setShowRanking(true) : () => setShowVitrine(true)}
           >
             <span className={`stat-bubble stat-${id}`}>
               <Icon width={26} height={26} />
@@ -230,6 +233,7 @@ export default function Home({ me, onUpdate }) {
       {showRecharge && <Recharge onClose={() => setShowRecharge(false)} />}
       {showGift && <Gift onUpdate={onUpdate} onClose={() => setShowGift(false)} />}
       {showRanking && <Ranking onClose={() => setShowRanking(false)} />}
+      {showVitrine && <Vitrine onClose={() => setShowVitrine(false)} />}
       {askCode && (
         <CodePrompt
           exportable
