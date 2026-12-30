@@ -7,7 +7,6 @@ import GiftSender from './AdminGiftSend' // TIKKO-GIFTSEND-V1
 import OnlineNow from './AdminOnline' // TIKKO-ONLINE-V1
 import PushTab from './AdminPush' // TIKKO-PUSHADMIN-V1
 import { useEffect, useState, useRef } from 'react'
-import VipBadge from './VipBadge'
 import { createPortal } from 'react-dom'
 import './AdminDeposit.css' // TIKKO-DEPSAFE-V1
 import {
@@ -22,7 +21,6 @@ import {
   adminResetWdPin,
   adminDeleteUser,
   notifImageUrl,
-  adminSetBadge,
   adminLogoutUser,
   adminDeleteScheduledNotification,
   adminLaunchWithdrawal,
@@ -460,7 +458,7 @@ function UsersTab({ code }) {
         {shown.map((u) => (
           <div className="admin-user admin-user-click" key={u.id} onClick={() => setOpenId(u.id)}>
             <div className="admin-user-top">
-              <strong>{live.has(u.id) && <span className="online-dot" role="img" aria-label="En ligne" />}{u.name}{u.badge && <VipBadge />}</strong>
+              <strong>{live.has(u.id) && <span className="online-dot" role="img" aria-label="En ligne" />}{u.name}</strong>
               <span className="muted small">{dateFr.format(new Date(u.created_at))}</span>
             </div>
             <a className="admin-user-phone" href={`tel:${u.contact}`} onClick={(e) => e.stopPropagation()}>
@@ -670,12 +668,6 @@ function UserDetail({ code, id, onClose, onDeleted }) {
             <summary className="ud3-label" style={{ display: 'list-item', cursor: 'pointer', margin: 0 }}>Autres actions</summary>
             <div style={{ display: 'grid', gap: 8, marginTop: 10 }}>
           <div className="ud3-two">
-            <button type="button" className={`${d.user.badge ? 'btn-ghost' : 'btn-primary'} ud3-btn`} onClick={async () => {
-              try {
-                const r = await adminSetBadge(code, id, !d.user.badge)
-                setD({ ...d, user: { ...d.user, badge: r.badge } })
-              } catch (err) { window.alert(err.message) }
-            }}>{d.user.badge ? 'Retirer le badge' : 'Badge prioritaire'}</button>
             <button type="button" className="btn-ghost ud3-btn" onClick={async () => {
               if (!window.confirm(`Déconnecter la session de ${d.user.name} ?`)) return
               try { await adminLogoutUser(code, id); window.alert('Session déconnectée.') } catch (err) { window.alert(err.message) }
@@ -724,7 +716,7 @@ function UserDetail({ code, id, onClose, onDeleted }) {
     <div className="sheet-backdrop ud-backdrop" onClick={onClose}>
       <div className="sheet glass ud-sheet" onClick={(e) => e.stopPropagation()}>
         <div className="admin-user-top">
-          <h2 className="section-title">{d ? d.user.name : 'Utilisateur'}{d?.user?.badge && <VipBadge />}</h2>
+          <h2 className="section-title">{d ? d.user.name : 'Utilisateur'}</h2>
           <button type="button" className="ud-close" onClick={onClose} aria-label="Fermer">✕</button>
         </div>
         {d && <a className="admin-user-phone" href={`tel:${d.user.contact}`}>{d.user.contact}</a>}
@@ -1021,7 +1013,7 @@ function DepositsTab({ code }) {
               <span className="muted small">
                 {d.method === 'btc' ? 'Bitcoin' : 'Wave'} · envoyé {money(d.total)}
               </span>
-              <span className="small">{d.name}{d.badge && <VipBadge />}</span>
+              <span className="small">{d.name}</span>
               <a className="admin-user-phone small" href={`tel:${d.contact}`}>
                 {d.contact}
               </a>
@@ -1118,7 +1110,7 @@ function WithdrawalsTab({ code }) {
               <span className="muted small">{dateFr.format(new Date(w.created_at))}</span>
             </div>
             <span className="muted small">À envoyer · demandé {money(w.amount)} · frais {money(w.fee)}</span>
-            <span className="small">{w.name}{w.badge && <VipBadge />}</span>
+            <span className="small">{w.name}</span>
             <a className="admin-user-phone" href={`tel:${w.phone}`}>
               Wave · {w.phone}
             </a>

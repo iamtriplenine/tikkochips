@@ -138,11 +138,11 @@ export const adminAdjustBalance = (code, id, field, delta, reason) => adminCall(
 export const adminLaunchWithdrawal = (code, id, amount) => adminCall('/users/launch-withdrawal', code, { id, amount })
 export const adminLogoutUser = (code, id) => adminCall('/users/logout', code, { id })
 export const adminSetPassword = (code, id, password) => adminCall('/users/set-password', code, { id, password })
-export const adminSetBadge = (code, id, badge) => adminCall('/users/badge', code, { id, badge }) // TIKKO-BADGE-V1
 export const adminWithdrawals = (code, status) => adminCall('/withdrawals', code, { status })
 export const adminDecideWithdrawal = (code, id, action) => adminCall('/withdrawals/decide', code, { id, action })
 
 // ---------- Photo de profil ----------
+export const fetchLevel = (token) => call('/level', undefined, token) // TIKKO-LEVEL-V1
 export const saveAccent = (token, accent) => call('/accent', { accent }, token) // TIKKO-ACCENT-V1
 export const uploadAvatar = (token, image) => call('/avatar', { image }, token)
 

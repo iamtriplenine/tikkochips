@@ -41,8 +41,8 @@ export async function exportAll(code, progress) {
     ['Nombre de clients', num(all.length)],
     ['Total des soldes (FCFA)', num(sum('wd_balance'))],
   ])
-  table(['Nom', 'Téléphone', 'Solde', 'Filleuls', 'Badge'],
-    all.map(({ user: u, totals: t }) => [clean(u.name), clean(u.contact), num(u.wd_balance), num(t.referrals_n), u.badge ? 'Oui' : 'Non']))
+  table(['Nom', 'Téléphone', 'Solde', 'Filleuls'],
+    all.map(({ user: u, totals: t }) => [clean(u.name), clean(u.contact), num(u.wd_balance), num(t.referrals_n)]))
 
   for (const d of all) {
     const { user: u, totals: t } = d
@@ -50,7 +50,6 @@ export async function exportAll(code, progress) {
     title(`${u.name} - ${u.contact}`)
     table(null, [
       ['Inscrit le', day(u.created_at)],
-      ['Badge', u.badge ? 'Oui' : 'Non'],
       ['Parrain', clean(u.parent_name || 'Aucun')],
       ['Personnes parrainées', num(t.referrals_n)],
       ['Solde / bonus', `${num(u.wd_balance)} / ${num(u.bonus_balance)}`],

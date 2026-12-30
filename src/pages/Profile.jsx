@@ -4,8 +4,7 @@ import Recharge from './Recharge'
 import Withdraw from './Withdraw'
 import { ACCENTS } from '../accent'
 import './Profile.css' // TIKKO-PROFIL-V2
-import VipBadge from '../components/VipBadge'
-import { changePassword, fetchEarnings, fetchTeam, saveAccent, getToken, uploadAvatar } from '../api'
+import { changePassword, fetchEarnings, fetchTeam, saveAccent, fetchLevel, getToken, uploadAvatar } from '../api'
 import { compressImage } from '../components/AdminPanel'
 import SupportChat from '../components/SupportChat' // TIKKO-SUPPORT-V1
 import { ChatIcon } from '../components/icons'
@@ -58,12 +57,14 @@ export default function Profile({ me, onUpdate, onLogout }) {
   // TIKKO-PROFIL-V2
   const [sheet, setSheet] = useState(null)
   const [friends, setFriends] = useState(null)
+  const [level, setLevel] = useState(null) // TIKKO-LEVEL-V1
+  useEffect(() => { fetchLevel(getToken()).then((r) => setLevel(r.level)).catch(() => {}) }, [])
+  const NEXT = ['Recharge et achète une machine', 'Parraine une personne', 'Ton filleul doit faire un dépôt', 'D’autres niveaux arrivent']
   useEffect(() => {
     fetchTeam(getToken())
       .then((r) => setFriends((r.levels || []).reduce((n, l) => n + Number(l.count || 0), 0)))
       .catch(() => {})
   }, [])
-  const days = me?.createdAt ? Math.max(1, Math.ceil((Date.now() - new Date(me.createdAt)) / 86400000)) : '—'
   const today = new Date()
   const week = Array.from({ length: 7 }, (_, i) => {
     const d = new Date(today)
@@ -157,12 +158,12 @@ export default function Profile({ me, onUpdate, onLogout }) {
           <input type="file" accept="image/*" hidden onChange={pickPhoto} disabled={photoBusy} />
         </label>
         {photoMsg && <p className="form-msg">{photoMsg}</p>}
-        <strong className="pf-name">{me?.name ?? '…'}{me?.badge && <VipBadge />}</strong>
+        <strong className="pf-name">{me?.name ?? '…'}</strong>
         <span className="muted small">{me?.contact ?? ''}</span>
 
         <div className="pf2-stats">
           <div><strong>{friends ?? '—'}</strong><span>Filleuls</span></div>
-          <div><strong>{days}</strong><span>Jours</span></div>
+          <div><strong>{level ?? '—'}</strong><span>Niveau</span></div>
         </div>
 
         <div className="pf2-week">
@@ -183,7 +184,7 @@ export default function Profile({ me, onUpdate, onLogout }) {
           </div>
           <div className="pf2-card pf2-keep">
             <strong>Continue comme ça !</strong>
-            <span>Membre depuis {days} jour{days > 1 ? 's' : ''}</span>
+            <span>{level ? `Niveau ${level} · ${NEXT[level - 1]}` : '…'}</span>
             <b aria-hidden="true">🏆</b>
           </div>
           <div className="pf2-card pf2-tasks">
