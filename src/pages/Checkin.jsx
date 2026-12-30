@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { fetchCheckin, doCheckin, getToken } from '../api'
 import { CURRENCY } from '../config'
 import './Checkin.css'
@@ -54,7 +55,7 @@ export default function Checkin({ onUpdate, onClose }) {
   const clock = `${two(Math.floor(s / 3600))}:${two(Math.floor(s / 60) % 60)}:${two(s % 60)}`
   const progress = data ? 1 - left / 43200000 : 0
 
-  return (
+  return createPortal(
     <div className="sheet-backdrop" onClick={onClose}>
       <div className="sheet checkin" role="dialog" aria-modal="true" aria-label="Pointage" onClick={(e) => e.stopPropagation()}>
         <h2 className="section-title">Pointage</h2>
@@ -83,6 +84,7 @@ export default function Checkin({ onUpdate, onClose }) {
         </button>
         <button type="button" className="btn-ghost" onClick={onClose}>Fermer</button>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
