@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { BellIcon, CloseIcon } from './icons'
+import { BellIcon } from './icons'
+import TopBar from './TopBar'
+import './NotifBell.css' // TIKKO-NOTIF-V4
 import { fetchNotifications, markNotificationsRead, reactToNotification, getToken, notifImageUrl } from '../api'
 
 const dateFr = new Intl.DateTimeFormat('fr-FR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
@@ -35,27 +37,25 @@ function TxCard({ n, onOpen }) {
   if (m.ref) rows.push(['Référence', `#${m.ref}`])
   rows.push(['Statut', ok ? 'Validé' : 'Refusé'])
   return (
-    <div className="tx-card">
-      <div className="tx-head">
-        <span className={`tx-ico ${ok ? 'ok' : 'ko'}`}>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={ok ? 'M5 12.5l4.5 4.5L19 7.5' : 'M6 6l12 12M18 6L6 18'} /></svg>
-        </span>
-        <div>
-          <strong>{n.title}</strong>
-          <p className="small" style={{ whiteSpace: 'pre-line' }}>{n.body}</p>
-        </div>
-      </div>
-      <dl className="tx-rows">
+    <details className={`nf-tx ${ok ? 'ok' : 'ko'}`}>
+      <summary>
+        <i>{ok ? '✓' : '✕'}</i>
+        <span><strong>{n.title}</strong><small>{dateFr.format(new Date(n.created_at))}</small></span>
+        <b>{money(m.amount)}</b>
+      </summary>
+      <p>{n.body}</p>
+      <dl>
         {rows.map(([k, v]) => (
           <div key={k}><dt>{k}</dt><dd>{v}</dd></div>
         ))}
       </dl>
-      <button type="button" className="tx-btn" onClick={() => onOpen(n.action)}>{isWd ? 'Voir mes retraits' : 'Voir mes recharges'}</button>
-    </div>
+      <button type="button" onClick={() => onOpen(n.action)}>{isWd ? 'Voir mes retraits' : 'Voir mes recharges'}</button>
+    </details>
   )
 }
 
-export default function NotifBell({ onAction }) {
+export default function NotifBell({ onAction, strip }) {
+  const [tab, setTab] = useState('all')
 
   const [list, setList] = useState([])
   const [unread, setUnread] = useState(0)
@@ -117,54 +117,59 @@ export default function NotifBell({ onAction }) {
     }
   }
 
+  const shown = list.filter((n) => tab === 'all' || (tab === 'tx') === Boolean(n.kind))
+
   return (
     <>
-      <button type="button" className="icon-btn" aria-label="Notifications" onClick={openSheet}>
-        <BellIcon width={22} height={22} />
-        {unread > 0 && <span className="dot notif-dot" />}
-      </button>
+      {strip ? (
+        <button type="button" className={`nf-strip${unread > 0 ? ' has-new' : ''}`} onClick={openSheet}>
+          <i><BellIcon width={20} height={20} /></i>
+          <span>
+            <strong>{unread > 0 ? `${unread} nouveauté${unread > 1 ? 's' : ''}` : 'Notifications'}</strong>
+            <small>{list[0]?.title || 'Rien de neuf pour le moment'}</small>
+          </span>
+          <b>→</b>
+        </button>
+      ) : (
+        <button type="button" className="icon-btn" aria-label="Notifications" onClick={openSheet}>
+          <BellIcon width={22} height={22} />
+          {unread > 0 && <span className="dot notif-dot" />}
+        </button>
+      )}
       {open &&
         createPortal(
-          <div className="sheet-backdrop notif-backdrop" onClick={() => setOpen(false)}>
-            <div className="sheet glass notif-sheet" onClick={(e) => e.stopPropagation()}>
-              <div className="admin-user-top">
-                <h2 className="section-title">Notifications</h2>
-                <button type="button" className="icon-btn" aria-label="Fermer" onClick={() => setOpen(false)}>
-                  <CloseIcon width={18} height={18} />
-                </button>
-              </div>
-              {list.length === 0 && <p className="muted small">Aucune notification pour le moment.</p>}
-              {list.map((n) => (
-                <div className={`notif-item${n.color ? ` notif-${n.color}` : ''}${n.kind ? ' is-tx' : ''}`} key={n.id}>
-                  {n.image_url && <img className="notif-img" src={notifImageUrl(n.image_url)} alt="" loading="lazy" />}
+          <div className="nf">
+            <TopBar title="Notifications" onBack={() => setOpen(false)} />
+            <div className="nf-tabs">
+              {[['all', 'Tout'], ['tx', 'Mon argent'], ['news', 'Annonces']].map(([id, label]) => (
+                <button type="button" key={id} className={tab === id ? 'on' : ''} onClick={() => setTab(id)}>{label}</button>
+              ))}
+            </div>
+            <div className="nf-list" key={tab}>
+              {shown.length === 0 && (
+                <div className="nf-empty"><BellIcon width={40} height={40} /><p>Aucune notification pour le moment.</p></div>
+              )}
+              {shown.map((n, i) => (
+                <article className="nf-item" style={{ '--i': Math.min(i, 8) }} key={n.id}>
+                  {n.image_url && <img src={notifImageUrl(n.image_url)} alt="" loading="lazy" />}
                   {n.kind ? (
                     <TxCard n={n} onOpen={(a) => { setOpen(false); onAction?.(a) }} />
                   ) : (
-                    <>
+                    <div className="nf-news">
+                      <small>{dateFr.format(new Date(n.created_at))}</small>
                       <strong>{n.title}</strong>
-                      <p className="small" style={{ whiteSpace: 'pre-line' }}>{n.body}</p>
-                    </>
+                      <p>{n.body}</p>
+                    </div>
                   )}
-                  <span className="muted small">{dateFr.format(new Date(n.created_at))}</span>
-                  <div className="notif-reacts">
-                    {REACTIONS.map(({ key, emoji }) => {
-                      const count = n.reactions?.[key] || 0
-                      const active = n.myReaction === key
-                      return (
-                        <button
-                          type="button"
-                          key={key}
-                          className={`notif-react${active ? ' is-active' : ''}`}
-                          aria-pressed={active}
-                          onClick={() => react(n, key)}
-                        >
-                          <span className="notif-react-emo">{emoji}</span>
-                          {count > 0 && <span className="notif-react-n">{count}</span>}
-                        </button>
-                      )
-                    })}
+                  <div className="nf-reacts">
+                    {REACTIONS.map(({ key, emoji }) => (
+                      <button type="button" key={key} className={n.myReaction === key ? 'on' : ''} aria-pressed={n.myReaction === key} onClick={() => react(n, key)}>
+                        {emoji}
+                        {n.reactions?.[key] > 0 && <span>{n.reactions[key]}</span>}
+                      </button>
+                    ))}
                   </div>
-                </div>
+                </article>
               ))}
             </div>
           </div>,
