@@ -1,3 +1,4 @@
+import TopBar from '../components/TopBar' // TIKKO-TOPBAR-V1
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { createDeposit, fetchDepositInfo, fetchMyDeposits, getToken } from '../api'
@@ -120,11 +121,9 @@ export default function Recharge({ onClose }) {
 
   return createPortal(
     <div className="rc">
-      <header className="rc-top">
-        <button type="button" className="rc-back" aria-label="Retour" onClick={step === 'pay' ? () => setStep('amount') : onClose}>←</button>
-        <h2>Recharger</h2>
+      <TopBar title="Recharger" onBack={step === 'pay' ? () => setStep('amount') : onClose}>
         <span className="rc-dots">{['amount', 'pay', 'done'].map((x) => <i key={x} className={x === step ? 'on' : ''} />)}</span>
-      </header>
+      </TopBar>
 
       <div className="rc-body" key={step}>
         {step === 'amount' && (

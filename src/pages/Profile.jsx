@@ -73,12 +73,16 @@ export default function Profile({ me, onUpdate, onLogout }) {
   // TIKKO-PROFIL-V2
   const [sheet, setSheet] = useState(null)
   const [friends, setFriends] = useState(null)
+  const [members, setMembers] = useState([]) // TIKKO-EQUIPE-PHOTOS
   const [level, setLevel] = useState(null) // TIKKO-LEVEL-V1
   useEffect(() => { fetchLevel(getToken()).then((r) => setLevel(r.level)).catch(() => {}) }, [])
   const NEXT = ['Recharge et achète une machine', 'Parraine une personne', 'Ton filleul doit faire un dépôt', 'D’autres niveaux arrivent']
   useEffect(() => {
     fetchTeam(getToken())
-      .then((r) => setFriends((r.levels || []).reduce((n, l) => n + Number(l.count || 0), 0)))
+      .then((r) => {
+        setFriends((r.levels || []).reduce((n, l) => n + Number(l.count || 0), 0))
+        setMembers([...(r.members || [])].sort((a, b) => Boolean(b.avatar) - Boolean(a.avatar)).slice(0, 3))
+      })
       .catch(() => {})
   }, [])
   const today = new Date()
@@ -202,7 +206,11 @@ export default function Profile({ me, onUpdate, onLogout }) {
 
         <div className="pf2-cards">
           <div className="pf2-card pf2-friends">
-            <div className="pf2-dots"><i /><i /><i /></div>
+            <div className="pf2-dots">
+              {[0, 1, 2].map((i) => members[i]?.avatar
+                ? <img key={i} src={members[i].avatar} alt="" />
+                : <i key={i}>{members[i]?.name?.[0]?.toUpperCase()}</i>)}
+            </div>
             <strong>Équipe</strong>
             <em>{friends ?? '—'} filleul{friends > 1 ? 's' : ''}</em>
           </div>

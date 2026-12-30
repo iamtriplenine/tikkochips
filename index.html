@@ -2,12 +2,11 @@
 <html lang="fr">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=20261230_112028" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=20261230_112028" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-    <meta name="theme-color" content="#040306" />
+    <meta name="theme-color" content="#101011" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Tikko Chips" />
@@ -17,17 +16,17 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
     <style>
-      #splash { position: fixed; inset: 0; z-index: 99999; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px; background: radial-gradient(circle at 50% 38%, #110b17 0%, #09060c 45%, #040205 100%); transition: opacity 0.5s ease; }
+      #splash { position: fixed; inset: 0; z-index: 99999; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px; background: #101011; transition: opacity 0.5s ease; }
       #splash.hide { opacity: 0; pointer-events: none; }
-      #splash img { max-width: 62vw; max-height: 42vh; width: auto; height: auto; animation: splash-pulse 1.8s ease-in-out infinite; }
-      #splash .ring { width: 34px; height: 34px; border-radius: 50%; border: 3px solid rgba(255,255,255,0.18); border-top-color: #c42dff; animation: splash-spin 0.9s linear infinite; }
+      #splash img { width: 150px; height: 150px; border-radius: 34px; animation: splash-pulse 1.8s ease-in-out infinite; }
+      #splash .ring { width: 34px; height: 34px; border-radius: 50%; border: 3px solid rgba(255,255,255,0.18); border-top-color: #c6f83a; animation: splash-spin 0.9s linear infinite; }
       @keyframes splash-spin { to { transform: rotate(360deg); } }
       @keyframes splash-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
     </style>
   </head>
   <body>
     <div id="splash">
-      <img src="/splash.png" alt="" onerror="this.style.display='none'" />
+      <img src="/splash.png?v=20261230_112028" alt="" onerror="this.style.display='none'" />
       <div class="ring"></div>
     </div>
     <script>

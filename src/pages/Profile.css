@@ -64,3 +64,7 @@ body .pf2 .btn-primary { background: var(--accent, #c6f83a); color: #101011; box
 .pf-gender-pick button.is-on { border-color: var(--accent, #c6f83a); color: var(--accent, #c6f83a); }
 .pf-gender-pick p { grid-column: 1 / -1; margin: 0; text-align: center; font-size: 12px; color: #8b8b90; }
 .pf-gender-pick .pf-gender-ok { grid-column: 1 / -1; border: 0; background: var(--accent, #c6f83a); color: #101011; }
+
+/* TIKKO-EQUIPE-PHOTOS */
+.pf2-dots img, .pf2-dots i { box-sizing: border-box; width: 36px; height: 36px; margin-left: -10px; border-radius: 50%; border: 2px solid #1a1a1b; object-fit: cover; display: grid; place-items: center; font-style: normal; font-weight: 700; font-size: 13px; }
+.pf2-dots > :first-child { margin-left: 0; }

@@ -1,3 +1,4 @@
+import TopBar from '../components/TopBar' // TIKKO-TOPBAR-V1
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { claimGift, fetchGiftInfo, getToken } from '../api'
@@ -46,14 +47,7 @@ export default function Gift({ onUpdate, onClose }) {
 
   return createPortal(
     <div className="pay-screen">
-      <header className="admin-top">
-        <div className="admin-head">
-          <h2 className="section-title">Cadeaux</h2>
-          <button type="button" className="icon-btn" aria-label="Fermer" onClick={onClose}>
-            <CloseIcon width={20} height={20} />
-          </button>
-        </div>
-      </header>
+      <TopBar title="Cadeaux" onBack={onClose} />
 
       <div className="admin-body">
         <div className="gift-hero">

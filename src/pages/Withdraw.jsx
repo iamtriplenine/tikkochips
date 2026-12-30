@@ -1,3 +1,4 @@
+import TopBar from '../components/TopBar' // TIKKO-TOPBAR-V1
 import { prepareWithdrawalPush } from '../push'
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -138,14 +139,7 @@ export default function Withdraw({ me, onUpdate, onClose }) {
 
   return createPortal(
     <div className="pay-screen wd2">
-      <header className="admin-top">
-        <div className="admin-head">
-          <h2 className="section-title">Retrait</h2>
-          <button type="button" className="icon-btn" aria-label="Fermer" onClick={onClose}>
-            <CloseIcon width={20} height={20} />
-          </button>
-        </div>
-      </header>
+      <TopBar title="Retrait" onBack={onClose} />
 
       <div className="admin-body">
         {done ? (

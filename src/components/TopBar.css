@@ -1,0 +1,8 @@
+/* TIKKO-TOPBAR-V1 */
+.tb { position: sticky; top: 0; z-index: 20; flex: none; display: flex; align-items: center; gap: 12px; box-sizing: border-box; width: 100%; max-width: 472px; margin: 0 auto; padding: calc(14px + env(safe-area-inset-top, 0px)) 16px 12px; background: #101011; color: #fff; }
+.tb h2 { flex: 1; margin: 0; font-size: 20px; text-align: left; }
+.tb-back { flex: none; width: 42px; height: 42px; border: 0; border-radius: 16px; background: #1a1a1b; color: #fff; font-size: 20px; cursor: pointer; }
+.tb-back:active { transform: scale(.92); }
+body .pay-screen { padding-top: 0; }
+.rc > .tb, .vt-screen > .tb { padding-inline: 0; }
+.rc, .vt-screen { padding-top: 0 !important; }

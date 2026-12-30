@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import SlideToEnter from '../components/SlideToEnter'
-import { ChipIcon } from '../components/icons'
 import { BRAND } from '../config'
 import { login, register } from '../api'
 import PhoneField, { buildPhone } from '../components/PhoneField'
@@ -82,7 +81,7 @@ export default function Signup({ onEnter }) {
     <main className="page signup su">
       <div className="su-hero">
         <span className="su-logo">
-          <ChipIcon width={34} height={34} />
+          <img src="/icon-192.png" alt="" style={{ width: '100%', height: '100%', borderRadius: '50%' }} />
         </span>
         <h1>{BRAND}</h1>
         <p>Investis dans le croustillant.</p>

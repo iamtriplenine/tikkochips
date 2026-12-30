@@ -122,7 +122,7 @@ export default function InstallBanner() {
     <>
       <style>{CSS}</style>
       <button type="button" className="ib" onClick={() => setOpen(true)}>
-        <span className="ib-icon" aria-hidden="true">T</span>
+        <span className="ib-icon" aria-hidden="true"><img src="/icon-192.png" alt="" style={{ width: '100%', height: '100%', borderRadius: 'inherit' }} /></span>
         <span className="ib-text">
           <strong>Tikko sur ton écran</strong>
           <small>Ouvre-le comme une vraie appli</small>

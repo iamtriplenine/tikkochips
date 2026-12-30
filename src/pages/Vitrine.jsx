@@ -1,8 +1,9 @@
 // TIKKO-VITRINE-V1 : mur des preuves de retrait
+import TopBar from '../components/TopBar' // TIKKO-TOPBAR-V1
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { fetchPosts, publishPost, deletePost, getToken } from '../api'
-import { CheckIcon, CloseIcon } from '../components/icons'
+import { CheckIcon } from '../components/icons'
 import { BRAND, CURRENCY } from '../config'
 import './Vitrine.css'
 
@@ -47,10 +48,7 @@ export function PublishProof({ withdrawal: w, onClose, onDone }) {
   }
   return createPortal(
     <div className="vt-screen">
-      <header>
-        <h2>Publier la preuve</h2>
-        <button type="button" className="vt-x" onClick={onClose} aria-label="Fermer"><CloseIcon width={16} height={16} /></button>
-      </header>
+      <TopBar title="Publier la preuve" onBack={onClose} />
       <ProofCard amount={w.net ?? w.amount} date={w.processed_at || w.created_at} reference={w.id} />
       {TEXTS.map((t, i) => (
         <button type="button" key={t} className={`vt-text${textId === i ? ' is-on' : ''}`} onClick={() => setTextId(i)}>{t}</button>
@@ -91,10 +89,7 @@ export default function Vitrine({ onClose }) {
   }
   return createPortal(
     <div className="vt-screen">
-      <header>
-        <h2>Vitrine</h2>
-        <button type="button" className="vt-x" onClick={onClose} aria-label="Fermer"><CloseIcon width={16} height={16} /></button>
-      </header>
+      <TopBar title="Vitrine" onBack={onClose} />
       {posts.map((p) => (
         <article key={p.id}>
           <div className="vt-who">
