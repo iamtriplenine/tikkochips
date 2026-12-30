@@ -188,3 +188,8 @@ export const adminGiftNotify = (code, body) => adminCall('/gifts/notify', code, 
 export const adminPickUsers = (code) => adminCall('/users/pick', code) // TIKKO-PICKER-V1
 export const adminCleanup = (code, body) => adminCall('/users/cleanup', code, body) // TIKKO-CLEANUP-V1
 export const adminPushStatus = (code, userId, ask) => adminCall('/users/push-status', code, { userId, ask }) // TIKKO-PUSHASK-V1
+
+// ---------- Pointage ----------
+export const fetchCheckin = (token) => call('/checkin', null, token)
+export const doCheckin = (token) => call('/checkin', {}, token)
+export const adminCheckin = (code, body) => adminCall('/checkin', code, body)

@@ -60,6 +60,7 @@ import {
 import { CURRENCY } from '../config'
 import TelegramIcon from './TelegramIcon'
 import { ChatIcon } from './icons'
+import AdminCheckin from './AdminCheckin'
 import AdminSupport from './AdminSupport' // TIKKO-SUPPORT-V1
 
 const fmt = new Intl.NumberFormat('fr-FR')
@@ -73,6 +74,7 @@ const TABS = [
   { id: 'products', label: 'Produits', Icon: BoxIcon },
   { id: 'money', label: 'Transactions', Icon: WalletIcon, subs: [['deposits', 'Dépôts'], ['withdrawals', 'Retraits']] },
   { id: 'gifts', label: 'Cadeaux', Icon: GiftIcon },
+  { id: 'checkin', label: 'Pointage', Icon: GiftIcon },
   { id: 'messages', label: 'Push', Icon: BellIcon, subs: [['push', 'Push seul'], ['notifs', 'Notification']] },
   { id: 'support', label: 'Assistance', Icon: ChatIcon },
   { id: 'settings', label: 'Paiement', Icon: SettingsIcon },
@@ -1462,6 +1464,7 @@ export default function AdminPanel({ code, products, onChange, onClose, initialT
         {tab === 'gifts' && (<><GiftsTab code={code} /><GiftTelegram code={code} /></>)}
         {tab === 'notifs' && <NotifsTab code={code} />}
         {tab === 'push' && <PushTab code={code} />}
+        {tab === 'checkin' && <AdminCheckin code={code} />}
         {tab === 'support' && <AdminSupport code={code} />}
         {tab === 'settings' && <SettingsTab code={code} />}
       </div>

@@ -247,7 +247,7 @@ export default function Profile({ me, onUpdate, onLogout }) {
             {earnings.map((item) => (
               <div className="pf-earning-row" key={item.id}>
                 <div className="pf-earning-info">
-                  <strong>{item.kind === 'referral' ? 'Parrainage' : item.kind === 'gift' ? 'Cadeau' : item.kind === 'transfer' ? 'Transfert' : 'Revenu quotidien'}</strong>
+                  <strong>{item.kind === 'referral' ? 'Parrainage' : item.kind === 'gift' ? 'Cadeau' : item.kind === 'checkin' ? 'Pointage' : item.kind === 'transfer' ? 'Transfert' : 'Revenu quotidien'}</strong>
                   <span className="muted small">{item.description} · {new Date(item.created_at).toLocaleString('fr-FR')}</span>
                   <span className="muted small">Solde</span>
                 </div>
