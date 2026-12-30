@@ -5,13 +5,10 @@ import Orb from '../components/Orb'
 import NotifBell from '../components/NotifBell'
 import AdminPanel, { CodePrompt } from '../components/AdminPanel'
 import Recharge from './Recharge'
-import AdminFlash from '../components/AdminFlash' // TIKKO-FLASH-V3
 import Withdraw from './Withdraw'
 import Gift from './Gift' // TIKKO-GIFTS-V1
 import Ranking from './Ranking' // TIKKO-RANK-V1
-import Partner, { FlashIcon, primeSound } from './Partner' /* TIKKO-FLASH-V7 */ // TIKKO-FLASH-V1
 import './HomeLime.css' // TIKKO-ACCUEIL-LIME-V1
-import './PartnerButton.css' // TIKKO-PARTNER-BTN-V1
 import TelegramToast from '../components/TelegramToast' // TIKKO-TGTOAST-V1
 import { RechargeIcon, GiftIcon, TrophyIcon } from '../components/icons'
 import { USER } from '../data'
@@ -22,7 +19,6 @@ const fmt = new Intl.NumberFormat('fr-FR')
 // Boutons d'action sous le solde (mêmes bulles de couleur qu'avant)
 const ACTIONS = [
   { id: 'gains', label: 'Recharger', Icon: RechargeIcon },
-  { id: 'partner', label: 'Partenaire', Icon: FlashIcon }, // TIKKO-FLASH-V1
   { id: 'rendement', label: 'Cadeaux', Icon: GiftIcon },
   { id: 'classement', label: 'Classement', Icon: TrophyIcon },
 ]
@@ -63,13 +59,8 @@ export default function Home({ me, onUpdate }) {
   const [showWithdraw, setShowWithdraw] = useState(false)
   const [showGift, setShowGift] = useState(false)
   const [showRanking, setShowRanking] = useState(false)
-  const [showPartner, setShowPartner] = useState(false)
   const [adminCode, setAdminCode] = useState('')
   const pressTimer = useRef(null)
-  // TIKKO-FLASH-V3 : appui long sur Partenaire (admins)
-  const [askFlash, setAskFlash] = useState(false)
-  const [flashCode, setFlashCode] = useState('')
-  const longPressed = useRef(false)
   const [owned, setOwned] = useState({})
   const items = [...products].sort((x, y) => Number(x.price) - Number(y.price))
   const [confirmId, setConfirmId] = useState(null)
@@ -131,16 +122,6 @@ export default function Home({ me, onUpdate }) {
     pressTimer.current = setTimeout(() => setAskCode(true), 700)
   }
   const endPress = () => clearTimeout(pressTimer.current)
-  const startFlashPress = () => {
-    clearTimeout(pressTimer.current)
-    longPressed.current = false
-    if (!me?.isAdmin) return
-    pressTimer.current = setTimeout(() => {
-      longPressed.current = true
-      setAskFlash(true)
-    }, 700)
-  }
-
   return (
     <main className="page home">
       <TelegramToast />
@@ -171,14 +152,7 @@ export default function Home({ me, onUpdate }) {
             type="button"
             className="stat stat-action"
             key={id}
-            {...(id === 'partner' ? {
-              onPointerDown: startFlashPress,
-              onPointerUp: endPress,
-              onPointerLeave: endPress,
-              onPointerCancel: endPress,
-              onContextMenu: (e) => e.preventDefault(),
-            } : {})}
-            onClick={id === 'gains' ? () => setShowRecharge(true) : id === 'partner' ? () => { if (!longPressed.current) { primeSound(); setShowPartner(true) } } : id === 'rendement' ? () => setShowGift(true) : id === 'classement' ? () => setShowRanking(true) : undefined}
+            onClick={id === 'gains' ? () => setShowRecharge(true) : id === 'rendement' ? () => setShowGift(true) : id === 'classement' ? () => setShowRanking(true) : undefined}
           >
             <span className={`stat-bubble stat-${id}`}>
               <Icon width={26} height={26} />
@@ -255,12 +229,7 @@ export default function Home({ me, onUpdate }) {
       {showWithdraw && <Withdraw me={me} onUpdate={onUpdate} onClose={() => setShowWithdraw(false)} />}
       {showRecharge && <Recharge onClose={() => setShowRecharge(false)} />}
       {showGift && <Gift onUpdate={onUpdate} onClose={() => setShowGift(false)} />}
-      {showPartner && <Partner onClose={() => setShowPartner(false)} />}
       {showRanking && <Ranking onClose={() => setShowRanking(false)} />}
-      {askFlash && (
-        <CodePrompt onClose={() => setAskFlash(false)} onSuccess={(code) => { setAskFlash(false); setFlashCode(code) }} />
-      )}
-      {flashCode && <AdminFlash code={flashCode} onClose={() => setFlashCode('')} />}
       {askCode && (
         <CodePrompt
           exportable

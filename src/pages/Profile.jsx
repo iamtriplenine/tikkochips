@@ -71,9 +71,9 @@ export default function Profile({ me, onUpdate, onLogout }) {
     d.setDate(today.getDate() - ((today.getDay() + 6) % 7) + i)
     return d
   })
-  const nextAccent = () => { // TIKKO-ACCENT-V1
-    const names = Object.keys(ACCENTS)
-    const accent = names[(names.indexOf(me?.accent || 'green') + 1) % names.length]
+  const [palette, setPalette] = useState(false)
+  const pickAccent = (accent) => { // TIKKO-ACCENT-V2
+    setPalette(false)
     onUpdate?.({ ...me, accent })
     saveAccent(getToken(), accent).catch(() => setPhotoMsg('Couleur non enregistrée. Réessaie.'))
   }
@@ -142,9 +142,20 @@ export default function Profile({ me, onUpdate, onLogout }) {
       {sheet === 'withdraw' && <Withdraw me={me} onUpdate={onUpdate} onClose={() => setSheet(null)} />}
 
       <header className="pf2-top">
-        <button type="button" className="icon-btn pf2-theme" aria-label="Changer de couleur" onClick={nextAccent} disabled={!me}>
+        <div className="pf2-palette">
+          <button type="button" className="icon-btn pf2-theme" aria-label="Changer de couleur" onClick={() => setPalette((o) => !o)} aria-expanded={palette} disabled={!me}>
           <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.5 0 2-1 1.5-2.2-.6-1.4.2-2.8 1.8-2.8H18a3 3 0 0 0 3-3c0-5.500-4-10-9-10Z" /><path d="M7.5 11h.01M10 7.500h.01M15 7.500h.01" strokeWidth="3" strokeLinecap="round" /></svg>
         </button>
+          {palette && (
+            <div className="pf2-menu">
+              {[['green', 'Vert'], ['pink', 'Rose'], ['violet', 'Violet'], ['orange', 'Orange']].map(([id, label]) => (
+                <button type="button" key={id} className={(me?.accent || 'green') === id ? 'is-on' : ''} onClick={() => pickAccent(id)}>
+                  <i style={{ background: ACCENTS[id] }} />{label}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
         <NotifBell onAction={(x) => setSheet(x === 'withdrawals' ? 'withdraw' : 'recharge')} />
         <div className="pf2-solde">
           <strong>{fmt.format(me?.balance ?? 0)}{CURRENCY}</strong>

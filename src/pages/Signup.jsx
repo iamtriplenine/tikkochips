@@ -9,18 +9,12 @@ import PhoneField, { buildPhone } from '../components/PhoneField'
 // Compte obligatoire : nom + numéro de téléphone + mot de passe.
 // Bouton "Se connecter" pour ceux qui ont déjà un compte.
 // Code parrain lu dans le lien (?ref=123456) et gardé même si la page est rechargée
-// ?flash=123456 = lien Partenaire. Le dernier lien ouvert gagne.
 function readRef() {
   try {
     const params = new URLSearchParams(window.location.search)
-    for (const [key, other] of [['ref', 'flash'], ['flash', 'ref']]) {
-      const code = params.get(key)
-      if (code && /^\d{6}$/.test(code)) {
-        localStorage.setItem(`tikko_${key}`, code)
-        localStorage.removeItem(`tikko_${other}`)
-      }
-    }
-    return { ref: localStorage.getItem('tikko_ref') || '', flash: localStorage.getItem('tikko_flash') || '' }
+    const code = params.get('ref')
+    if (code && /^\d{6}$/.test(code)) localStorage.setItem('tikko_ref', code)
+    return { ref: localStorage.getItem('tikko_ref') || '' }
   } catch {
     return {}
   }

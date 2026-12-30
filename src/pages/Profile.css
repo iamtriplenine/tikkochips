@@ -41,3 +41,9 @@ body .pf2 .btn-primary { background: var(--accent, #c6f83a); color: #101011; box
 .app:has(.pf2) .nav { background: #161617; }
 .app:has(.pf2) .nav-item.is-active { color: var(--accent, #c6f83a); }
 .pf2 .pf2-theme { color: var(--accent, #c6f83a); }
+.pf2-palette { position: relative; }
+.pf2-menu { position: absolute; top: calc(100% + 8px); left: 0; z-index: 60; display: flex; flex-direction: column; gap: 4px; padding: 8px; min-width: 140px; border-radius: 18px; background: rgba(30,30,32,.85); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,.12); animation: pf2-drop .18s ease-out; }
+.pf2-menu button { display: flex; align-items: center; gap: 10px; padding: 10px; border: 0; border-radius: 12px; background: none; color: #fff; font: 600 14px var(--font); }
+.pf2-menu button.is-on { background: rgba(255,255,255,.12); }
+.pf2-menu i { width: 20px; height: 20px; border-radius: 50%; }
+@keyframes pf2-drop { from { opacity: 0; transform: translateY(-8px); } }
