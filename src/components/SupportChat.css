@@ -1,21 +1,26 @@
-/* TIKKO-SUPPORT-UI-V2 : assistance style messagerie */
-.sheet.sp-sheet { height: 92vh; height: 92dvh; max-height: 92dvh; gap: 8px; overflow: hidden; }
-.sp-sheet > * { flex-shrink: 0; }
-.sp-sheet .sp-head { padding-bottom: 10px; border-bottom: 1px solid var(--line); }
-.sp-sheet .sp-head .section-title { margin: 0; }
-.sp-sheet .sp-list { flex: 1 1 0; min-height: 0; max-height: none; gap: 10px; }
-.sp-sheet .sp-msg { max-width: 85%; border-radius: 18px 18px 18px 4px; animation: sp-pop .22s ease-out; }
-.sp-sheet .sp-msg.is-mine { border-radius: 18px 18px 4px 18px; background: linear-gradient(145deg, var(--accent), var(--accent)); color: #fff; color: #101011; }
-.sp-sheet .sp-msg.is-mine .sp-reply, .sp-sheet .sp-msg.is-mine .sp-quote { color: #fff; }
-.sp-sheet .sp-attach-row, .sp-sheet .sp-voice { margin: 0; }
-.sp-sheet .sp-send { margin: 0; }
-.sp-sheet .sp-send .field { min-width: 0; border-radius: 22px; max-height: 120px; }
-.sp-sheet .sp-send .btn-primary { width: 48px; height: 48px; padding: 0; border-radius: 50%; display: grid; place-items: center; }
-.sp-sheet .sp-typing { display: flex; gap: 5px; padding: 14px 16px; }
+/* TAVIXX-ASSISTANCE : messagerie texte aux couleurs du thème */
+body .sheet.tv-chat { height: 92vh; height: 92dvh; max-height: 92dvh; gap: 10px; overflow: hidden; padding: 16px 14px; border-radius: 30px 30px 0 0; color: #fff; background: radial-gradient(110% 30% at 50% 0%, color-mix(in srgb, var(--accent) 28%, transparent), transparent), #121214; }
+.tv-chat > * { flex-shrink: 0; }
+body .tv-chat .sp-head { display: flex; align-items: center; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid rgba(255,255,255,.09); }
+.tv-avatar { width: 46px; height: 46px; border-radius: 16px; box-shadow: 0 8px 22px color-mix(in srgb, var(--accent) 45%, transparent); }
+.tv-title { flex: 1; min-width: 0; text-align: left; }
+.tv-title h2 { margin: 0; font-size: 17px; }
+.tv-title small { color: rgba(255,255,255,.55); }
+body .tv-chat .sp-list { flex: 1 1 0; min-height: 0; max-height: none; gap: 10px; }
+body .tv-chat .sp-msg { max-width: 82%; padding: 11px 15px; border: 1px solid rgba(255,255,255,.08); border-radius: 20px 20px 20px 6px; background: rgba(255,255,255,.07); color: #fff; animation: sp-pop .22s ease-out; }
+body .tv-chat .sp-msg.is-mine { border: 0; border-radius: 20px 20px 6px 20px; background: var(--accent); color: #101011; }
+body .tv-chat .sp-msg.is-mine :is(p, span, b, .sp-reply, .sp-quote) { color: #101011; }
+body .tv-chat .sp-empty { margin: auto; max-width: 240px; text-align: center; }
+body .tv-chat .sp-send { display: flex; align-items: flex-end; gap: 8px; margin: 0; padding: 6px; border: 1px solid rgba(255,255,255,.12); border-radius: 28px; background: rgba(255,255,255,.05); }
+body .tv-chat .sp-send:focus-within { border-color: var(--accent); }
+body .tv-chat .sp-send .field { flex: 1; min-width: 0; min-height: 44px; max-height: 120px; padding: 11px 14px; border: 0; background: none; box-shadow: none; color: #fff; font-size: 16px; resize: none; outline: none; }
+body .tv-chat .sp-send .btn-primary { flex: none; width: 46px; height: 46px; min-height: 0; padding: 0; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: #101011; }
+body .tv-chat .sp-send .btn-primary:disabled { opacity: .4; }
+body .tv-chat .sp-typing { display: flex; gap: 5px; padding: 14px 16px; }
 .sp-typing i { width: 8px; height: 8px; border-radius: 50%; background: currentColor; opacity: .5; animation: sp-dot 1.2s ease-in-out infinite; }
 .sp-typing i:nth-child(2) { animation-delay: .18s; }
 .sp-typing i:nth-child(3) { animation-delay: .36s; }
 .sp-wait { text-align: center; margin: 4px 0; }
 @keyframes sp-dot { 0%, 60%, 100% { transform: none; opacity: .4; } 30% { transform: translateY(-6px); opacity: 1; } }
 @keyframes sp-pop { from { opacity: 0; transform: translateY(8px); } }
-@media (prefers-reduced-motion: reduce) { .sp-sheet .sp-msg, .sp-typing i { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .tv-chat .sp-msg, .sp-typing i { animation: none !important; } }

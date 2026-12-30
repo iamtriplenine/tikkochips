@@ -6,21 +6,26 @@ import AdminPanel, { CodePrompt } from '../components/AdminPanel'
 import Recharge from './Recharge'
 import Withdraw from './Withdraw'
 import Gift from './Gift' // TIKKO-GIFTS-V1
-import Ranking from './Ranking' // TIKKO-RANK-V1
 import './HomeLime.css' // TIKKO-ACCUEIL-LIME-V1
 import TelegramToast from '../components/TelegramToast' // TIKKO-TGTOAST-V1
 import Vitrine from './Vitrine' // TIKKO-VITRINE-V1
-import { RechargeIcon, GiftIcon, TrophyIcon, CameraIcon } from '../components/icons'
+import { RechargeIcon, GiftIcon, CameraIcon } from '../components/icons'
 import { USER } from '../data'
 import { fetchProducts, fetchOrders, buyProduct, getToken } from '../api'
 import { CURRENCY } from '../config'
 
 const fmt = new Intl.NumberFormat('fr-FR')
+const GameIcon = (props) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...props}>
+    <path d="M7 7h10a5 5 0 0 1 5 5v2a3.5 3.5 0 0 1-6.2 2.2L15 15H9l-.8 1.200A3.500 3.500 0 0 1 2 14v-2a5 5 0 0 1 5-5zM7 10v4M5 12h4M16 11h.01M18 13h.01" />
+  </svg>
+)
+
 // Boutons d'action sous le solde (mêmes bulles de couleur qu'avant)
 const ACTIONS = [
   { id: 'gains', label: 'Recharger', Icon: RechargeIcon },
   { id: 'rendement', label: 'Cadeaux', Icon: GiftIcon },
-  { id: 'classement', label: 'Classement', Icon: TrophyIcon },
+  { id: 'game', label: 'Game', Icon: GameIcon },
   { id: 'vitrine', label: 'Vitrine', Icon: CameraIcon },
 ]
 
@@ -59,7 +64,7 @@ export default function Home({ me, onUpdate }) {
   const [showRecharge, setShowRecharge] = useState(false)
   const [showWithdraw, setShowWithdraw] = useState(false)
   const [showGift, setShowGift] = useState(false)
-  const [showRanking, setShowRanking] = useState(false)
+  const [showGame, setShowGame] = useState(false)
   const [showVitrine, setShowVitrine] = useState(false)
   const [adminCode, setAdminCode] = useState('')
   const pressTimer = useRef(null)
@@ -155,9 +160,9 @@ export default function Home({ me, onUpdate }) {
             type="button"
             className="stat stat-action"
             key={id}
-            onClick={id === 'gains' ? () => setShowRecharge(true) : id === 'rendement' ? () => setShowGift(true) : id === 'classement' ? () => setShowRanking(true) : () => setShowVitrine(true)}
+            onClick={id === 'gains' ? () => setShowRecharge(true) : id === 'rendement' ? () => setShowGift(true) : id === 'game' ? () => setShowGame(true) : () => setShowVitrine(true)}
           >
-            <span className={`stat-bubble stat-${id}`}>
+            <span className={`stat-bubble stat-${id === 'game' ? 'classement' : id}`}>
               <Icon width={26} height={26} />
             </span>
             <strong>{label}</strong>
@@ -232,7 +237,15 @@ export default function Home({ me, onUpdate }) {
       {showWithdraw && <Withdraw me={me} onUpdate={onUpdate} onClose={() => setShowWithdraw(false)} />}
       {showRecharge && <Recharge onClose={() => setShowRecharge(false)} />}
       {showGift && <Gift onUpdate={onUpdate} onClose={() => setShowGift(false)} />}
-      {showRanking && <Ranking onClose={() => setShowRanking(false)} />}
+      {showGame && (
+        <div className="sheet-backdrop" onClick={() => setShowGame(false)}>
+          <div className="sheet" role="dialog" aria-modal="true" aria-label="Game" onClick={(e) => e.stopPropagation()} style={{ textAlign: 'center' }}>
+            <h2 className="section-title">Game</h2>
+            <p className="muted">Bientôt disponible.</p>
+            <button type="button" className="btn-ghost" onClick={() => setShowGame(false)}>Fermer</button>
+          </div>
+        </div>
+      )}
       {showVitrine && <Vitrine onClose={() => setShowVitrine(false)} />}
       {askCode && (
         <CodePrompt
