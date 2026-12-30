@@ -41,9 +41,11 @@ body .pf2 .btn-primary { background: var(--accent, #c6f83a); color: #101011; box
 .app:has(.pf2) .nav { background: #161617; }
 .app:has(.pf2) .nav-item.is-active { color: var(--accent, #c6f83a); }
 .pf2 .pf2-theme { color: var(--accent, #c6f83a); }
-.pf2-palette { position: relative; }
-.pf2-menu { position: absolute; top: calc(100% + 8px); left: 0; z-index: 60; display: flex; flex-direction: column; gap: 4px; padding: 8px; min-width: 140px; border-radius: 18px; background: rgba(30,30,32,.85); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,.12); animation: pf2-drop .18s ease-out; }
-.pf2-menu button { display: flex; align-items: center; gap: 10px; padding: 10px; border: 0; border-radius: 12px; background: none; color: #fff; font: 600 14px var(--font); }
-.pf2-menu button.is-on { background: rgba(255,255,255,.12); }
-.pf2-menu i { width: 20px; height: 20px; border-radius: 50%; }
-@keyframes pf2-drop { from { opacity: 0; transform: translateY(-8px); } }
+/* TIKKO-PALETTE-V3 : pastilles qui sortent du bouton */
+.pf2-palette { position: relative; width: 44px; height: 44px; flex: none; }
+.pf2-palette .pf2-theme { position: relative; z-index: 61; width: 44px; height: 44px; padding: 0; display: grid; place-items: center; border-radius: 50%; }
+.pf2-drop { position: absolute; z-index: 60; top: 0; left: 0; width: 44px; height: 44px; padding-top: 44px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: 10px; overflow: hidden; border-radius: 22px; visibility: hidden; transition: height .32s cubic-bezier(.3,1.3,.5,1), visibility 0s .32s, background-color .2s; }
+.pf2-drop.is-open { height: 212px; visibility: visible; background-color: #262628; transition: height .38s cubic-bezier(.3,1.3,.5,1), visibility 0s; }
+.pf2-drop button { flex: none; width: 28px; height: 28px; margin-top: 2px; padding: 0; border: 0; border-radius: 50%; background: var(--c); opacity: 0; transform: translateY(-36px) scale(.4); transition: transform .25s, opacity .2s; }
+.pf2-drop.is-open button { opacity: 1; transform: none; transition-delay: calc(var(--i) * 45ms); }
+.pf2-drop button.is-on { box-shadow: 0 0 0 2px #262628, 0 0 0 4px var(--c); }
