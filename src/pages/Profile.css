@@ -1,5 +1,5 @@
 /* TIKKO-PROFIL-V2 : noir + vert citron */
-.page.pf2 { --lime: #c6f83a; --card: #1a1a1b; }
+.page.pf2 { --lime: var(--accent, #c6f83a); --card: #1a1a1b; }
 .app:has(.pf2), body:has(.pf2) { background: #101011; }
 .pf2-top { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; }
 .pf2-top .icon-btn { background: none; border: 0; }
@@ -28,15 +28,16 @@
 .pf2-dots { display: flex; }
 .pf2-dots i { width: 36px; height: 36px; margin-left: -10px; border-radius: 50%; border: 2px solid var(--card); background: linear-gradient(145deg, #77777d, #2b2b2f); }
 .pf2-dots i:first-child { margin: 0; }
-.pf2-keep { padding-right: 62px; background: radial-gradient(circle at 90% 50%, rgba(198,248,58,.3), transparent 55%), var(--card); }
+.pf2-keep { padding-right: 62px; background: radial-gradient(circle at 90% 50%, color-mix(in srgb, var(--accent, #c6f83a) 30%, transparent), transparent 55%), var(--card); }
 .pf2-keep b { position: absolute; right: 8px; bottom: 14px; font-size: 48px; }
 .pf2-tasks { grid-column: 1 / -1; flex-direction: row; align-items: center; gap: 14px; }
-.pf2-tasks > b { width: 70px; height: 70px; border-radius: 50%; display: grid; place-items: center; font-size: 34px; color: #101011; background: linear-gradient(145deg, #e2ff7a, #8fbc12); }
+.pf2-tasks > b { width: 70px; height: 70px; border-radius: 50%; display: grid; place-items: center; font-size: 34px; color: #101011; background: var(--accent, #c6f83a); }
 .pf2-tasks div { display: flex; flex-direction: column; }
 .pf2-actions .pf2-card { align-items: flex-start; font-size: 13px; cursor: pointer; }
 .pf2-actions svg, .pf2 .pf-row svg { color: var(--lime); }
 .pf2 .pf-list { background: var(--card); border: 0; }
 .pf2 .pf-earnings { width: 100%; background: var(--card); }
-body .pf2 .btn-primary { background: #c6f83a; color: #101011; box-shadow: none; }
+body .pf2 .btn-primary { background: var(--accent, #c6f83a); color: #101011; box-shadow: none; }
 .app:has(.pf2) .nav { background: #161617; }
-.app:has(.pf2) .nav-item.is-active { color: #c6f83a; }
+.app:has(.pf2) .nav-item.is-active { color: var(--accent, #c6f83a); }
+.pf2 .pf2-theme { color: var(--accent, #c6f83a); }

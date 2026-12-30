@@ -1,3 +1,4 @@
+import { applyAccent } from './accent'
 import { syncPush, forgetPush } from './push'
 import { useEffect, useState } from 'react'
 import Signup from './pages/Signup'
@@ -15,6 +16,7 @@ export default function App() {
   const [token, setTokenState] = useState(getToken)
   useEffect(() => { if (token) syncPush() }, [token]) // TIKKO-WEBPUSH-V1
   const [me, setMe] = useState(null)
+  useEffect(() => { applyAccent(me?.accent) }, [me?.accent]) // TIKKO-ACCENT-V1
   const [tab, setTab] = useState('home')
   const [version, setVersion] = useState(0)
 

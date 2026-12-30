@@ -143,6 +143,7 @@ export const adminWithdrawals = (code, status) => adminCall('/withdrawals', code
 export const adminDecideWithdrawal = (code, id, action) => adminCall('/withdrawals/decide', code, { id, action })
 
 // ---------- Photo de profil ----------
+export const saveAccent = (token, accent) => call('/accent', { accent }, token) // TIKKO-ACCENT-V1
 export const uploadAvatar = (token, image) => call('/avatar', { image }, token)
 
 // ---------- Cadeaux : TIKKO-GIFTS-V1 ----------

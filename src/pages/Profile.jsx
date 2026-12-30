@@ -2,9 +2,10 @@ import { useEffect, useState } from 'react'
 import NotifBell from '../components/NotifBell'
 import Recharge from './Recharge'
 import Withdraw from './Withdraw'
+import { ACCENTS } from '../accent'
 import './Profile.css' // TIKKO-PROFIL-V2
 import VipBadge from '../components/VipBadge'
-import { changePassword, fetchEarnings, fetchTeam, getToken, uploadAvatar } from '../api'
+import { changePassword, fetchEarnings, fetchTeam, saveAccent, getToken, uploadAvatar } from '../api'
 import { compressImage } from '../components/AdminPanel'
 import SupportChat from '../components/SupportChat' // TIKKO-SUPPORT-V1
 import { ChatIcon } from '../components/icons'
@@ -69,9 +70,11 @@ export default function Profile({ me, onUpdate, onLogout }) {
     d.setDate(today.getDate() - ((today.getDay() + 6) % 7) + i)
     return d
   })
-  const openSettings = () => {
-    setOpenPass(true)
-    document.getElementById('pf2-security')?.scrollIntoView({ behavior: 'smooth' })
+  const nextAccent = () => { // TIKKO-ACCENT-V1
+    const names = Object.keys(ACCENTS)
+    const accent = names[(names.indexOf(me?.accent || 'green') + 1) % names.length]
+    onUpdate?.({ ...me, accent })
+    saveAccent(getToken(), accent).catch(() => setPhotoMsg('Couleur non enregistrée. Réessaie.'))
   }
 
   const pickPhoto = async (e) => {
@@ -138,8 +141,8 @@ export default function Profile({ me, onUpdate, onLogout }) {
       {sheet === 'withdraw' && <Withdraw me={me} onUpdate={onUpdate} onClose={() => setSheet(null)} />}
 
       <header className="pf2-top">
-        <button type="button" className="icon-btn" aria-label="Paramètres" onClick={openSettings}>
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="12" cy="12" r="3.2" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M19.1 4.9 17 7M7 17l-2.1 2.1" /></svg>
+        <button type="button" className="icon-btn pf2-theme" aria-label="Changer de couleur" onClick={nextAccent} disabled={!me}>
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.5 0 2-1 1.5-2.2-.6-1.4.2-2.8 1.8-2.8H18a3 3 0 0 0 3-3c0-5.500-4-10-9-10Z" /><path d="M7.5 11h.01M10 7.500h.01M15 7.500h.01" strokeWidth="3" strokeLinecap="round" /></svg>
         </button>
         <NotifBell onAction={(x) => setSheet(x === 'withdrawals' ? 'withdraw' : 'recharge')} />
         <div className="pf2-solde">
