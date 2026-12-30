@@ -1,18 +1,10 @@
-/* TIKKO-THEME-VIOLET-V1 : noir pur, violet, nuances de rose */
-:root:root {
-  --bg-0: #000000; --bg-1: #0b0810; --bg-2: #1b0f2b;
-  --red: #c13cf5; --red-strong: #a52be0; --red-soft: #e48bff;
-  --orange: #ff4d8d; --cream: #f7ecff; --violet: #9b5cff;
-  --muted: rgba(255, 255, 255, 0.6); --line: rgba(255, 255, 255, 0.1); --glass: rgba(255, 255, 255, 0.07);
-  --grad: linear-gradient(180deg, #b832f5 0%, #e0359a 65%, #ff4d5e 100%);
-}
-html, body { background: #000; }
-/* boutons principaux : violet qui glisse vers le rose */
-body .btn-primary { background: var(--grad); color: #fff; border: 0; border-radius: 999px; }
-body .btn-primary:not(:disabled) { box-shadow: 0 8px 24px rgba(193, 60, 245, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.25); }
-/* boutons secondaires : pastilles sombres en verre */
-body .btn-ghost { background: linear-gradient(145deg, #1c1c1f, #0c0c0e); border: 1px solid rgba(255, 255, 255, 0.09); border-radius: 999px; }
-/* champs et fenêtres */
-body .field { background-color: #121214; border-color: rgba(255, 255, 255, 0.1); }
-body .field:focus { border-color: #c13cf5; outline-color: #c13cf5; }
-body .sheet { background: #060507; border-top: 1px solid rgba(255, 255, 255, 0.12); }
+/* TIKKO-THEME-V2 : noir + couleur choisie, sur tout le site */
+:root:root { --accent: #c6f83a; --bg-0: #101011; --bg-1: #161617; --bg-2: #101011; --red: var(--accent); --red-strong: var(--accent); --red-soft: var(--accent); --orange: var(--accent); --violet: var(--accent); --cream: #fff; --grad: var(--accent); --line: rgba(255,255,255,.08); --glass: #1a1a1b; }
+html, body, body .app, body .pay-screen, body .admin-screen, body .sheet { background: #101011; }
+body .btn-primary { background: var(--accent); color: #101011; border: 0; border-radius: 999px; box-shadow: none; }
+body .btn-primary::after { display: none; }
+body .btn-ghost, body .btn-primary.btn-ghost { background: #1a1a1b; color: #fff; border: 1px solid var(--line); }
+body .field { background-color: #1a1a1b; border-color: var(--line); border-radius: 14px; }
+body .field:focus { border-color: var(--accent); outline-color: var(--accent); }
+body .nav { background: #161617; }
+body .nav-item.is-active { color: var(--accent); }

@@ -38,61 +38,49 @@ export default function Invest({ token }) {
         </div>
       )}
 
-      <section className="owned-list">
-        {orders?.map((o) => (
-          <article className="owned-card" key={o.id}>
-            {o.image && <img src={o.image} alt={o.name} loading="lazy" />}
-            <div className="owned-info">
-              <div className="owned-head">
-                <strong>{o.name}</strong>
-                <span className="product-price">
-                  {fmt.format(o.price)}
-                  {CURRENCY}
-                </span>
-              </div>
-              <dl className="product-details owned-details">
-                <div>
-                  <dt>Acheté le :</dt> <dd>{dateFr.format(new Date(o.created_at))}</dd>
+      {orders?.length > 0 && (
+        <div className="iv-hero">
+          <div><strong>{orders.length}</strong><span>Produits</span></div>
+          <div><strong>{fmt.format(orders.reduce((t, o) => t + (Number(o.paid_days) || 0) * (Number(o.reward_daily_points) || 0), 0))}</strong><span>FCFA reçus</span></div>
+        </div>
+      )}
+      <section className="iv-list">
+        {orders?.map((o) => {
+          const days = Number(o.reward_days) || 0
+          const daily = Number(o.reward_daily_points) || 0
+          const paid = Math.min(days, Number(o.paid_days) || 0)
+          const done = days > 0 && paid >= days
+          const start = new Date(o.created_at).getTime()
+          const cycle = done || !days ? 0 : Math.min(1, Math.max(0, (now - start - paid * DAY_MS) / DAY_MS))
+          const left = Math.max(0, start + (paid + 1) * DAY_MS - now)
+          const clock = [left / 3600000, (left % 3600000) / 60000, (left % 60000) / 1000].map((n) => String(Math.floor(n)).padStart(2, '0')).join(':')
+          return (
+            <article className="iv-card" key={o.id}>
+              <header>
+                <div className="iv-ring" style={{ '--p': `${days ? ((paid + cycle) / days) * 100 : 0}%` }}>
+                  {o.image && <img src={o.image} alt="" loading="lazy" />}
                 </div>
-                {Number(o.reward_days) > 0 && Number(o.reward_daily_points) > 0 && (() => {
-                  const totalDays = Number(o.reward_days)
-                  const dailyPoints = Number(o.reward_daily_points)
-                  const paidDays = Math.min(totalDays, Number(o.paid_days) || 0)
-                  const remainingDays = Math.max(0, totalDays - paidDays)
-                  const startedAt = new Date(o.created_at).getTime()
-                  const elapsedMs = Math.max(0, now - startedAt)
-                  const currentCycleProgress = paidDays >= totalDays ? 0 : Math.min(1, Math.max(0, (elapsedMs - paidDays * DAY_MS) / DAY_MS))
-                  const progress = paidDays >= totalDays ? 100 : Math.min(100, ((paidDays + currentCycleProgress) / totalDays) * 100)
-                  const earned = paidDays * dailyPoints
-                  const total = totalDays * dailyPoints
-                  const nextPayoutMs = Math.max(0, startedAt + (paidDays + 1) * DAY_MS - now)
-                  const hours = Math.floor(nextPayoutMs / 3600000)
-                  const minutes = Math.floor((nextPayoutMs % 3600000) / 60000)
-                  return (
-                    <div className="reward-progress">
-                      <div className="reward-progress-head"><strong>Progression des revenus</strong><span>{paidDays}/{totalDays} jours payés</span></div>
-                      <div className="reward-track" role="progressbar" aria-label="Progression des revenus quotidien" aria-valuenow={Math.round(progress)} aria-valuemin="0" aria-valuemax="100"><span style={{ width: `${progress}%` }} /></div>
-                      <div className="reward-progress-foot"><span>{fmt.format(earned)} / {fmt.format(total)} FCFA reçus</span><span>{remainingDays === 0 ? 'Bonus terminé' : `${remainingDays} jour(s) à recevoir`}</span></div>
-                      <div className="reward-progress-rate">+{fmt.format(dailyPoints)} FCFA toutes les 24 h</div>
-                      {remainingDays > 0 && (() => {
-                        const pct = Math.round(currentCycleProgress * 100)
-                        const secs = Math.floor((nextPayoutMs % 60000) / 1000)
-                        const hue = Math.round(currentCycleProgress * 120) // TIKKO-BAR24-V1 : rouge > orange > jaune > vert
-                        return (
-                          <div className="reward-cycle">
-                            <div className="reward-progress-head"><strong>Prochain gain (24 h)</strong><span>{pct}%</span></div>
-                            <div className="reward-track" role="progressbar" aria-label="Progression des 24 heures" aria-valuenow={pct} aria-valuemin="0" aria-valuemax="100"><span style={{ width: `${pct}%`, background: `hsl(${hue} 85% 50%)` }} /></div>
-                            <div className="reward-cycle-count">{nextPayoutMs > 0 ? `Dans ${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(secs).padStart(2, '0')}` : 'Versement en cours…'}</div>
-                          </div>
-                        )
-                      })()}
-                    </div>
-                  )
-                })()}
-              </dl>
-            </div>
-          </article>
-        ))}
+                <div>
+                  <strong>{o.name}</strong>
+                  <span>{fmt.format(o.price)}{CURRENCY} · {dateFr.format(new Date(o.created_at))}</span>
+                </div>
+              </header>
+              {days > 0 && daily > 0 && (
+                <>
+                  <div className="iv-clock">
+                    <span>{done ? 'Bonus terminé' : 'Prochain gain dans'}</span>
+                    <strong>{done ? '✓' : left > 0 ? clock : 'Bientôt'}</strong>
+                  </div>
+                  <footer>
+                    <div><span>Par jour</span><strong>+{fmt.format(daily)}</strong></div>
+                    <div><span>Jours</span><strong>{paid}/{days}</strong></div>
+                    <div><span>Reçu</span><strong>{fmt.format(paid * daily)}</strong></div>
+                  </footer>
+                </>
+              )}
+            </article>
+          )
+        })}
       </section>
     </main>
   )

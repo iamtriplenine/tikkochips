@@ -1,10 +1,9 @@
 /* TIKKO-PARTNER-BTN-V1 : le bouton Partenaire ressort des autres */
 .stat-action .stat-bubble.stat-partner {
   position: relative;
-  background: linear-gradient(150deg, #a91de1, #5c0a7c);
+  background: linear-gradient(150deg, var(--accent), #5c0a7c);
   color: #ffd45a;
-  animation: partner-glow 1.8s ease-in-out infinite;
-}
+  animation: partner-glow 1.8s ease-in-out infinite; color: #101011; }
 /* anneau doré qui tourne autour de la bulle */
 .stat-bubble.stat-partner::before {
   content: '';
@@ -21,13 +20,13 @@
 }
 /* l'éclair « frappe » à chaque cycle */
 .stat-bubble.stat-partner svg { animation: partner-strike 1.8s ease-in-out infinite; }
-.stat-action .stat-partner + strong { color: #a91de1; font-weight: 800; }
+.stat-action .stat-partner + strong { color: var(--accent); font-weight: 800; }
 
 @property --partner-angle { syntax: '<angle>'; initial-value: 0deg; inherits: false; }
 @keyframes partner-ring { to { --partner-angle: 360deg; } }
 @keyframes partner-glow {
-  0%, 100% { box-shadow: 0 0 6px 0 rgba(169, 29, 225, 0.45); }
-  50% { box-shadow: 0 0 20px 6px rgba(169, 29, 225, 0.65); }
+  0%, 100% { box-shadow: 0 0 6px 0 color-mix(in srgb, var(--accent) 45%, transparent); }
+  50% { box-shadow: 0 0 20px 6px color-mix(in srgb, var(--accent) 65%, transparent); }
 }
 @keyframes partner-strike {
   0%, 60%, 100% { transform: none; filter: none; }

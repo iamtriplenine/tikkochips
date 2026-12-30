@@ -135,7 +135,7 @@ export default function Withdraw({ me, onUpdate, onClose }) {
   }
 
   return createPortal(
-    <div className="pay-screen">
+    <div className="pay-screen wd2">
       <header className="admin-top">
         <div className="admin-head">
           <h2 className="section-title">Retrait</h2>
@@ -250,13 +250,12 @@ export default function Withdraw({ me, onUpdate, onClose }) {
                 <strong>Frais de retrait : 18&nbsp;%.</strong> Des frais de retrait de 18&nbsp;% seront appliqu&eacute;s &agrave; chaque retrait.
               </span>
             </div>
-            <input
-              className="field"
-              inputMode="numeric"
-              placeholder={`Minimum ${money(minWithdrawal)} · Maximum ${money(balance)}`}
-              value={amount}
-              onChange={(e) => setAmount(e.target.value.replace(/\D/g, ''))}
-            />
+<input className="wd2-amount" inputMode="numeric" placeholder="0" aria-label="Montant à retirer" value={amount} onChange={(e) => setAmount(e.target.value.replace(/\D/g, ''))} />
+            <div className="wd2-chips">
+              {[['Min', minWithdrawal], ['Moitié', Math.floor(balance / 2)], ['Tout', balance]].map(([label, v]) => (
+                <button type="button" key={label} onClick={() => setAmount(String(v))}>{label}</button>
+              ))}
+            </div>
             {needsReferral && (
               <div className="wd-lock-msg" role="alert">
                 <LockIcon width={18} height={18} />

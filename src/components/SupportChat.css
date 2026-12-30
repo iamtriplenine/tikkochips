@@ -5,7 +5,7 @@
 .sp-sheet .sp-head .section-title { margin: 0; }
 .sp-sheet .sp-list { flex: 1 1 0; min-height: 0; max-height: none; gap: 10px; }
 .sp-sheet .sp-msg { max-width: 85%; border-radius: 18px 18px 18px 4px; animation: sp-pop .22s ease-out; }
-.sp-sheet .sp-msg.is-mine { border-radius: 18px 18px 4px 18px; background: linear-gradient(145deg, #b23ae2, #77129f); color: #fff; }
+.sp-sheet .sp-msg.is-mine { border-radius: 18px 18px 4px 18px; background: linear-gradient(145deg, var(--accent), var(--accent)); color: #fff; color: #101011; }
 .sp-sheet .sp-msg.is-mine .sp-reply, .sp-sheet .sp-msg.is-mine .sp-quote { color: #fff; }
 .sp-sheet .sp-attach-row, .sp-sheet .sp-voice { margin: 0; }
 .sp-sheet .sp-send { margin: 0; }
