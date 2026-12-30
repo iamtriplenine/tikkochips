@@ -2,7 +2,7 @@ import TopBar from '../components/TopBar' // TIKKO-TOPBAR-V1
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { claimGift, fetchGiftInfo, getToken } from '../api'
-import { CheckIcon, CloseIcon, GiftIcon } from '../components/icons'
+import './Gift.css' // TIKKO-CADEAU-V2
 import TelegramIcon from '../components/TelegramIcon'
 import { CURRENCY } from '../config'
 
@@ -46,62 +46,50 @@ export default function Gift({ onUpdate, onClose }) {
   }
 
   return createPortal(
-    <div className="pay-screen">
+    <div className="gf">
       <TopBar title="Cadeaux" onBack={onClose} />
 
-      <div className="admin-body">
-        <div className="gift-hero">
-          <span className={`gift-orb${won ? ' is-won' : ''}`}>
-            {won ? <CheckIcon width={44} height={44} /> : <GiftIcon width={44} height={44} />}
-          </span>
-          {won ? (
-            <>
-              <strong className="gift-title">Félicitations !</strong>
-              <span className="gift-amount">+{fmt.format(won)}{CURRENCY}</span>
-              <p className="muted small">Le montant a été ajouté à ton solde réel et apparaît dans ton historique des gains.</p>
-              <button type="button" className="btn-primary" onClick={() => setWon(null)}>
-                Entrer un autre code
-              </button>
-            </>
-          ) : (
-            <>
-              <strong className="gift-title">Tu as un code cadeau ?</strong>
-              <p className="muted small">Saisis ton code ci-dessous. Les places sont limitées : les premiers arrivés sont servis en premier.</p>
-              <form className="admin-form gift-form" onSubmit={send}>
-                <input
-                  className="field gift-input"
-                  placeholder="CODE CADEAU"
-                  autoCapitalize="characters"
-                  autoComplete="off"
-                  autoCorrect="off"
-                  spellCheck={false}
-                  maxLength={32}
-                  value={code}
-                  onChange={(e) => setCode(e.target.value.replace(/[^A-Za-z0-9_-]/g, ''))}
-                />
-                {error && <p className="admin-error" role="alert">{error}</p>}
-                <button className="btn-primary" disabled={busy || !code.trim()}>
-                  {busy ? 'Vérification…' : 'Récupérer mon cadeau'}
-                </button>
-              </form>
-            </>
-          )}
-        </div>
-
-        <section className="gift-telegram-card">
-          <p className="gift-telegram-text">
-            Rejoins le groupe Telegram pour recevoir les codes cadeaux. Les codes y sont publiés régulièrement et les places sont limitées !
-          </p>
-          {telegram ? (
-            <a className="gift-telegram-btn" href={telegram} target="_blank" rel="noopener noreferrer" data-track="Telegram cadeaux">
-              <TelegramIcon width={22} height={22} />
-              <span>Rejoindre le groupe Telegram</span>
-            </a>
-          ) : (
-            <p className="muted small">Le lien du groupe Telegram sera bientôt disponible.</p>
-          )}
-        </section>
+      <div className={`gf-stage${won ? ' is-open' : ''}${busy ? ' is-busy' : ''}`}>
+        {won && Array.from({ length: 24 }, (_, i) => <s key={i} style={{ '--a': `${i * 15}deg`, '--d': `${90 + (i % 3) * 34}px` }} />)}
+        <div className="gf-box" aria-hidden="true"><i className="gf-lid" /><i className="gf-body" /></div>
       </div>
+
+      {won ? (
+        <div className="gf-win" role="status">
+          <span>Félicitations, tu as gagné</span>
+          <strong>+{fmt.format(won)} {CURRENCY}</strong>
+          <p>Ajouté à ton solde réel et à ton historique des gains.</p>
+          <button type="button" className="gf-go" onClick={() => setWon(null)}>Entrer un autre code</button>
+        </div>
+      ) : (
+        <form className="gf-ticket" onSubmit={send}>
+          <label htmlFor="gf-code">Ton code cadeau</label>
+          <input
+            id="gf-code"
+            placeholder="• • • • • •"
+            autoCapitalize="characters"
+            autoComplete="off"
+            autoCorrect="off"
+            spellCheck={false}
+            maxLength={32}
+            value={code}
+            onChange={(e) => setCode(e.target.value.replace(/[^A-Za-z0-9_-]/g, ''))}
+          />
+          {error && <p className="gf-error" role="alert">{error}</p>}
+          <button className="gf-go" disabled={busy || !code.trim()}>{busy ? 'Ouverture…' : 'Ouvrir mon cadeau'}</button>
+          <p>Places limitées : premiers arrivés, premiers servis.</p>
+        </form>
+      )}
+
+      {telegram ? (
+        <a className="gf-tg" href={telegram} target="_blank" rel="noopener noreferrer" data-track="Telegram cadeaux">
+          <i><TelegramIcon width={22} height={22} /></i>
+          <span><strong>Trouver des codes</strong><small>Ils sont publiés sur notre Telegram</small></span>
+          <b>→</b>
+        </a>
+      ) : (
+        <p className="gf-soon">Le lien du groupe Telegram sera bientôt disponible.</p>
+      )}
     </div>,
     document.body,
   )
