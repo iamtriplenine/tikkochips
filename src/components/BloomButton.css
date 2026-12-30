@@ -1,0 +1,31 @@
+.bloom { position: relative; display: grid; justify-items: center; flex-shrink: 0; margin-top: 8px; }
+body .bloom .bloom-btn {
+  display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; height: 64px; padding: 0 20px; overflow: hidden; cursor: pointer;
+  border: 0; border-radius: 32px; color: #101011; font: 800 17px var(--font);
+  background: linear-gradient(110deg, var(--accent) 35%, color-mix(in srgb, var(--accent) 45%, #fff) 50%, var(--accent) 65%) 0 0 / 250% 100%;
+  box-shadow: 0 7px 0 color-mix(in srgb, var(--accent) 50%, #000);
+  transition: width .45s cubic-bezier(.6,-.4,.3,1.4), transform .12s, box-shadow .12s;
+  animation: bloom-shine 2.8s linear infinite, bloom-jelly 3.5s ease-in-out infinite;
+}
+body .bloom .bloom-btn:active { transform: translateY(6px); box-shadow: 0 1px 0 color-mix(in srgb, var(--accent) 50%, #000); }
+.bloom-flower { width: 34px; height: 34px; flex-shrink: 0; fill: #101011; animation: bloom-sway 1.8s ease-in-out infinite alternate; }
+.bloom-flower circle { fill: #fff; }
+.bloom-label { white-space: nowrap; }
+
+body .bloom.is-open .bloom-btn { width: 64px; gap: 0; padding: 0; animation: none; }
+.is-open .bloom-label { display: none; }
+.is-open .bloom-flower { width: 46px; height: 46px; animation: bloom-spin .9s linear infinite; }
+
+.bloom-petal { position: absolute; top: 24px; left: calc(50% - 7px); width: 14px; height: 18px; border-radius: 100% 0 100% 0; background: var(--accent); pointer-events: none; opacity: 0; animation: bloom-fly .9s ease-out var(--d) forwards; }
+.bloom-petal:nth-of-type(even) { background: #fff; }
+
+@keyframes bloom-shine { from { background-position: 100% 0; } to { background-position: -150% 0; } }
+@keyframes bloom-jelly { 0%, 78%, 100% { scale: 1 1; } 83% { scale: 1.05 .9; } 89% { scale: .97 1.07; } 94% { scale: 1.02 .98; } }
+@keyframes bloom-sway { from { transform: rotate(-20deg); } to { transform: rotate(20deg); } }
+@keyframes bloom-spin { to { transform: rotate(360deg); } }
+@keyframes bloom-fly { 0% { opacity: 1; transform: translate(0, 0) scale(.4); } 100% { opacity: 0; transform: translate(var(--x), var(--y)) rotate(var(--r)) scale(1.3); } }
+
+@media (prefers-reduced-motion: reduce) {
+  body .bloom .bloom-btn, .bloom-flower { animation: none; }
+  .bloom-petal { display: none; }
+}

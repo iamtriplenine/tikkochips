@@ -1,4 +1,4 @@
-/* Service worker Tikko Invest : notifications Push Web uniquement (aucun cache, aucun fetch intercepte). */
+/* Service worker Tavixx : notifications Push Web uniquement (aucun cache, aucun fetch intercepte). */
 self.addEventListener('install', () => self.skipWaiting())
 self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()))
 
@@ -9,7 +9,7 @@ self.addEventListener('push', (event) => {
   } catch {
     data = { body: event.data ? event.data.text() : '' }
   }
-  const title = data.title || 'Tikko Invest'
+  const title = data.title || 'Tavixx'
   event.waitUntil(
     self.registration.showNotification(title, {
       body: data.body || '',

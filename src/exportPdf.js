@@ -36,7 +36,7 @@ export async function exportAll(code, progress) {
   }
   const sum = (k) => all.reduce((s, d) => s + (Number(d.user[k]) || 0), 0)
 
-  title(`Tikko Chips - export du ${new Date().toLocaleDateString('fr-FR')}`)
+  title(`Tavixx - export du ${new Date().toLocaleDateString('fr-FR')}`)
   table(null, [
     ['Nombre de clients', num(all.length)],
     ['Total des soldes (FCFA)', num(sum('wd_balance'))],
@@ -71,5 +71,5 @@ export async function exportAll(code, progress) {
       table(null, [['Attention : historique limité aux dernières opérations (100 par liste, 150 gains).']])
     }
   }
-  doc.save(`tikko-clients-${new Date().toISOString().slice(0, 10)}.pdf`)
+  doc.save(`tavixx-clients-${new Date().toISOString().slice(0, 10)}.pdf`)
 }

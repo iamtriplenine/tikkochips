@@ -1293,7 +1293,7 @@ function GiftsTab({ code }) {
           <div className="gift-code-row">
             <input
               className="field"
-              placeholder="Ex. : TIKKO2026"
+              placeholder="Ex. : TAVIXX2026"
               autoCapitalize="characters"
               value={giftCode}
               onChange={(e) => setGiftCode(e.target.value.replace(/[^A-Za-z0-9_-]/g, '').toUpperCase())}

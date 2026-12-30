@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import SlideToEnter from '../components/SlideToEnter'
+import BloomButton from '../components/BloomButton'
 import { BRAND } from '../config'
 import { login, register } from '../api'
 import PhoneField, { buildPhone } from '../components/PhoneField'
@@ -79,13 +79,10 @@ export default function Signup({ onEnter }) {
 
   return (
     <main className="page signup su">
-      <div className="su-hero">
-        <span className="su-logo">
-          <img src="/icon-192.png" alt="" style={{ width: '100%', height: '100%', borderRadius: '50%' }} />
-        </span>
+      <header className="su-hero">
+        <img className="su-logo" src="/icon-512.png" alt="" />
         <h1>{BRAND}</h1>
-        <p>Investis dans le croustillant.</p>
-      </div>
+      </header>
 
       <form
         className="form su-card"
@@ -95,7 +92,13 @@ export default function Signup({ onEnter }) {
         }}
         autoComplete="on"
       >
-        <h2>{isRegister ? 'Créer mon compte' : 'Connexion'}</h2>
+        <div className="su-tabs">
+          {[['register', 'Créer un compte'], ['login', 'Connexion']].map(([id, label]) => (
+            <button type="button" key={id} aria-pressed={mode === id} onClick={() => mode !== id && switchMode()}>
+              {label}
+            </button>
+          ))}
+        </div>
         {isRegister && (
           <label>
             <span>Nom complet</span>
@@ -147,16 +150,12 @@ export default function Signup({ onEnter }) {
             />
           </label>
         )}
-        <SlideToEnter key={slideKey} onComplete={submit} />
+        <BloomButton key={slideKey} label={isRegister ? 'Créer mon compte' : 'Me connecter'} onComplete={submit} />
         {error && (
           <p className="hint" role="alert">
             {error}
           </p>
         )}
-        <p className="muted small">{isRegister ? 'Tu as déjà un compte ?' : 'Pas encore de compte ?'}</p>
-        <button type="button" className="btn-ghost" onClick={switchMode}>
-          {isRegister ? 'Se connecter' : 'Créer un compte'}
-        </button>
       </form>
     </main>
   )

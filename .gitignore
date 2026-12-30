@@ -24,3 +24,9 @@ dist-ssr
 *.sw?
 
 _sauvegarde_image_*/
+
+_sauvegarde_*/
+
+*.bak
+
+.env*
