@@ -30,21 +30,21 @@ export default function Orb({ size = 280, inner = 84, children }) {
       <svg viewBox="-140 -140 280 280" width={size} height={size} aria-hidden="true">
         <defs>
           <linearGradient id={id('deep')} x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#7d0d19" />
-            <stop offset="1" stopColor="#ff2d3a" />
+            <stop offset="0" stopColor="#5d0d7d" />
+            <stop offset="1" stopColor="#c42dff" />
           </linearGradient>
           <linearGradient id={id('hot')} x1="1" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#ff3b47" />
-            <stop offset="1" stopColor="#ff9142" />
+            <stop offset="0" stopColor="#c73bff" />
+            <stop offset="1" stopColor="#ff42a7" />
           </linearGradient>
           <linearGradient id={id('cream')} x1="0" y1="1" x2="1" y2="0">
             <stop offset="0" stopColor="#ffe9cf" />
-            <stop offset="0.6" stopColor="#ffd0c4" />
+            <stop offset="0.6" stopColor="#ffc4e3" />
             <stop offset="1" stopColor="#c9b6ff" />
           </linearGradient>
           <radialGradient id={id('core')} cx="50%" cy="38%" r="75%">
-            <stop offset="0" stopColor="#4a0f17" />
-            <stop offset="1" stopColor="#1b0408" />
+            <stop offset="0" stopColor="#100a15" />
+            <stop offset="1" stopColor="#050407" />
           </radialGradient>
         </defs>
 

@@ -23,7 +23,7 @@ const CSS = `
 .ib{display:block;width:100%;padding:0;border:0;background:none;cursor:pointer;margin:4px 0}
 .ib svg{display:block;width:100%;height:auto;border-radius:14px}
 .ib-back{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:1000;display:flex;align-items:flex-end;justify-content:center}
-.ib-sheet{width:100%;max-width:420px;max-height:92vh;overflow:auto;background:#15151d;color:#fff;border-radius:20px 20px 0 0;padding:16px;text-align:center}
+.ib-sheet{width:100%;max-width:420px;max-height:92vh;overflow:auto;background:#09070a;color:#fff;border-radius:20px 20px 0 0;padding:16px;text-align:center}
 .ib-tabs{display:flex;gap:8px;margin:10px 0}
 .ib-tabs button,.ib-btn{flex:1;padding:10px;border-radius:10px;border:1px solid #444;background:none;color:#fff;font-weight:600}
 .ib-tabs button.on,.ib-btn.main{background:#f5b301;border-color:#f5b301;color:#111}
@@ -35,7 +35,7 @@ const CSS = `
 function Phone({ kind, ios }) {
   return (
     <svg viewBox="0 0 160 220" width="150" role="img" aria-label="Démonstration">
-      <rect x="10" y="4" width="140" height="212" rx="20" fill="#0b0b10" stroke="#555" strokeWidth="3" />
+      <rect x="10" y="4" width="140" height="212" rx="20" fill="#050406" stroke="#555" strokeWidth="3" />
       {kind === 'home' ? (
         <>
           {[0, 1, 2, 3, 4].map((i) => <rect key={i} x={28 + (i % 3) * 38} y={30 + Math.floor(i / 3) * 42} width="28" height="28" rx="7" fill="#2c2c38" />)}
@@ -102,14 +102,14 @@ export default function InstallBanner() {
       <style>{CSS}</style>
       <button type="button" className="ib" aria-label="Comment installer l’application" onClick={() => setOpen(true)}>
         <svg viewBox="0 0 360 76" aria-hidden="true">
-          <defs><linearGradient id="ibg" x1="0" x2="1"><stop offset="0" stopColor="#ffcf3f" /><stop offset="1" stopColor="#ff8a1f" /></linearGradient></defs>
+          <defs><linearGradient id="ibg" x1="0" x2="1"><stop offset="0" stopColor="#ffcf3f" /><stop offset="1" stopColor="#ff1f96" /></linearGradient></defs>
           <rect width="360" height="76" fill="url(#ibg)" />
-          <rect x="18" y="9" width="34" height="58" rx="7" fill="#15151d" />
+          <rect x="18" y="9" width="34" height="58" rx="7" fill="#09070a" />
           <rect x="22" y="15" width="26" height="44" rx="3" fill="#fff" />
-          <path d="M35 24v20m-7-7l7 8 7-8M28 51h14" stroke="#ff8a1f" strokeWidth="3.5" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-          <text x="66" y="33" fontSize="17" fontWeight="800" fill="#15151d">Installez l’application</text>
-          <text x="66" y="54" fontSize="12.5" fill="#15151d">Sur votre écran d’accueil. Voir comment</text>
-          <circle cx="334" cy="38" r="14" fill="#15151d" />
+          <path d="M35 24v20m-7-7l7 8 7-8M28 51h14" stroke="#ff1f96" strokeWidth="3.5" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+          <text x="66" y="33" fontSize="17" fontWeight="800" fill="#09070a">Installez l’application</text>
+          <text x="66" y="54" fontSize="12.5" fill="#09070a">Sur votre écran d’accueil. Voir comment</text>
+          <circle cx="334" cy="38" r="14" fill="#09070a" />
           <path d="M330 31l8 7-8 7" stroke="#fff" strokeWidth="3" fill="none" strokeLinecap="round" />
         </svg>
       </button>

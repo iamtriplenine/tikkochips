@@ -12,7 +12,7 @@ export default function PushStatusCard({ code, userId }) {
     return () => clearInterval(t)
   }, [code, userId])
 
-  const color = s?.installed ? '#22c55e' : '#ff2d3a' // TIKKO-INSTALLED-V1
+  const color = s?.installed ? '#22c55e' : '#c42dff' // TIKKO-INSTALLED-V1
   return (
     <>
     <div className="ud3-card act">

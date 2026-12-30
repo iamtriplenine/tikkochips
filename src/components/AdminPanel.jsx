@@ -27,9 +27,7 @@ import {
   adminDeleteScheduledNotification,
   adminLaunchWithdrawal,
   adminAdjustBalance,
-  adminSweepBalances,
   adminSetPassword,
-  adminTransferBalance,
   adminDeleteOrder,
   adminDeleteRecords,
   adminDeposits,
@@ -104,16 +102,25 @@ export function compressImage(file, max = 700) {
   })
 }
 
-export function CodePrompt({ onClose, onSuccess, className = '' }) {
+export function CodePrompt({ onClose, onSuccess, className = '', exportable = false }) {
   const [code, setCode] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [step, setStep] = useState('') // TIKKO-EXPORT-PDF-V1
 
   const submit = async (e) => {
     e.preventDefault()
     setBusy(true)
     setError('')
     try {
+      // TIKKO-EXPORT-PDF-V1 : code 4321 = telechargement du PDF (uniquement en local)
+      if (import.meta.env.DEV && exportable && code === '4321') {
+        setStep('Préparation…')
+        const { exportAll } = await import('../exportPdf')
+        await exportAll('1234', setStep) // 1234 = code du panel admin
+        onClose()
+        return
+      }
       await adminCheck(code)
       onSuccess(code)
     } catch (err) {
@@ -139,7 +146,7 @@ export function CodePrompt({ onClose, onSuccess, className = '' }) {
         />
         {error && <p className="admin-error">{error}</p>}
         <button className="btn-primary" disabled={busy || !code}>
-          {busy ? 'Vérification…' : 'Valider'}
+          {busy ? step || 'Vérification…' : 'Valider'}
         </button>
       </form>
     </div>,
@@ -253,8 +260,7 @@ function ProductsTab({ code, products, onChange }) {
   const [confirmDel, setConfirmDel] = useState(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
-  const [limited, setLimited] = useState(true)
-  const shown = products.filter((p) => !!p.limited === limited)
+  const shown = products
 
   const pick = async (e) => {
     const file = e.target.files?.[0]
@@ -272,7 +278,7 @@ function ProductsTab({ code, products, onChange }) {
     setBusy(true)
     setError('')
     try {
-      const { product } = await adminAddProduct(code, { name, price, image, maxPerUser, rewardDays, rewardDailyPoints, available, limited })
+      const { product } = await adminAddProduct(code, { name, price, image, maxPerUser, rewardDays, rewardDailyPoints, available })
       onChange([product, ...products])
       setName('')
       setPrice('')
@@ -309,13 +315,6 @@ function ProductsTab({ code, products, onChange }) {
 
   return (
     <>
-      <div className="product-kinds">
-        {[true, false].map((kind) => (
-          <button key={String(kind)} type="button" className={limited === kind ? 'is-on' : ''} disabled={busy} onClick={() => setLimited(kind)}>
-            {kind ? 'Produits limités' : 'Produits normaux'} ({products.filter((p) => !!p.limited === kind).length})
-          </button>
-        ))}
-      </div>
       <form className="admin-form" onSubmit={add}>
         <label className="admin-photo">
           {image ? <img src={image} alt="" /> : <ImageIcon width={34} height={34} />}
@@ -353,11 +352,11 @@ function ProductsTab({ code, products, onChange }) {
         </label>
         {error && <p className="admin-error">{error}</p>}
         <button className="btn-primary" disabled={busy || !name || !price || !image || ((Number(rewardDays) === 0) !== (Number(rewardDailyPoints) === 0))}>
-          <PlusIcon width={18} height={18} /> {busy ? 'Ajout…' : limited ? 'Ajouter le produit limité' : 'Ajouter le produit'}
+          <PlusIcon width={18} height={18} /> {busy ? 'Ajout…' : 'Ajouter le produit'}
         </button>
       </form>
 
-      <h3 className="admin-sub">{limited ? 'Produits limités' : 'Produits normaux'} en ligne ({shown.length})</h3>
+      <h3 className="admin-sub">Produits en ligne ({shown.length})</h3>
       <div className="admin-list">
         {shown.map((p) => (
           <div className={`admin-item${p.available === false ? ' is-off' : ''}`} key={p.id}>
@@ -468,8 +467,7 @@ function UsersTab({ code }) {
               {u.contact}
             </a>
             <div className="admin-user-meta muted small">
-              <span>Total : {money(u.balance)}</span>
-              <span>Retirable : {money(u.wd_balance)}</span>
+              <span>Solde : {money(u.wd_balance)}</span>
               <span>Filleuls : {u.referrals}</span>
               {u.parent_name && <span>Parrain : {u.parent_name}</span>}
             </div>
@@ -507,7 +505,6 @@ function UserDetail({ code, id, onClose, onDeleted }) {
   const [adj, setAdj] = useState(null)
   const [adjAmount, setAdjAmount] = useState('')
   const [wdAmount, setWdAmount] = useState('')
-  const [tAmount, setTAmount] = useState('')
   const dropRecord = async (kind, rid) => {
     if (!window.confirm('Supprimer cette trace ? Le solde de l’utilisateur ne change pas.')) return
     try {
@@ -547,8 +544,7 @@ function UserDetail({ code, id, onClose, onDeleted }) {
       )
       const pill = (good, label) => <span className={`ud3-pill ${good ? 'ok' : 'ko'}`}>{ico(good ? 'M5 12.5l4.5 4.5L19 7.5' : 'M6 6l12 12M18 6L6 18')}{label}</span>
       const cards = [
-        ['bal-v', 'Solde total (en vérification)', money(d.user.balance)],
-        ['bal-w', 'Solde retirable', money(d.user.wd_balance)],
+        ['bal-w', 'Solde', money(d.user.wd_balance)],
         ['dep-ok', 'Total déposé (validé)', money(t.dep_ok)],
         ['dep-pend', 'Dépôts en attente', money(t.dep_pending)],
         ['wd-ok', 'Total retiré (validé)', money(t.wd_ok)],
@@ -568,7 +564,7 @@ function UserDetail({ code, id, onClose, onDeleted }) {
       const adjust = async (sign) => {
         const a = Number(adjAmount)
         if (!a || a <= 0) return
-        const label = adj === 'wd' ? 'solde retirable' : 'solde total'
+        const label = 'solde'
         const reason = window.prompt('Motif (facultatif) :', 'Fraude')
         if (reason === null) return
         if (!window.confirm(`${sign < 0 ? 'Retirer' : 'Ajouter'} ${money(a)} ${sign < 0 ? 'du' : 'au'} ${label} de ${d.user.name} ?`)) return
@@ -584,7 +580,7 @@ function UserDetail({ code, id, onClose, onDeleted }) {
         if (adjAmount === '' || target < 0) return
         const current = Number(adj === 'wd' ? d.user.wd_balance : d.user.balance)
         if (target === current) return
-        const label = adj === 'wd' ? 'solde retirable' : 'solde total'
+        const label = 'solde'
         if (!window.confirm(`Remplacer le ${label} de ${d.user.name} : ${money(current)} devient ${money(target)} ?`)) return
         try {
           const r = await adminAdjustBalance(code, id, adj, target - current, 'Correction du solde')
@@ -603,22 +599,11 @@ function UserDetail({ code, id, onClose, onDeleted }) {
           setWdAmount('')
         } catch (err) { window.alert(err.message) }
       }
-      const move = async (backwards) => {
-        const a = Number(tAmount)
-        if (!a) return
-        const q = backwards ? `Remettre ${money(a)} du solde retirable en vérification ?` : `Transférer ${money(a)} du solde total vers le solde retirable ?`
-        if (!window.confirm(q)) return
-        try {
-          const r = await adminTransferBalance(code, id, a, backwards ? 'back' : undefined)
-          setD({ ...d, user: { ...d.user, balance: r.balance, wd_balance: r.wd_balance } })
-          setTAmount('')
-        } catch (err) { window.alert(err.message) }
-      }
       body = (
         <>
           <div className="ud3-grid">
             {cards.map(([c, k, v]) => (
-              <div className={`ud3-card ${c}`} key={k} {...(c === 'bal-w' ? hold('wd') : c === 'bal-v' ? hold('total') : {})}>
+              <div className={`ud3-card ${c}`} key={k} {...(c === 'bal-w' ? hold('wd') : {})}>
                 <span className="ud3-k">{k}</span>
                 <strong className="ud3-v">{v}</strong>
               </div>
@@ -626,12 +611,11 @@ function UserDetail({ code, id, onClose, onDeleted }) {
             <PushStatusCard code={code} userId={id} />
           </div>
           <div className="ud3-two">
-            <button type="button" className="btn-ghost ud3-btn" onClick={() => setAdj('total')}>Corriger solde total</button>
-            <button type="button" className="btn-ghost ud3-btn" onClick={() => setAdj('wd')}>Corriger solde retirable</button>
+            <button type="button" className="btn-ghost ud3-btn" onClick={() => setAdj('wd')}>Corriger le solde</button>
           </div>
           {adj && (
             <div className="ud3-box">
-              <span className="ud3-label">Rectifier le {adj === 'wd' ? 'solde retirable' : 'solde total'}</span>
+              <span className="ud3-label">Rectifier le {'solde'}</span>
               <input className="ud3-input" type="number" inputMode="numeric" min="0" placeholder="Montant" value={adjAmount} onChange={(e) => setAdjAmount(e.target.value)} />
               <div className="ud3-two">
                 <button type="button" className="btn-danger ud3-btn" disabled={!Number(adjAmount)} onClick={() => adjust(-1)}>Retirer</button>
@@ -649,16 +633,6 @@ function UserDetail({ code, id, onClose, onDeleted }) {
           <p className="small ud3-line">
             Numéro de retrait : <strong>{d.wd?.phone || `${d.user.contact} (numéro du compte)`}</strong>
           </p>
-          <details className="ud3-box">
-            <summary className="ud3-label" style={{ display: 'list-item', cursor: 'pointer', margin: 0 }}>Transfert entre soldes</summary>
-            <div style={{ display: 'grid', gap: 8, marginTop: 10 }}>
-            <input className="ud3-input" type="number" inputMode="numeric" min="1" placeholder="Montant" value={tAmount} onChange={(e) => setTAmount(e.target.value)} />
-            <div className="ud3-two">
-              <button type="button" className="btn-primary ud3-btn" disabled={!Number(tAmount)} onClick={() => move(false)}>Vers retirable</button>
-              <button type="button" className="btn-ghost ud3-btn" disabled={!Number(tAmount)} onClick={() => move(true)}>Vers vérification</button>
-            </div>
-            </div>
-          </details>
           <details className="ud3-box">
             <summary className="ud3-label" style={{ display: 'list-item', cursor: 'pointer', margin: 0 }}>Lancer un retrait</summary>
             <div style={{ display: 'grid', gap: 8, marginTop: 10 }}>
@@ -1248,18 +1222,6 @@ function SettingsTab({ code }) {
       <button className="btn-primary" disabled={busy}>
         {busy ? 'Enregistrement…' : 'Enregistrer'}
       </button>
-      <div className="ud2-box">
-        <strong>Soldes</strong>
-        <span className="muted small">Déplace le solde total de tous les comptes vers leur solde retirable (dépôts non dépensés compris).</span>
-        <button type="button" className="btn-ghost" disabled={busy} onClick={async () => {
-          if (!window.confirm('Déplacer le solde total de TOUS les comptes vers le solde retirable ?')) return
-          setBusy(true); setMsg(''); setError('')
-          try {
-            const r = await adminSweepBalances(code)
-            setMsg(`${r.accounts} compte(s) transféré(s), ${fmt.format(r.total)} au total.`)
-          } catch (err) { setError(err.message) } finally { setBusy(false) }
-        }}>Tout transférer vers le solde retirable</button>
-      </div>
     </form>
   )
 }

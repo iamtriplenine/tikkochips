@@ -1,0 +1,45 @@
+/* TIKKO-ACCUEIL-LIME-V1 : noir + vert citron, couleurs unies */
+body:has(.bal-row) { background: #101011; }
+body .app:has(.bal-row) { --red:#c6f83a;--red-strong:#c6f83a;--red-soft:#d9ff6b;--orange:#c6f83a;--violet:#c6f83a;--cream:#fff; }
+body .app:has(.bal-row) .bal-box { background:#1a1a1b !important;border:1px solid #2a2a2c !important;box-shadow:none !important; }
+body .app:has(.bal-row) .bal-box-wd { border-color:#c6f83a !important; }
+body .app:has(.bal-row) .bal-label { color:#8b8b90 !important; }
+body .app:has(.bal-row) .bal-amount { color:#fff !important;text-shadow:none !important; }
+body .app:has(.bal-row) .bal-tag { background:#242426 !important;color:#c6f83a !important;border:0 !important; }
+body .app:has(.bal-row) .bal-btn { background:#c6f83a !important;color:#101011 !important;border:0 !important;box-shadow:none !important; }
+body .app:has(.bal-row) .stat-action { background:#1a1a1b !important;border:0 !important;box-shadow:none !important; }
+body .app:has(.bal-row) .stat-action .stat-bubble { background:#242426 !important;color:#c6f83a !important;box-shadow:none !important;border:0 !important; }
+body .app:has(.bal-row) .stat-action .stat-bubble.stat-partner { animation:lime-pulse 1.8s ease-in-out infinite;background:#c6f83a !important;color:#101011 !important; }
+body .app:has(.bal-row) .stat-bubble.stat-partner::before { display:none !important; }
+body .app:has(.bal-row) .stat-action .stat-partner + strong { color:#c6f83a !important; }
+body .app:has(.bal-row) .stat-action strong { color:#fff !important; }
+body .app:has(.bal-row) .product-kinds { background:#1a1a1b !important;border:0 !important; }
+body .app:has(.bal-row) .product-kinds button { background:transparent !important;color:#8b8b90 !important;box-shadow:none !important;border:0 !important; }
+body .app:has(.bal-row) .product-kinds button.is-on { background:#c6f83a !important;color:#101011 !important; }
+body .app:has(.bal-row) .product-card { background:#1a1a1b !important;border:0 !important;box-shadow:none !important; }
+body .app:has(.bal-row) .product-price { color:#c6f83a !important;background:none !important;-webkit-text-fill-color:currentColor !important; }
+body .app:has(.bal-row) .product-reward-total dd { color:#c6f83a !important; }
+body .app:has(.bal-row) .limited-badge { background:#c6f83a !important;color:#101011 !important;box-shadow:none !important; }
+body .app:has(.bal-row) .buy-btn { background:#c6f83a !important;color:#101011 !important;border:0 !important;box-shadow:none !important; }
+body .app:has(.bal-row) .buy-btn.is-done { background:#242426 !important;color:#8b8b90 !important; }
+body .app:has(.bal-row) .btn-primary { background:#c6f83a !important;color:#101011 !important;box-shadow:none !important; }
+body .app:has(.bal-row) .btn-primary::after { display:none !important; }
+body .app:has(.bal-row) .sheet { background:#101011 !important; }
+body .app:has(.bal-row) .field:focus { border-color:#c6f83a !important;outline-color:#c6f83a !important; }
+body .app:has(.bal-row) .nav { background:#161617 !important; }
+body .app:has(.bal-row) .nav-item.is-active { color:#c6f83a !important; }
+body .app:has(.bal-row) .nav-indicator { background:#242426 !important;box-shadow:none !important; }
+@keyframes lime-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(198,248,58,.6); } 50% { box-shadow: 0 0 0 8px rgba(198,248,58,0); } }
+/* fond noir uni, comme le profil */
+body .app:has(.bal-row) { --bg-0: #101011; --bg-1: #161617; --bg-2: #101011; background: #101011 !important; }
+/* TIKKO-ONEWD-V1 : un seul solde, actions en pastilles, sans grandes cases */
+body .app .bal-row.solo { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 12px; padding: 20px; border-radius: 24px; background: #c6f83a; color: #101011; }
+.bal-row.solo span { grid-column: 1; font-size: 13px; font-weight: 600; }
+.bal-row.solo strong { grid-column: 1; font-size: 32px; white-space: nowrap; }
+.bal-row.solo small { font-size: 13px; margin-left: 4px; }
+.bal-row.solo button { grid-column: 2; grid-row: 1 / 3; padding: 12px 20px; border: 0; border-radius: 999px; background: #101011; color: #c6f83a; font: 700 14px var(--font); }
+body .app .home .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; background: none; border: 0; box-shadow: none; padding: 0; }
+body .app .home .stats .stat.stat-action { flex-direction: row; justify-content: flex-start; gap: 10px; padding: 8px; border-radius: 999px; background: #1a1a1b !important; border: 0 !important; box-shadow: none !important; }
+body .app .home .stats .stat.stat-action::before, body .app .home .stats .stat.stat-action::after { display: none; }
+body .app .home .stats .stat-bubble { width: 42px; height: 42px; flex: none; border-radius: 50%; }
+.solo-title { font-size: 18px; margin: 6px 0 4px; }

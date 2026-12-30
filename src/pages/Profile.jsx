@@ -1,6 +1,10 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import NotifBell from '../components/NotifBell'
+import Recharge from './Recharge'
+import Withdraw from './Withdraw'
+import './Profile.css' // TIKKO-PROFIL-V2
 import VipBadge from '../components/VipBadge'
-import { changePassword, fetchEarnings, getToken, uploadAvatar } from '../api'
+import { changePassword, fetchEarnings, fetchTeam, getToken, uploadAvatar } from '../api'
 import { compressImage } from '../components/AdminPanel'
 import SupportChat from '../components/SupportChat' // TIKKO-SUPPORT-V1
 import { ChatIcon } from '../components/icons'
@@ -13,7 +17,6 @@ import {
   LogoutIcon,
   PhoneIcon,
   UserIcon,
-  WalletIcon,
 } from '../components/icons'
 import { CURRENCY } from '../config'
 
@@ -50,6 +53,26 @@ export default function Profile({ me, onUpdate, onLogout }) {
   const [earningsError, setEarningsError] = useState('')
 
   const member = since(me?.createdAt)
+
+  // TIKKO-PROFIL-V2
+  const [sheet, setSheet] = useState(null)
+  const [friends, setFriends] = useState(null)
+  useEffect(() => {
+    fetchTeam(getToken())
+      .then((r) => setFriends((r.levels || []).reduce((n, l) => n + Number(l.count || 0), 0)))
+      .catch(() => {})
+  }, [])
+  const days = me?.createdAt ? Math.max(1, Math.ceil((Date.now() - new Date(me.createdAt)) / 86400000)) : '—'
+  const today = new Date()
+  const week = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(today)
+    d.setDate(today.getDate() - ((today.getDay() + 6) % 7) + i)
+    return d
+  })
+  const openSettings = () => {
+    setOpenPass(true)
+    document.getElementById('pf2-security')?.scrollIntoView({ behavior: 'smooth' })
+  }
 
   const pickPhoto = async (e) => {
     const file = e.target.files?.[0]
@@ -109,42 +132,71 @@ export default function Profile({ me, onUpdate, onLogout }) {
   ].filter(Boolean)
 
   return (
-    <main className="page profile pf">
+    <main className="page profile pf pf2">
       {showSupport && <SupportChat onClose={() => setShowSupport(false)} />}
-      {/* En-tête : photo + nom + solde */}
+      {sheet === 'recharge' && <Recharge onClose={() => setSheet(null)} />}
+      {sheet === 'withdraw' && <Withdraw me={me} onUpdate={onUpdate} onClose={() => setSheet(null)} />}
+
+      <header className="pf2-top">
+        <button type="button" className="icon-btn" aria-label="Paramètres" onClick={openSettings}>
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="12" cy="12" r="3.2" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M19.1 4.9 17 7M7 17l-2.1 2.1" /></svg>
+        </button>
+        <NotifBell onAction={(x) => setSheet(x === 'withdrawals' ? 'withdraw' : 'recharge')} />
+        <div className="pf2-solde">
+          <strong>{fmt.format(me?.balance ?? 0)}{CURRENCY}</strong>
+          <button type="button" aria-label="Recharger" onClick={() => setSheet('recharge')}>+</button>
+        </div>
+      </header>
+
       <section className="pf-hero">
-        <label className={`pf-avatar${photoBusy ? ' is-busy' : ''}`} aria-label="Changer la photo de profil">
-          <span className="pf-ring" />
-          <span className="pf-photo">
-            {me?.avatar ? <img src={me.avatar} alt="" /> : <span className="pf-initials">{initials(me?.name)}</span>}
-          </span>
-          <span className="pf-cam">
-            <CameraIcon width={16} height={16} />
-          </span>
+        <label className={`pf2-avatar${photoBusy ? ' is-busy' : ''}`} aria-label="Changer la photo de profil">
+          {me?.avatar ? <img src={me.avatar} alt="" /> : <span>{initials(me?.name)}</span>}
           <input type="file" accept="image/*" hidden onChange={pickPhoto} disabled={photoBusy} />
         </label>
         {photoMsg && <p className="form-msg">{photoMsg}</p>}
         <strong className="pf-name">{me?.name ?? '…'}{me?.badge && <VipBadge />}</strong>
         <span className="muted small">{me?.contact ?? ''}</span>
 
-        <div className="pf-account-actions">
-          <div className="pf-balance">
-            <WalletIcon width={18} height={18} />
-            <span className="muted small">Total</span>
-            <strong>{fmt.format(me?.balance ?? 0)}{CURRENCY}</strong>
+        <div className="pf2-stats">
+          <div><strong>{friends ?? '—'}</strong><span>Filleuls</span></div>
+          <div><strong>{days}</strong><span>Jours</span></div>
+        </div>
+
+        <div className="pf2-week">
+          {week.map((d) => (
+            <div key={d.getDate()} className={d.toDateString() === today.toDateString() ? 'is-today' : ''}>
+              <i />
+              <span>{d.toLocaleDateString('fr-FR', { weekday: 'short' }).replace('.', '')}</span>
+              <strong>{d.getDate()}</strong>
+            </div>
+          ))}
+        </div>
+
+        <div className="pf2-cards">
+          <div className="pf2-card pf2-friends">
+            <div className="pf2-dots"><i /><i /><i /></div>
+            <strong>Équipe</strong>
+            <em>{friends ?? '—'} filleul{friends > 1 ? 's' : ''}</em>
           </div>
-          <button type="button" className="pf-balance pf-history-button" onClick={openEarnings} aria-expanded={showEarnings} aria-label="Historique des gains">
-            <CalendarIcon width={18} height={18} />
-            <span className="muted small">Historique</span>
-            <strong>Gains</strong>
+          <div className="pf2-card pf2-keep">
+            <strong>Continue comme ça !</strong>
+            <span>Membre depuis {days} jour{days > 1 ? 's' : ''}</span>
+            <b aria-hidden="true">🏆</b>
+          </div>
+          <div className="pf2-card pf2-tasks">
+            <b aria-hidden="true">★</b>
+            <div><strong>Nouvelles tâches</strong><span>Bientôt disponible</span></div>
+          </div>
+        </div>
+
+        <div className="pf2-actions">
+          <button type="button" className="pf2-card" onClick={openEarnings} aria-expanded={showEarnings}>
+            <CalendarIcon width={20} height={20} /><strong>Historique des gains</strong>
           </button>
-          <button type="button" className="pf-balance pf-history-button" onClick={() => setShowSupport(true)}>
-            <ChatIcon width={18} height={18} />
-            <span className="muted small">Aide</span>
-            <strong>Assistance</strong>
+          <button type="button" className="pf2-card" onClick={() => setShowSupport(true)}>
+            <ChatIcon width={20} height={20} /><strong>Assistance</strong>
           </button>
         </div>
-        <p className="pf-wd-line">Solde retirable : <strong>{fmt.format(me?.wdBalance ?? 0)}{CURRENCY}</strong></p>
         {showEarnings && (
           <section className="pf-earnings">
             <div className="pf-earnings-heading">
@@ -161,7 +213,7 @@ export default function Profile({ me, onUpdate, onLogout }) {
                 <div className="pf-earning-info">
                   <strong>{item.kind === 'referral' ? 'Parrainage' : item.kind === 'gift' ? 'Cadeau' : item.kind === 'transfer' ? 'Transfert' : 'Revenu quotidien'}</strong>
                   <span className="muted small">{item.description} · {new Date(item.created_at).toLocaleString('fr-FR')}</span>
-                  <span className="muted small">{item.balance_type === 'withdrawable' ? 'Solde retirable' : 'Solde total'}</span>
+                  <span className="muted small">Solde</span>
                 </div>
                 <strong className="pf-earning-amount">+{fmt.format(item.amount)} {CURRENCY}</strong>
               </div>
@@ -183,7 +235,7 @@ export default function Profile({ me, onUpdate, onLogout }) {
         ))}
       </ul>
 
-      <h2 className="pf-label">Sécurité</h2>
+      <h2 className="pf-label" id="pf2-security">Sécurité</h2>
       <ul className="pf-list">
         <li className="pf-row-wrap" style={{ '--i': 3 }}>
           <button type="button" className="pf-row pf-row-btn" onClick={() => setOpenPass((v) => !v)}>

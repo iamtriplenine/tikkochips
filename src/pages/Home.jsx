@@ -11,6 +11,7 @@ import Withdraw from './Withdraw'
 import Gift from './Gift' // TIKKO-GIFTS-V1
 import Ranking from './Ranking' // TIKKO-RANK-V1
 import Partner, { FlashIcon, primeSound } from './Partner' /* TIKKO-FLASH-V7 */ // TIKKO-FLASH-V1
+import './HomeLime.css' // TIKKO-ACCUEIL-LIME-V1
 import './PartnerButton.css' // TIKKO-PARTNER-BTN-V1
 import TelegramToast from '../components/TelegramToast' // TIKKO-TGTOAST-V1
 import { RechargeIcon, GiftIcon, TrophyIcon } from '../components/icons'
@@ -51,7 +52,7 @@ function useCountUp(target, ms = 1000) {
 let productCache = null
 
 export default function Home({ me, onUpdate }) {
-  const balance = useCountUp(me?.balance ?? 0)
+  const balance = useCountUp(me?.wdBalance ?? 0)
   const [products, setProductsState] = useState(productCache || [])
   const [loaded, setLoaded] = useState(!!productCache)
   const setProducts = (list) => {
@@ -71,26 +72,7 @@ export default function Home({ me, onUpdate }) {
   const [flashCode, setFlashCode] = useState('')
   const longPressed = useRef(false)
   const [owned, setOwned] = useState({})
-  // TIKKO-TABS-V1 : onglet affiché (normaux au départ) et glissement au doigt
-  const [tab, setTab] = useState('normal')
-  const [slide, setSlide] = useState('')
-  const touch = useRef(null)
-  const showTab = (next) => {
-    if (next === tab) return
-    setSlide(next === 'limited' ? ' from-right' : ' from-left')
-    setTab(next)
-  }
-  const swipeStart = (e) => { touch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY } }
-  const swipeEnd = (e) => {
-    if (!touch.current) return
-    const dx = e.changedTouches[0].clientX - touch.current.x
-    const dy = e.changedTouches[0].clientY - touch.current.y
-    touch.current = null
-    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) showTab(dx < 0 ? 'limited' : 'normal')
-  }
-  const items = products
-    .filter((p) => !!p.limited === (tab === 'limited'))
-    .sort((x, y) => Number(x.price) - Number(y.price))
+  const items = [...products].sort((x, y) => Number(x.price) - Number(y.price))
   const [confirmId, setConfirmId] = useState(null)
   const [buyingId, setBuyingId] = useState(null)
   const [notice, setNotice] = useState(null)
@@ -178,17 +160,10 @@ export default function Home({ me, onUpdate }) {
         <NotifBell onAction={(a) => (a === 'withdrawals' ? setShowWithdraw(true) : setShowRecharge(true))} />
       </header>
 
-      <section className="bal-row">
-        <div className="bal-box">
-          <span className="bal-label">Solde total</span>
-          <strong className="bal-amount">{fmt.format(balance)}<small>{CURRENCY}</small></strong>
-          <span className="bal-tag"><span className="bal-spin" aria-hidden="true" />En vérification</span>
-        </div>
-        <div className="bal-box bal-box-wd">
-          <span className="bal-label">Solde retirable</span>
-          <strong className="bal-amount">{fmt.format(me?.wdBalance ?? 0)}<small>{CURRENCY}</small></strong>
-          <button type="button" className="bal-btn" onClick={() => { enablePush(); setShowWithdraw(true) }}>Retirer</button>
-        </div>
+      <section className="bal-row solo">
+        <span>Mon solde</span>
+        <strong>{fmt.format(balance)}<small>{CURRENCY}</small></strong>
+        <button type="button" onClick={() => { enablePush(); setShowWithdraw(true) }}>Retirer</button>
       </section>
 
       <section className="stats">
@@ -216,21 +191,16 @@ export default function Home({ me, onUpdate }) {
 
       <InstallBanner />
 
-      <section className="list product-tabs" onTouchStart={swipeStart} onTouchEnd={swipeEnd}>
-        <div className="product-kinds">
-          <button type="button" className={tab === 'normal' ? 'is-on' : ''} aria-pressed={tab === 'normal'} onClick={() => showTab('normal')}>Produits normaux</button>
-          <button type="button" className={tab === 'limited' ? 'is-on' : ''} aria-pressed={tab === 'limited'} onClick={() => showTab('limited')}>Produits limités</button>
-        </div>
-        <div className={`product-pane${slide}`} key={tab}>
+      <section className="list">
+        <h2 className="solo-title">Produits</h2>
           {!loaded ? (
             <p className="muted small">Chargement…</p>
           ) : items.length === 0 ? (
-            <p className="muted small">{tab === 'limited' ? 'Aucun produit limité pour le moment.' : 'Aucun produit pour le moment.'}</p>
+            <p className="muted small">Aucun produit pour le moment.</p>
           ) : (
           <div className="product-grid">
             {items.map((p) => (
               <article className={`product-card${p.available === false ? ' is-unavailable' : ''}`} key={p.id}>
-                {p.limited && <span className="limited-badge">Produit limité</span>}
                 <img src={p.image} alt={p.name} loading="lazy" />
                 <div className="product-info">
                   <strong>{p.name}</strong>
@@ -280,7 +250,6 @@ export default function Home({ me, onUpdate }) {
             ))}
           </div>
           )}
-        </div>
       </section>
 
       {notice && <div className={`toast ${notice.ok ? 'is-ok' : 'is-ko'}`}>{notice.text}</div>}
@@ -295,6 +264,7 @@ export default function Home({ me, onUpdate }) {
       {flashCode && <AdminFlash code={flashCode} onClose={() => setFlashCode('')} />}
       {askCode && (
         <CodePrompt
+          exportable
           onClose={() => setAskCode(false)}
           onSuccess={(code) => {
             setAskCode(false)

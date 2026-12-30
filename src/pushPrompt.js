@@ -23,7 +23,7 @@ function show(text, canActivate) {
   if (box) return
   box = document.createElement('div')
   box.setAttribute('role', 'dialog')
-  box.style.cssText = 'position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));max-width:420px;margin:auto;z-index:2000;background:#15151d;color:#fff;border:1px solid #f5b301;border-radius:16px;padding:14px;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.5)'
+  box.style.cssText = 'position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));max-width:420px;margin:auto;z-index:2000;background:#09070a;color:#fff;border:1px solid #f5b301;border-radius:16px;padding:14px;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.5)'
   const p = document.createElement('p')
   p.textContent = text
   p.style.margin = '0 0 10px'
