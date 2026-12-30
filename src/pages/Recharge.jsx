@@ -4,6 +4,7 @@ import { createDeposit, fetchDepositInfo, fetchMyDeposits, getToken } from '../a
 import { compressImage } from '../components/AdminPanel'
 import { BitcoinIcon, CheckIcon, ClockIcon, CloseIcon, CopyIcon, PhoneIcon, UploadIcon } from '../components/icons'
 import { CURRENCY, WAVE_PAY_LINK } from '../config'
+import './Recharge.css' // TIKKO-RECHARGE-V3
 
 const fmt = new Intl.NumberFormat('fr-FR')
 const money = (n) => `${fmt.format(n || 0)}${CURRENCY}`
@@ -61,6 +62,20 @@ export default function Recharge({ onClose }) {
     }
   })()
 
+  const press = (k) => {
+    setError('')
+    setAmount((a) => (k === '⌫' ? a.slice(0, -1) : (a + k).replace(/^0+/, '').slice(0, 7)))
+  }
+  useEffect(() => {
+    if (step !== 'amount') return undefined
+    const key = (e) => {
+      if (/^\d$/.test(e.key)) press(e.key)
+      else if (e.key === 'Backspace') press('⌫')
+    }
+    window.addEventListener('keydown', key)
+    return () => window.removeEventListener('keydown', key)
+  }, [step])
+
   const next = () => {
     setError('')
     if (value < min) return setError(`Le montant minimum est de ${money(min)}.`)
@@ -104,149 +119,102 @@ export default function Recharge({ onClose }) {
   }
 
   return createPortal(
-    <div className="pay-screen">
-      <header className="admin-top">
-        <div className="admin-head">
-          <h2 className="section-title">Recharger</h2>
-          <button type="button" className="icon-btn" aria-label="Fermer" onClick={onClose}>
-            <CloseIcon width={20} height={20} />
-          </button>
-        </div>
+    <div className="rc">
+      <header className="rc-top">
+        <button type="button" className="rc-back" aria-label="Retour" onClick={step === 'pay' ? () => setStep('amount') : onClose}>←</button>
+        <h2>Recharger</h2>
+        <span className="rc-dots">{['amount', 'pay', 'done'].map((x) => <i key={x} className={x === step ? 'on' : ''} />)}</span>
       </header>
 
-      <div className="admin-body">
+      <div className="rc-body" key={step}>
         {step === 'amount' && (
           <>
-            <h3 className="admin-sub">Moyen de paiement</h3>
-            <div className="pay-methods">
+            <div className="rc-screen">
+              <span>Montant à recharger</span>
+              <strong>{fmt.format(value)}<small>{CURRENCY}</small></strong>
+              <em>Minimum {money(min)}</em>
+            </div>
+            <div className="rc-quick">
+              {[1, 2, 5, 10].map((n) => (
+                <button type="button" key={n} className={value === min * n ? 'on' : ''} onClick={() => { setError(''); setAmount(String(min * n)) }}>{fmt.format(min * n)}</button>
+              ))}
+            </div>
+            <div className="rc-keys">
+              {['1', '2', '3', '4', '5', '6', '7', '8', '9', '00', '0', '⌫'].map((k) => (
+                <button type="button" key={k} aria-label={k === '⌫' ? 'Effacer' : k} onClick={() => press(k)}>{k}</button>
+              ))}
+            </div>
+            <div className="rc-methods">
               {METHODS.map(({ id, label, Icon, disabled }) => (
-                <button
-                  type="button"
-                  key={id}
-                  disabled={disabled}
-                  className={`pay-method${method === id ? ' is-active' : ''}`}
-                  onClick={() => setMethod(id)}
-                >
-                  <Icon width={22} height={22} />
+                <button type="button" key={id} disabled={disabled} aria-pressed={method === id} className={method === id ? 'on' : ''} onClick={() => setMethod(id)}>
+                  <Icon width={20} height={20} />
                   <span>{label}</span>
-                  {disabled && <em>Indisponible</em>}
+                  {disabled && <em>Bientôt</em>}
                 </button>
               ))}
             </div>
+            {error && <p className="rc-error" role="alert">{error}</p>}
+            <button type="button" className="rc-go" onClick={next} disabled={!info}>Continuer<b>→</b></button>
 
-            <h3 className="admin-sub">Montant à recharger</h3>
-            <input
-              className="field"
-              inputMode="numeric"
-              placeholder={`Minimum ${money(min)}`}
-              value={amount}
-              onChange={(e) => setAmount(e.target.value.replace(/\D/g, ''))}
-            />
-            {error && <p className="admin-error">{error}</p>}
-            <button type="button" className="btn-primary" onClick={next} disabled={!info}>
-              Continuer
-            </button>
-
-            {history.length > 0 && <h3 className="admin-sub">Mes recharges</h3>}
-            <div className="admin-list">
-              {history.map((d) => {
-                const st = STATUS[d.status] || STATUS.pending
-                return (
-                  <div className="pay-history" key={d.id}>
-                    <span className={`pay-status ${st.cls}`}>
-                      <st.Icon width={18} height={18} />
-                    </span>
-                    <span className="row-text">
-                      <strong>{money(d.amount)}</strong>
-                      <span className="muted small">
-                        {d.method === 'btc' ? 'Bitcoin' : 'Wave'} · {dateFr.format(new Date(d.created_at))}
-                      </span>
-                    </span>
-                    <span className={`pay-badge ${st.cls}`}>{st.label}</span>
-                  </div>
-                )
-              })}
-            </div>
+            {history.length > 0 && <h3>Mes recharges</h3>}
+            {history.map((d) => {
+              const st = STATUS[d.status] || STATUS.pending
+              return (
+                <div className={`rc-row ${st.cls}`} key={d.id}>
+                  <i><st.Icon width={16} height={16} /></i>
+                  <p>
+                    <strong>{money(d.amount)}</strong>
+                    <span>{d.method === 'btc' ? 'Bitcoin' : 'Wave'} · {dateFr.format(new Date(d.created_at))}</span>
+                  </p>
+                  <em>{st.label}</em>
+                </div>
+              )
+            })}
           </>
         )}
 
         {step === 'pay' && (
           <>
-            <div className="pay-summary">
-              <div>
-                <span className="muted small">Montant</span>
-                <strong>{money(value)}</strong>
-              </div>
-              {fee > 0 && (
-                <div>
-                  <span className="muted small">Frais ({info.fees[method]} %)</span>
-                  <strong>{money(fee)}</strong>
-                </div>
-              )}
-              <div className="pay-total">
-                <span>À envoyer</span>
-                <strong>{money(total)}</strong>
-              </div>
+            <div className="rc-ticket">
+              <span>À envoyer</span>
+              <strong>{money(total)}</strong>
             </div>
-
-            {method === 'wave' ? (
-              <>
-                <p className="muted small">
-                  Clique sur le bouton ci-dessous : tu seras redirig&eacute; vers Wave avec le montant d&eacute;j&agrave; rempli ({money(total)}). Apr&egrave;s le paiement, reviens ici et envoie la capture.
-                </p>
-                <a
-                  className="btn-primary"
-                  href={waveUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  style={{ display: 'block', textAlign: 'center', textDecoration: 'none' }}
-                >
-                  Payer {money(total)} avec Wave
-                </a>
-              </>
-            ) : (
-              <>
-                <p className="muted small">
-                  Envoie l&rsquo;&eacute;quivalent de {money(total)} en Bitcoin &agrave; l&rsquo;adresse ci-dessous, puis envoie la capture de la transaction.
-                </p>
-                <div className="pay-target">
-                  <span className="muted small">Adresse Bitcoin</span>
-                  <strong>{target}</strong>
-                  <button type="button" className="btn-primary btn-ghost" onClick={copy}>
-                    <CopyIcon width={18} height={18} /> {copied ? 'Copi&eacute;' : 'Copier'}
-                  </button>
-                </div>
-              </>
-            )}
-
-            <label className="admin-photo">
-              {proof ? <img src={proof} alt="" /> : <UploadIcon width={30} height={30} />}
-              <span className="muted small">{proof ? 'Changer la capture' : 'Ajouter la capture du dépôt'}</span>
-              <input type="file" accept="image/*" hidden onChange={pick} />
-            </label>
-
-            {error && <p className="admin-error">{error}</p>}
-            <button type="button" className="btn-primary" onClick={send} disabled={busy || !proof}>
-              {busy ? 'Envoi…' : 'Valider le dépôt'}
-            </button>
-            <button type="button" className="btn-primary btn-ghost" onClick={() => setStep('amount')}>
-              Retour
-            </button>
+            <section className="rc-step">
+              <b>1</b>
+              <div>
+                {method === 'wave' ? (
+                  <>
+                    <p>Paie sur Wave, le montant est déjà rempli. Reviens ensuite ici.</p>
+                    <a className="rc-go" href={waveUrl} target="_blank" rel="noopener noreferrer">Ouvrir Wave<b>↗</b></a>
+                  </>
+                ) : (
+                  <>
+                    <p>Envoie l’équivalent de {money(total)} en Bitcoin à cette adresse.</p>
+                    <code>{target}</code>
+                    <button type="button" className="rc-go" onClick={copy}>{copied ? 'Copié' : 'Copier l’adresse'}<b><CopyIcon width={16} height={16} /></b></button>
+                  </>
+                )}
+              </div>
+            </section>
+            <section className="rc-step">
+              <b>2</b>
+              <label className="rc-drop">
+                {proof ? <img src={proof} alt="" /> : <UploadIcon width={28} height={28} />}
+                <span>{proof ? 'Changer la capture' : 'Ajouter la capture du dépôt'}</span>
+                <input type="file" accept="image/*" hidden onChange={pick} />
+              </label>
+            </section>
+            {error && <p className="rc-error" role="alert">{error}</p>}
+            <button type="button" className="rc-go" onClick={send} disabled={busy || !proof}>{busy ? 'Envoi…' : 'Valider le dépôt'}<b>✓</b></button>
           </>
         )}
 
         {step === 'done' && (
-          <div className="admin-empty">
-            <span className="pay-status is-pending pay-status-lg">
-              <ClockIcon width={32} height={32} />
-            </span>
+          <div className="rc-done">
+            <i><ClockIcon width={44} height={44} /></i>
             <strong>Dépôt en cours de traitement</strong>
-            <p className="muted small">
-              Ta recharge de {money(value)} sera ajoutée à ton solde dès qu’elle sera validée.
-            </p>
-            <button type="button" className="btn-primary" onClick={onClose}>
-              Retour à l’accueil
-            </button>
+            <p>Ta recharge de {money(value)} sera ajoutée à ton solde dès qu’elle sera validée.</p>
+            <button type="button" className="rc-go" onClick={onClose}>Retour à l’accueil<b>→</b></button>
           </div>
         )}
       </div>
