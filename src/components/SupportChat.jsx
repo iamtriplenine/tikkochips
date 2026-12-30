@@ -72,7 +72,7 @@ export default function SupportChat({ onClose }) {
         <ReplyBar message={replyTo} onCancel={() => setReplyTo(null)} />
         <div className="sp-send">
           <textarea className="field" rows={1} maxLength={1000} value={text} onChange={(e) => setText(e.target.value)} placeholder="Ton message…" />
-          <button className="btn-primary" aria-label="Envoyer" disabled={busy || (!text.trim()}>{busy ? '…' : <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M3 20.5 21 12 3 3.5V10l11 2-11 2z" /></svg>}</button>
+          <button className="btn-primary" aria-label="Envoyer" disabled={busy || !text.trim()}>{busy ? '…' : <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M3 20.5 21 12 3 3.5V10l11 2-11 2z" /></svg>}</button>
         </div>
       </form>
     </div>,
