@@ -2,7 +2,6 @@ import InstallBanner from '../components/InstallBanner' // TIKKO-INSTALL-V1
 import { enablePush } from '../push'
 import { useEffect, useRef, useState } from 'react'
 import Orb from '../components/Orb'
-import NotifBell from '../components/NotifBell'
 import AdminPanel, { CodePrompt } from '../components/AdminPanel'
 import Recharge from './Recharge'
 import Withdraw from './Withdraw'
@@ -129,8 +128,10 @@ export default function Home({ me, onUpdate }) {
     <main className="page home">
       <TelegramToast />
       <header className="topbar">
-        <div>
-          <p className="muted small">Bonjour,</p>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
+          <span style={{ flex: 'none', width: 48, height: 48, display: 'grid', placeItems: 'center', overflow: 'hidden', borderRadius: '50%', background: 'var(--accent)', color: '#101011', fontWeight: 700, fontSize: 20 }}>
+            {me?.avatar ? <img src={me.avatar} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : (me?.name ?? USER.name)?.[0]?.toUpperCase()}
+          </span>
           <h1
             className="topbar-name no-select"
             onPointerDown={startPress}
@@ -140,7 +141,6 @@ export default function Home({ me, onUpdate }) {
             onContextMenu={(e) => e.preventDefault()}
           >{me?.name ?? USER.name}</h1>
         </div>
-        <NotifBell onAction={(a) => (a === 'withdrawals' ? setShowWithdraw(true) : setShowRecharge(true))} />
       </header>
 
       <section className="bal-row solo">
