@@ -56,17 +56,3 @@ body .app .home .product-details div { display: flex; justify-content: flex-star
 body .app .home .product-details dt { color: rgba(255,255,255,.75); }
 body .app .home .product-details dd { margin: 0; }
 body .app .home .product-info .buy-btn { width: 100%; margin-top: 8px; }
-
-/* TIKKO-ACCUEIL-V4 : bonjour + solde dans une carte */
-body .app .home .hm-card.bal-row { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 14px; border-radius: 32px; background: var(--accent, #c6f83a); color: #101011; text-align: center; }
-.hm-hello { align-self: stretch; display: flex; align-items: center; gap: 10px; padding: 6px; margin-bottom: 14px; border-radius: 999px; background: #101011; color: #fff; text-align: left; }
-.hm-hello > div { min-width: 0; }
-.hm-hello p { margin: 0; font-size: 11px; color: #8b8b90; }
-body .app .hm-hello h1 { margin: 0; font-size: 16px; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.hm-avatar { flex: none; width: 42px; height: 42px; display: grid; place-items: center; overflow: hidden; border-radius: 50%; background: var(--accent, #c6f83a); color: #101011; font-weight: 700; }
-.hm-avatar img { width: 100%; height: 100%; object-fit: cover; }
-.hm-card > span { font-size: 13px; font-weight: 600; }
-.hm-card > strong { font-size: 44px; line-height: 1.1; }
-.hm-card > strong small { font-size: 16px; margin-left: 4px; }
-.hm-card > button { align-self: stretch; display: flex; align-items: center; justify-content: space-between; margin-top: 12px; padding: 6px 6px 6px 20px; border: 0; border-radius: 999px; background: #101011; color: #fff; font: 700 14px var(--font); }
-.hm-card > button b { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; background: var(--accent, #c6f83a); color: #101011; }

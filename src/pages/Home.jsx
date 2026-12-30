@@ -128,12 +128,10 @@ export default function Home({ me, onUpdate }) {
   return (
     <main className="page home">
       <TelegramToast />
-      <section className="bal-row hm-card">
-        <div className="hm-hello">
-          <span className="hm-avatar">{me?.avatar ? <img src={me.avatar} alt="" /> : (me?.name ?? USER.name)?.[0]?.toUpperCase()}</span>
-          <div>
-            <p>Bonjour 👋</p>
-            <h1
+      <header className="topbar">
+        <div>
+          <p className="muted small">Bonjour,</p>
+          <h1
             className="topbar-name no-select"
             onPointerDown={startPress}
             onPointerUp={endPress}
@@ -141,13 +139,15 @@ export default function Home({ me, onUpdate }) {
             onPointerCancel={endPress}
             onContextMenu={(e) => e.preventDefault()}
           >{me?.name ?? USER.name}</h1>
-          </div>
         </div>
+        <NotifBell onAction={(a) => (a === 'withdrawals' ? setShowWithdraw(true) : setShowRecharge(true))} />
+      </header>
+
+      <section className="bal-row solo">
         <span>Mon solde</span>
         <strong>{fmt.format(balance)}<small>{CURRENCY}</small></strong>
-        <button type="button" onClick={() => { enablePush(); setShowWithdraw(true) }}>Retirer mon argent <b>↗</b></button>
+        <button type="button" onClick={() => { enablePush(); setShowWithdraw(true) }}>Retirer</button>
       </section>
-      <NotifBell strip onAction={(a) => (a === 'withdrawals' ? setShowWithdraw(true) : setShowRecharge(true))} />
 
       <section className="stats">
         {ACTIONS.map(({ id, label, Icon }) => (
