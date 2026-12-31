@@ -88,7 +88,7 @@ export default function Team({ token }) {
       <section className="tm2-members">
         {data?.members.map((m) => (
           <div key={m.id}>
-            <i>{String(m.name || '?').charAt(0).toUpperCase()}</i>
+            <i style={{ flex: 'none', overflow: 'hidden' }}>{m.avatar ? <img src={m.avatar} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : String(m.name || '?').charAt(0).toUpperCase()}</i>
             <p><strong>{m.name}</strong><span>{m.contact}</span></p>
             <em>{m.referralReward > 0 ? `+${fmt.format(m.referralReward)}` : 'En attente'}</em>
           </div>
